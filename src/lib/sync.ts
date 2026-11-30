@@ -65,15 +65,22 @@ export async function initSync() {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) syncNow() })
   setInterval(syncNow, 60000)
 }
-export async function sendCode(email: string) {
-  if (!sb) throw new Error('no cloud')
-  const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true } })
-  if (error) throw error
+const KO: Record<string, string> = {
+  'Invalid login credentials': '이메일이나 비밀번호가 맞지 않아요',
+  'User already registered': '이미 가입된 이메일이에요. 로그인해 주세요',
+  'Email not confirmed': '이메일 확인이 필요해요(관리자 설정 확인)',
 }
-export async function verifyCode(email: string, token: string) {
+const ko = (e: any) => { const m = e?.message || ''; return KO[m] || (m.includes('Password should') ? '비밀번호는 6자 이상이어야 해요' : m.includes('rate limit') ? '잠시 후 다시 해 주세요' : m || '잘 안 됐어요') }
+export async function signIn(email: string, password: string) {
   if (!sb) throw new Error('no cloud')
-  const { error } = await sb.auth.verifyOtp({ email, token, type: 'email' })
-  if (error) throw error
+  const { error } = await sb.auth.signInWithPassword({ email, password })
+  if (error) throw new Error(ko(error))
+}
+export async function signUp(email: string, password: string) {
+  if (!sb) throw new Error('no cloud')
+  const { data, error } = await sb.auth.signUp({ email, password })
+  if (error) throw new Error(ko(error))
+  if (!data.session) throw new Error('가입은 됐지만 이메일 확인이 켜져 있어요. 관리자에게 알려 주세요')
 }
 export async function signOut() {
   if (!sb) return

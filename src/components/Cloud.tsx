@@ -1,6 +1,6 @@
 // 내 정보(로그인·동기화) and 그룹 성경 읽기
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { cloudReady, sb, sendCode, signOut, syncNow, syncState, syncSubscribe, verifyCode } from '../lib/sync'
+import { cloudReady, sb, signIn, signOut, signUp, syncNow, syncState, syncSubscribe } from '../lib/sync'
 import { Sheet, MODE, dayLabel, hm, logRef } from './Sheets'
 import type { Log } from '../lib/model'
 
@@ -8,22 +8,23 @@ const useSync = () => useSyncExternalStore(syncSubscribe, syncState)
 
 export function AccountSheet({ onClose, toast }: { onClose: () => void; toast: (m: string) => void }) {
   const st = useSync()
-  const [email, setEmail] = useState(''), [code, setCode] = useState(''), [sent, setSent] = useState(false), [busy, setBusy] = useState(false)
+  const [email, setEmail] = useState(''), [pw, setPw] = useState(''), [join, setJoin] = useState(false), [busy, setBusy] = useState(false)
   const [nick, setNick] = useState('')
   useEffect(() => { if (st.session && sb) sb.from('profiles').select('nickname').eq('id', st.session.user.id).maybeSingle().then(({ data }) => setNick(data?.nickname || '')) }, [st.session])
   if (!cloudReady) return (<Sheet onClose={onClose}><h2>내 정보</h2>
     <p className="empty">로그인 서버가 아직 연결되지 않았어요. 지금은 이 기기에만 저장돼요. 서버가 연결되면 이메일로 로그인해서 휴대폰과 PC가 같은 기록을 보게 돼요.</p></Sheet>)
   if (!st.session) return (<Sheet onClose={onClose}>
-    <h2>이메일로 로그인</h2>
+    <h2>{join ? '처음이에요 · 가입하기' : '로그인'}</h2>
     <p className="empty" style={{ marginTop: 0 }}>로그인하면 형광펜·메모·필사·기록이 휴대폰과 PC에 똑같이 맞춰져요. 지금 이 기기에 있는 기록도 그대로 옮겨져요.</p>
-    {!sent ? (<form onSubmit={async e => { e.preventDefault(); setBusy(true); try { await sendCode(email.trim()); setSent(true); toast('메일로 6자리 코드를 보냈어요') } catch (er: any) { toast('코드를 보내지 못했어요: ' + (er.message || '')) } setBusy(false) }}>
+    <form onSubmit={async e => { e.preventDefault(); setBusy(true)
+      try { if (join) await signUp(email.trim(), pw); else await signIn(email.trim(), pw); toast(join ? '가입했어요 · 내 정보에서 이름을 정해 주세요' : '로그인했어요'); if (!join) onClose() }
+      catch (er: any) { toast(er.message) } setBusy(false) }}>
       <label className="sub" htmlFor="em" style={{ display: 'block' }}>이메일</label>
       <input id="em" className="field" type="email" required autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="name@example.com" />
-      <div className="row"><button className="btn" disabled={busy}>코드 받기</button></div></form>)
-      : (<form onSubmit={async e => { e.preventDefault(); setBusy(true); try { await verifyCode(email.trim(), code.trim()); toast('로그인했어요'); onClose() } catch { toast('코드가 맞지 않아요. 다시 확인해 주세요') } setBusy(false) }}>
-        <label className="sub" htmlFor="cd" style={{ display: 'block' }}>{email}로 받은 6자리 코드</label>
-        <input id="cd" className="field" inputMode="numeric" autoComplete="one-time-code" maxLength={8} value={code} onChange={e => setCode(e.target.value)} placeholder="123456" />
-        <div className="row"><button type="button" className="btn ghost" onClick={() => setSent(false)}>이메일 바꾸기</button><button className="btn" disabled={busy}>로그인</button></div></form>)}
+      <label className="sub" htmlFor="pw" style={{ display: 'block' }}>비밀번호 {join && '(6자 이상)'}</label>
+      <input id="pw" className="field" type="password" required minLength={6} autoComplete={join ? 'new-password' : 'current-password'} value={pw} onChange={e => setPw(e.target.value)} />
+      <div className="row"><button type="button" className="btn ghost" onClick={() => setJoin(!join)}>{join ? '이미 계정이 있어요' : '처음이에요'}</button><button className="btn" disabled={busy}>{join ? '가입하기' : '로그인'}</button></div>
+    </form>
   </Sheet>)
   const saveNick = async () => { const n = nick.trim().slice(0, 20); const { error } = await sb!.from('profiles').upsert({ id: st.session!.user.id, nickname: n }); toast(error ? '이름을 저장하지 못했어요' : '이름을 저장했어요') }
   return (<Sheet onClose={onClose}>

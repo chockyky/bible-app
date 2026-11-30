@@ -12,4 +12,4 @@ npm run dev
 - 음성은 `VITE_AUDIO_BASE/<책번호>/<장 3자리>.mp3` 에서 읽어요. 비어 있으면 `public/audio/`(개발용, git 제외).
 
 ## Supabase
-`supabase/schema.sql`을 SQL Editor에서 한 번 실행하세요. Authentication → Email에서 OTP(6자리 코드) 로그인을 쓰도록 메일 템플릿에 `{{ .Token }}`이 들어가게 해 주세요.
+`supabase/schema.sql`을 SQL Editor에서 한 번 실행하세요. 로그인은 이메일+비밀번호예요. Authentication → Sign In / Providers → Email에서 **Confirm email**을 꺼 두세요(기본 메일 발송은 시간당 몇 통으로 제한돼요).
