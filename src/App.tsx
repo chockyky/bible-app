@@ -1,0 +1,202 @@
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import './App.css'
+import { BOOKS, audioUrl, loadBook, loadTimings, makeChapter, nextChapter, prevChapter, unit, type Chapter, type Timing } from './lib/bible'
+import { getVersion, subscribe } from './lib/items'
+import { endLive, logs, markReviewed, pal, saveSettings, settings, track, type HLItem, type LogItem, type Mode } from './lib/model'
+import ReadView from './components/ReadView'
+import PilsaView from './components/PilsaView'
+import { BookPicker, CollectPanel, DictSheet, HLMenu, LogSheet, MemoSheet, PenSheet, Sheet, MODE, dayLabel, hm, logRef } from './components/Sheets'
+import { AccountSheet, GroupSheet } from './components/Cloud'
+
+type SheetKind = null | 'books' | 'log' | 'collect' | 'pen' | 'group' | 'account' | { memo: HLItem } | { dict: HLItem }
+type Review = { log: LogItem; kind: 'read' | 'pilsa'; set: Set<number>; since: number }
+const SPEEDS = [0.8, 1, 1.2, 1.5]
+const fmt = (x: number) => { x = Math.max(0, Math.floor(x || 0)); return Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0') }
+
+export default function App() {
+  const ver = useSyncExternalStore(subscribe, getVersion)
+  const s = settings()
+  const [pos, setPos] = useState(s.pos)
+  const [mode, setModeState] = useState<Mode>(s.mode)
+  const [ch, setCh] = useState<Chapter | null>(null)
+  const [tm, setTm] = useState<Timing | null>(null)
+  const [sheet, setSheet] = useState<SheetKind>(null)
+  const [menuH, setMenuH] = useState<HLItem | null>(null)
+  const [review, setReview] = useState<Review | null>(null)
+  const [toastMsg, setToast] = useState<string | null>(null)
+  const [wide, setWide] = useState(() => matchMedia('(min-width:1100px)').matches)
+  const scrollTo = useRef<number | null>(null)
+  const toastT = useRef<number>(0)
+  const toast = useCallback((m: string) => { setToast(m); clearTimeout(toastT.current); toastT.current = window.setTimeout(() => setToast(null), 1800) }, [])
+  useEffect(() => { const q = matchMedia('(min-width:1100px)'); const f = () => setWide(q.matches); q.addEventListener('change', f); return () => q.removeEventListener('change', f) }, [])
+
+  // load chapter text + audio timings
+  useEffect(() => {
+    let alive = true
+    Promise.all([loadBook(pos.b), loadTimings(pos.b)]).then(([bk, t]) => {
+      if (!alive) return
+      setCh(makeChapter(bk, pos.c)); setTm(t[pos.c - 1])
+      requestAnimationFrame(() => { if (scrollTo.current !== null) { document.getElementById('v' + scrollTo.current)?.scrollIntoView({ block: 'center' }); scrollTo.current = null } else scrollY > 0 && window.scrollTo(0, 0) })
+    })
+    saveSettings({ pos }); endLive()
+    return () => { alive = false }
+  }, [pos.b, pos.c])
+  const go = useCallback((b: number, c: number, v?: number) => { setSheet(null); setMenuH(null); scrollTo.current = v ?? null; if (b === pos.b && c === pos.c) { if (v !== undefined) document.getElementById('v' + v)?.scrollIntoView({ block: 'center', behavior: 'smooth' }) } else setPos({ b, c }) }, [pos])
+
+  const setMode = (m: Mode) => { setMenuH(null); setModeState(m); saveSettings({ mode: m }); endLive(); if (m !== 'listen') au.current.pause(); if (review && !((m === 'read' && review.kind === 'read') || (m === 'pilsa' && review.kind === 'pilsa'))) setReview(null) }
+
+  // ---------- audio ----------
+  const au = useRef<HTMLAudioElement>(new Audio())
+  const [playing, setPlaying] = useState(-1)
+  const [paused, setPaused] = useState(true)
+  const [t, setT] = useState(0)
+  const [withRead, setWithRead] = useState(s.withRead)
+  const [speed, setSpeed] = useState(s.speed)
+  const [sleepAt, setSleepAt] = useState(0)
+  const autoplay = useRef(false)
+  useEffect(() => {
+    const a = au.current; a.preload = 'metadata'; a.src = audioUrl(pos.b, pos.c); a.playbackRate = speed; setPlaying(-1); setT(0)
+    if (autoplay.current) { autoplay.current = false; a.play().catch(() => {}) }
+  }, [pos.b, pos.c])
+  useEffect(() => {
+    const a = au.current
+    const tu = () => {
+      setT(a.currentTime)
+      if (!tm) return
+      let i = -1; for (let k = 0; k < tm.s.length; k++) if (tm.s[k] <= a.currentTime + 0.05) i = k
+      setPlaying(i)
+      if (!a.paused && i >= 0) track('listen', pos.b, pos.c, i)
+      if (sleepAt && Date.now() >= sleepAt) { a.pause(); setSleepAt(0); toast('수면 타이머로 멈췄어요') }
+    }
+    const pl = () => setPaused(false), pa = () => setPaused(true)
+    const en = () => { const n = nextChapter(pos.b, pos.c); if (n) { autoplay.current = true; setPos({ b: n[0], c: n[1] }) } else toast('요한계시록까지 다 들었어요') }
+    const er = () => { if (mode === 'listen') toast('이 장의 음성을 불러오지 못했어요') }
+    a.addEventListener('timeupdate', tu); a.addEventListener('play', pl); a.addEventListener('pause', pa); a.addEventListener('ended', en); a.addEventListener('error', er)
+    return () => { a.removeEventListener('timeupdate', tu); a.removeEventListener('play', pl); a.removeEventListener('pause', pa); a.removeEventListener('ended', en); a.removeEventListener('error', er) }
+  }, [tm, pos, sleepAt, mode, toast])
+  useEffect(() => {
+    try {
+      if (!('mediaSession' in navigator) || !ch) return
+      const ms = navigator.mediaSession
+      ms.metadata = new MediaMetadata({ title: `${ch.name} ${ch.c}${unit(ch.b)}${playing >= 0 ? ` ${ch.verses[playing][0]}절` : ''}`, artist: '개역한글 · 말씀동행' })
+      ms.setActionHandler('play', () => au.current.play()); ms.setActionHandler('pause', () => au.current.pause())
+      ms.setActionHandler('previoustrack', () => seekVerse(playing - 1)); ms.setActionHandler('nexttrack', () => seekVerse(playing + 1))
+    } catch { /* */ }
+  }, [ch, playing])
+  const seekVerse = (i: number) => { if (!tm) return; i = Math.max(0, Math.min(tm.s.length - 1, i)); au.current.currentTime = tm.s[i]; setPlaying(i); if (withRead) document.getElementById('v' + i)?.scrollIntoView({ block: 'center', behavior: 'smooth' }) }
+  const togglePlay = () => { const a = au.current; if (a.paused) a.play().catch(() => toast('재생 버튼을 한 번 더 눌러 주세요')); else a.pause() }
+
+  // ---------- review (기록 → 다시 읽기 / 필사로 확인) ----------
+  const reviewDone = useMemo(() => {
+    if (!review) return 0
+    const got = new Set<number>()
+    logs().filter(l => l.reviewOf === review.log.id && l.mode === review.kind && l.start >= review.since).forEach(l => l.verses.forEach(v => review.set.has(v) && got.add(v)))
+    return got.size
+  }, [review, ver])
+  useEffect(() => {
+    if (!review) return
+    const l = logs().find(x => x.id === review.log.id)
+    if (l && !(l.reviewed || {})[review.kind] && reviewDone >= Math.ceil(review.set.size * 0.9)) { markReviewed(l.id, review.kind); toast(review.kind === 'read' ? '다시 읽기를 마쳤어요 · 복습 완료' : '필사로 확인을 마쳤어요 · 복습 완료') }
+  }, [reviewDone])
+  const startReview = (l: LogItem, kind: 'read' | 'pilsa') => {
+    setSheet(null); endLive()
+    setReview({ log: l, kind, set: new Set(l.verses), since: Date.now() })
+    setModeState(kind); saveSettings({ mode: kind }); au.current.pause()
+    scrollTo.current = l.verses[0]
+    if (l.b !== pos.b || l.c !== pos.c) setPos({ b: l.b, c: l.c }); else if (kind === 'read') setTimeout(() => document.getElementById('v' + l.verses[0])?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 50)
+  }
+  const reviewHere = review && ch && review.log.b === ch.b && review.log.c === ch.c ? review : null
+  const reviewBar = reviewHere && (
+    <div className="rvbar" style={{ ['--mc' as any]: `var(--m-${review!.log.mode})` }}>
+      <div className="rt">{MODE[review!.log.mode].i} {dayLabel(review!.log.start)} {hm(review!.log.start)}에 {MODE[review!.log.mode].p} 부분 · {logRef(review!.log)}</div>
+      <div className="rs">{review!.kind === 'read' ? '다시 읽기' : '필사로 확인'} {reviewDone} / {review!.set.size}절{(logs().find(x => x.id === review!.log.id)?.reviewed || {})[review!.kind] ? ' · 복습 완료 ✓' : ''}</div>
+      <div className="rb">{review!.kind === 'read' ? <button className="btn" onClick={() => startReview(review!.log, 'pilsa')}>필사로 확인</button> : <button className="btn" onClick={() => startReview(review!.log, 'read')}>다시 읽기</button>}
+        <button className="btn ghost" onClick={() => setReview(null)}>끝내기</button></div>
+    </div>)
+
+  if (!ch) return <div className="loading">말씀동행</div>
+  const listening = mode === 'listen'
+  const showRead = mode === 'read' || (listening && withRead)
+  const prev = prevChapter(ch.b, ch.c), next = nextChapter(ch.b, ch.c)
+  const dur = au.current.duration || tm?.d || 0
+  const fs = { ['--fs' as any]: s.fontSize + 'px' }
+
+  return (<div className={'app' + (listening ? ' listening' : '')} style={fs}>
+    <header><div className="bar">
+      <button className="title" onClick={() => setSheet('books')}>{ch.name} {ch.c}{unit(ch.b)} <span>▾</span></button>
+      <button className="pill icon" aria-label="이전 장" disabled={!prev} onClick={() => prev && go(prev[0], prev[1])}>‹</button>
+      <button className="pill icon" aria-label="다음 장" disabled={!next} onClick={() => next && go(next[0], next[1])}>›</button>
+    </div><div className="bar bar2">
+      <div className="seg" role="tablist" aria-label="모드">
+        {(['read', 'listen', 'pilsa'] as Mode[]).map(m => <button key={m} role="tab" aria-selected={mode === m} onClick={() => setMode(m)}>{MODE[m].tab}</button>)}
+      </div>
+      <button className="pill" onClick={() => setSheet('pen')} aria-label="형광펜 설정"><span className="dot" style={{ background: `var(--dot-${s.lastColor})` }} />{pal(s.lastColor).name}</button>
+    </div></header>
+
+    {showRead && <main>
+      {reviewHere?.kind === 'read' && reviewBar}
+      <ReadView ch={ch} ver={ver} playing={playing} listening={listening} activeId={menuH?.id || null}
+        review={reviewHere ? { set: reviewHere.set, mode: reviewHere.log.mode } : null}
+        onTapHL={h => setMenuH(cur => cur?.id === h.id ? null : h)} onTapMemo={h => setSheet({ memo: h })} onSeekVerse={i => { seekVerse(i); if (au.current.paused) au.current.play().catch(() => {}) }}
+        onSeen={vi => track('read', ch.b, ch.c, vi, reviewHere?.kind === 'read' ? reviewHere.log.id : undefined)} trackReading={mode === 'read'}
+        toast={toast} onCloseMenu={() => setMenuH(null)} />
+      <div className="chnav">
+        {prev ? <button className="btn ghost" onClick={() => go(prev[0], prev[1])}>‹ {prev[0] === ch.b ? '' : BOOKS[prev[0] - 1].name + ' '}{prev[1]}{unit(prev[0])}</button> : <span />}
+        {next ? <button className="btn ghost" onClick={() => { if (listening) autoplay.current = !au.current.paused; go(next[0], next[1]) }}>{next[0] === ch.b ? '' : BOOKS[next[0] - 1].name + ' '}{next[1]}{unit(next[0])} ›</button> : <span />}
+      </div>
+    </main>}
+
+    {listening && !withRead && <main><div className="lcard">
+      <div className="lref">{ch.name} {ch.c}{unit(ch.b)}</div>
+      <div className="lnum">{playing < 0 ? '장 안내' : `${ch.verses[playing][0]}절`}</div>
+      <p className="ltext">{playing < 0 ? `${ch.name} ${ch.c}${unit(ch.b)}` : ch.verses[playing][2]}</p>
+      {playing + 1 < ch.verses.length && <p className="lnext">다음 {ch.verses[playing + 1][0]}절 · {ch.verses[playing + 1][2]}</p>}
+    </div></main>}
+
+    {mode === 'pilsa' && <main>
+      {reviewHere?.kind === 'pilsa' && reviewBar}
+      <PilsaView key={`${ch.b}:${ch.c}:${reviewHere?.since || 0}`} ch={ch} ver={ver} review={reviewHere?.kind === 'pilsa' ? { set: reviewHere.set, since: reviewHere.since, mode: reviewHere.log.mode } : null}
+        onVerseDone={vi => track('pilsa', ch.b, ch.c, vi, reviewHere?.kind === 'pilsa' ? reviewHere.log.id : undefined)} onTapHL={h => setMenuH(h)} toast={toast}
+        onChapterDone={() => { toast(`${ch.name} ${ch.c}${unit(ch.b)} 필사를 마쳤어요`) }} />
+      {!reviewHere && next && <div className="chnav"><span /><button className="btn ghost" onClick={() => go(next[0], next[1])}>{next[0] === ch.b ? '' : BOOKS[next[0] - 1].name + ' '}{next[1]}{unit(next[0])} 필사하기 ›</button></div>}
+    </main>}
+
+    {listening && <div id="player"><div className="pin">
+      <div className="ptop">
+        <div className="seg small" role="group" aria-label="듣기 방식">
+          <button aria-pressed={!withRead} onClick={() => { setWithRead(false); saveSettings({ withRead: false }) }}>듣기만</button>
+          <button aria-pressed={withRead} onClick={() => { setWithRead(true); saveSettings({ withRead: true }) }}>읽기 같이</button>
+        </div>
+        <span className="ptime">{fmt(t)} / {fmt(dur)}</span>
+      </div>
+      <input type="range" id="pSeek" min={0} max={1000} value={dur ? Math.round(t / dur * 1000) : 0} aria-label="재생 위치" onChange={e => { au.current.currentTime = +e.target.value / 1000 * dur }} />
+      <div className="pctl">
+        <button className="pb" aria-label="재생 속도" onClick={() => { const n = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]; setSpeed(n); au.current.playbackRate = n; saveSettings({ speed: n }) }}>{speed.toFixed(1)}×</button>
+        <button className="pb" aria-label="이전 절" onClick={() => seekVerse(playing >= 0 && tm && t - tm.s[playing] < 2 ? playing - 1 : Math.max(playing, 0))}><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5L9 12l10 7z" /></svg></button>
+        <button className="pb main" aria-label={paused ? '재생' : '일시정지'} onClick={togglePlay}><svg viewBox="0 0 24 24">{paused ? <path d="M8 5l11 7-11 7z" /> : <path d="M7 5h4v14H7zM13 5h4v14h-4z" />}</svg></button>
+        <button className="pb" aria-label="다음 절" onClick={() => seekVerse(playing + 1)}><svg viewBox="0 0 24 24"><path d="M18 5v14M5 5l10 7-10 7z" /></svg></button>
+        <button className="pb" aria-label="수면 타이머" onClick={() => { const opts = [0, 10, 20, 30, 60]; const cur = sleepAt ? Math.round((sleepAt - Date.now()) / 6e4) : 0; const nx = opts[(opts.findIndex(m => m >= cur) + 1) % opts.length] || 0; setSleepAt(nx ? Date.now() + nx * 6e4 : 0); toast(nx ? `${nx}분 뒤에 멈춰요` : '수면 타이머를 껐어요') }}>{sleepAt ? `${Math.max(1, Math.round((sleepAt - Date.now()) / 6e4))}분` : '타이머'}</button>
+      </div>
+    </div></div>}
+
+    <nav className="tabbar" aria-label="메뉴">
+      <button aria-current={!sheet} onClick={() => setSheet(null)}><span>📖</span>성경</button>
+      <button aria-current={sheet === 'log'} onClick={() => setSheet('log')}><span>🗓</span>기록</button>
+      {!wide && <button aria-current={sheet === 'collect'} onClick={() => setSheet('collect')}><span>🖍</span>모아보기</button>}
+      <button aria-current={sheet === 'group'} onClick={() => setSheet('group')}><span>👥</span>그룹</button>
+      <button aria-current={sheet === 'account'} onClick={() => setSheet('account')}><span>👤</span>내 정보</button>
+    </nav>
+
+    {wide && <aside id="side"><CollectPanel onGo={go} ver={ver} /></aside>}
+    {menuH && <HLMenu key={menuH.id} h={menuH} toast={toast} onClose={() => setMenuH(null)} onDict={() => { setSheet({ dict: menuH }); setMenuH(null) }} onMemo={() => { setSheet({ memo: menuH }); setMenuH(null) }} />}
+    {sheet === 'books' && <BookPicker cur={pos} onClose={() => setSheet(null)} onPick={(b, c) => go(b, c)} />}
+    {sheet === 'log' && <LogSheet onClose={() => setSheet(null)} onOpen={l => startReview(l, 'read')} />}
+    {sheet === 'collect' && <Sheet onClose={() => setSheet(null)}><CollectPanel onGo={go} ver={ver} /></Sheet>}
+    {sheet === 'pen' && <PenSheet onClose={() => setSheet(null)} />}
+    {sheet === 'group' && <GroupSheet onClose={() => setSheet(null)} toast={toast} openAccount={() => setSheet('account')} />}
+    {sheet === 'account' && <AccountSheet onClose={() => setSheet(null)} toast={toast} />}
+    {sheet && typeof sheet === 'object' && 'memo' in sheet && <MemoSheet ch={ch} h={sheet.memo} toast={toast} onClose={() => setSheet(null)} />}
+    {sheet && typeof sheet === 'object' && 'dict' in sheet && <DictSheet ch={ch} h={sheet.dict} onClose={() => setSheet(null)} onGo={go} />}
+    {toastMsg && <div className="toast" role="status">{toastMsg}</div>}
+  </div>)
+}

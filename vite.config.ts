@@ -1,0 +1,31 @@
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
+import { VitePWA } from 'vite-plugin-pwa'
+
+export default defineConfig({
+  plugins: [
+    react(),
+    VitePWA({
+      registerType: 'autoUpdate',
+      includeAssets: ['icon.svg', 'icon-192.png'],
+      manifest: {
+        name: '말씀동행', short_name: '말씀동행', lang: 'ko',
+        description: '개역한글 성경을 읽고, 듣고, 필사하며 함께 걷는 말씀동행',
+        theme_color: '#2f5d50', background_color: '#fbfbfa', display: 'standalone', start_url: '/',
+        icons: [
+          { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'icon-512-maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+      },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,svg,png}'],
+        navigateFallback: '/index.html',
+        runtimeCaching: [
+          { urlPattern: /\/(bible|timings)\/\d+\.json$|\/names\.json$/, handler: 'CacheFirst', options: { cacheName: 'bible-text', expiration: { maxEntries: 200 } } },
+          { urlPattern: /^https:\/\/fonts\.(googleapis|gstatic)\.com\//, handler: 'StaleWhileRevalidate', options: { cacheName: 'fonts' } },
+        ],
+      },
+    }),
+  ],
+})

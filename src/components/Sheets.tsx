@@ -1,0 +1,200 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { BOOKS, bookName, loadBook, makeChapter, unit, type Chapter } from '../lib/bible'
+import { allHLs, deleteHL, hlText, logs, pal, saveSettings, settings, updateHL, type HLItem, type LogItem } from '../lib/model'
+import { DICT } from '../data/dict'
+
+export function Sheet({ onClose, children }: { onClose: () => void; children: React.ReactNode }) {
+  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }; addEventListener('keydown', k); return () => removeEventListener('keydown', k) }, [onClose])
+  return (<><div id="scrim" onClick={onClose} /><div className="sheet" role="dialog"><div className="in"><div className="grab" />{children}</div></div></>)
+}
+
+const ICON = {
+  dict: <svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z" /><path d="M5 17a3 3 0 0 1 3-3h11" /></svg>,
+  memo: <svg viewBox="0 0 24 24"><path d="M15.5 4.5l4 4L9 19H5v-4z" /><path d="M13.5 6.5l4 4" /></svg>,
+  del: <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>,
+}
+/** The floating menu above a tapped highlight: 사전 · 컬러 · 메모 · 삭제 */
+export function HLMenu({ h, onClose, onDict, onMemo, toast }: { h: HLItem; onClose: () => void; onDict: () => void; onMemo: () => void; toast: (m: string) => void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [colors, setColors] = useState(false)
+  useLayoutEffect(() => {
+    const el = ref.current!; const marks = [...document.querySelectorAll(`.hl[data-h="${h.id}"]`)].filter(m => (m as HTMLElement).offsetParent)
+    if (!marks.length) return
+    const r1 = marks[0].getBoundingClientRect(), rN = marks[marks.length - 1].getBoundingClientRect()
+    const mw = el.offsetWidth, mh = el.offsetHeight, vw = document.documentElement.clientWidth
+    let top = r1.top - mh - 10; if (top < 110) top = rN.bottom + 10
+    el.style.top = top + 'px'; el.style.left = Math.min(Math.max(8, (r1.left + rN.right) / 2 - mw / 2), vw - mw - 8) + 'px'
+  })
+  useEffect(() => {
+    const down = (e: PointerEvent) => { const t = e.target as HTMLElement; if (!ref.current?.contains(t) && !t.closest('.hl')) onClose() }
+    const sc = () => onClose()
+    document.addEventListener('pointerdown', down); addEventListener('scroll', sc, { passive: true })
+    return () => { document.removeEventListener('pointerdown', down); removeEventListener('scroll', sc) }
+  }, [onClose])
+  const palette = settings().palette
+  return (
+    <div id="menu" ref={ref} className={colors ? 'colors' : ''}>
+      {colors ? palette.map(pp => (
+        <button key={pp.key} onClick={() => { updateHL(h, { color: pp.key }); saveSettings({ lastColor: pp.key }); onClose(); toast(`${pp.name}(으)로 바꿨어요`.replace('(으)로', josaRo(pp.name))) }}>
+          <span className={'swatch' + (pp.key === h.color ? ' sel' : '')} style={{ background: `var(--dot-${pp.key})` }} />{pp.name}
+        </button>)) : (<>
+          <button onClick={onDict}>{ICON.dict}사전</button>
+          <button onClick={() => setColors(true)}><span className="swatch" style={{ background: `var(--dot-${h.color})` }} />컬러</button>
+          <button onClick={onMemo}>{ICON.memo}메모</button>
+          <button onClick={() => { deleteHL(h.id); onClose(); toast('형광펜을 지웠어요') }}>{ICON.del}삭제</button>
+        </>)}
+    </div>)
+}
+const josaRo = (w: string) => { const c = w.charCodeAt(w.length - 1) - 0xac00; if (c < 0 || c > 11171) return '(으)로'; const j = c % 28; return j === 0 || j === 8 ? '로' : '으로' }
+const refOf = (ch: { b: number; c: number }, vs: number[], verses?: Chapter['verses']) => {
+  const nums = verses ? vs.map(v => verses[v][0]) : vs.map(v => v + 1)
+  const r: [number, number][] = []
+  nums.forEach(n => { if (r.length && r[r.length - 1][1] === n - 1) r[r.length - 1][1] = n; else r.push([n, n]) })
+  return `${bookName(ch.b)} ${ch.c}:` + r.map(([a, b]) => a === b ? `${a}` : `${a}–${b}`).join(', ')
+}
+export const hlRef = (ch: Chapter, h: HLItem) => {
+  let a = ch.offs.length - 1; while (a > 0 && ch.offs[a] > h.s) a--
+  let b = ch.offs.length - 1; while (b > 0 && ch.offs[b] > h.e) b--
+  return refOf(ch, Array.from({ length: b - a + 1 }, (_, i) => a + i), ch.verses)
+}
+
+export function MemoSheet({ ch, h, onClose, toast }: { ch: Chapter; h: HLItem; onClose: () => void; toast: (m: string) => void }) {
+  const [v, setV] = useState(h.memo || '')
+  return (<Sheet onClose={onClose}>
+    <h2>메모</h2><div className="ref">{hlRef(ch, h)} · {pal(h.color).name}</div>
+    <div className="quote" style={{ ['--c' as any]: `var(--hl-${h.color})` }}>{hlText(ch, h)}</div>
+    <label htmlFor="memoBox" className="sub" style={{ display: 'block', marginTop: 0 }}>무슨 의미인지 적어 보세요</label>
+    <textarea id="memoBox" autoFocus value={v} onChange={e => setV(e.target.value)} placeholder="예: 말 한마디도 하나님 앞에서 책임이 있다" />
+    <div className="row"><button className="btn ghost" onClick={onClose}>취소</button>
+      <button className="btn" onClick={() => { updateHL(h, { memo: v.trim() }); onClose(); toast(v.trim() ? '메모를 저장했어요' : '메모를 지웠어요') }}>저장</button></div>
+  </Sheet>)
+}
+
+let namesP: Promise<Record<string, [string, number, number[][]]>> | null = null
+const loadNames = () => (namesP ||= fetch(`${import.meta.env.BASE_URL}names.json`).then(r => r.json()))
+export function DictSheet({ ch, h, onClose, onGo }: { ch: Chapter; h: HLItem; onClose: () => void; onGo: (b: number, c: number, v: number) => void }) {
+  const [names, setNames] = useState<Record<string, [string, number, number[][]]> | null>(null)
+  useEffect(() => { loadNames().then(setNames) }, [])
+  const txt = hlText(ch, h)
+  let a = ch.offs.length - 1; while (a > 0 && ch.offs[a] > h.s) a--
+  let b = ch.offs.length - 1; while (b > 0 && ch.offs[b] > h.e) b--
+  const vtxt = ch.verses.slice(a, b + 1).map(v => v[2]).join(' ')
+  const hit = DICT.filter(d => d.k.some(k => txt.includes(k)))
+  const near = DICT.filter(d => !hit.includes(d) && d.k.some(k => vtxt.includes(k)))
+  const nm = names ? Object.keys(names).filter(w => w.length > 1 && txt.includes(w)).sort((x, y) => y.length - x.length).slice(0, 6) : []
+  const notes = [...new Set(ch.verses.slice(a, b + 1).flatMap(v => v[3]))]
+  return (<Sheet onClose={onClose}>
+    <h2>사전</h2><div className="quote" style={{ ['--c' as any]: `var(--hl-${h.color})` }}>{txt}</div>
+    {hit.map(d => <div className="dict" key={d.w}><h3>{d.w}</h3><p>{d.d}</p></div>)}
+    {nm.map(w => { const [t, n, refs] = names![w]; return (
+      <div className="dict" key={w}><h3>{w}<span>{t} · 성경에 {n}번</span></h3>
+        <div className="chips" style={{ marginTop: 6 }}>{refs.slice(0, 12).map(([rb, rc, rv], i) =>
+          <button key={i} className="chip" onClick={() => { onClose(); onGo(rb, rc, rv) }}>{BOOKS[rb - 1].short} {rc}:{rv}</button>)}</div></div>) })}
+    {!hit.length && !nm.length && <p className="empty">칠한 부분에서 사전에 있는 단어를 찾지 못했어요.</p>}
+    {near.length > 0 && <><div className="sub">이 절의 다른 단어</div>{near.map(d => <div className="dict" key={d.w}><h3>{d.w}</h3><p>{d.d}</p></div>)}</>}
+    {notes.length > 0 && <><div className="sub">개역한글 각주</div>{notes.map(n => <div className="dict" key={n}><p>{n}</p></div>)}</>}
+  </Sheet>)
+}
+
+/** 형광펜 모아보기 — across the whole Bible, filtered by color */
+export function CollectPanel({ onGo, ver }: { onGo: (b: number, c: number, v: number) => void; ver: number }) {
+  const [f, setF] = useState<string | null>(null)
+  const [chs, setChs] = useState<Record<string, Chapter>>({})
+  const list = allHLs().filter(h => !f || h.color === f).sort((x, y) => x.b - y.b || x.c - y.c || x.s - y.s)
+  useEffect(() => {
+    const need = [...new Set(list.map(h => h.b))]
+    ;(async () => {
+      const out: Record<string, Chapter> = {}
+      for (const b of need) { const bk = await loadBook(b); list.filter(h => h.b === b).forEach(h => { out[`${b}:${h.c}`] ||= makeChapter(bk, h.c) }) }
+      setChs(out)
+    })()
+  }, [ver, f])
+  const palette = settings().palette, all = allHLs()
+  return (<>
+    <h2>형광펜 모아보기</h2>
+    <div className="chips"><button className="chip" aria-pressed={!f} onClick={() => setF(null)}>전체 {all.length}</button>
+      {palette.map(p => <button key={p.key} className="chip" aria-pressed={f === p.key} onClick={() => setF(p.key)}><span className="dot" style={{ background: `var(--dot-${p.key})` }} />{p.name} {all.filter(h => h.color === p.key).length}</button>)}</div>
+    {list.length ? list.slice(0, 300).map(h => { const ch = chs[`${h.b}:${h.c}`]; if (!ch) return null
+      let v = ch.offs.length - 1; while (v > 0 && ch.offs[v] > h.s) v--
+      return (<div key={h.id} className="item" onClick={() => onGo(h.b, h.c, v)}>
+        <div className="ref">{hlRef(ch, h)} · {pal(h.color).name}</div>
+        <div className="quote" style={{ ['--c' as any]: `var(--hl-${h.color})` }}>{hlText(ch, h)}</div>
+        {h.memo && <div className="m">{h.memo}</div>}</div>) })
+      : <p className="empty">{f ? '이 색으로 칠한 부분이 아직 없어요.' : '본문을 꾹 눌러 끌면 형광펜이 칠해지고, 여기에 모여요.'}</p>}
+  </>)
+}
+
+export function PenSheet({ onClose }: { onClose: () => void }) {
+  const [s, setS] = useState(settings())
+  const save = (p: Partial<typeof s>) => { saveSettings(p); setS(settings()) }
+  const move = (i: number, d: number) => { const j = i + d; if (j < 0 || j >= s.palette.length) return; const a = [...s.palette];[a[i], a[j]] = [a[j], a[i]]; save({ palette: a }) }
+  return (<Sheet onClose={onClose}>
+    <h2>형광펜 설정</h2>
+    <p className="empty" style={{ margin: '0 0 12px' }}>동그라미를 누르면 읽기의 기본 색이 돼요. 이름과 순서를 바꿀 수 있어요. 필사에서 Tab을 누르면 이 순서대로 바뀌어요.</p>
+    <div className="palette">{s.palette.map((p, i) => (
+      <label key={p.key}>
+        <button className="pill" style={{ padding: 6 }} aria-label={`${p.name}을 기본 색으로`} onClick={() => save({ lastColor: p.key })}><span className={'dot' + (p.key === s.lastColor ? ' sel' : '')} style={{ background: `var(--dot-${p.key})`, width: 18, height: 18 }} /></button>
+        <input value={p.name} aria-label="색 이름" onChange={e => save({ palette: s.palette.map(q => q.key === p.key ? { ...q, name: e.target.value || '이름 없음' } : q) })} />
+        <button className="mv" aria-label="위로" onClick={() => move(i, -1)}>↑</button><button className="mv" aria-label="아래로" onClick={() => move(i, 1)}>↓</button>
+      </label>))}</div>
+    <div className="sub">글자 크기</div>
+    <div className="chips">{[17, 19, 21, 23].map(z => <button key={z} className="chip" aria-pressed={s.fontSize === z} onClick={() => save({ fontSize: z })}>{z === 17 ? '작게' : z === 19 ? '보통' : z === 21 ? '크게' : '아주 크게'}</button>)}</div>
+    <div className="row"><button className="btn" onClick={onClose}>완료</button></div>
+  </Sheet>)
+}
+
+export const MODE = { read: { k: '읽음', p: '읽은', i: '📖', tab: '읽기' }, listen: { k: '들음', p: '들은', i: '🎧', tab: '듣기' }, pilsa: { k: '필사', p: '필사한', i: '✍️', tab: '필사' } } as const
+export const hm = (t: number) => { const d = new Date(t), h = d.getHours(); return `${h < 12 ? '오전' : '오후'} ${h % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}` }
+export function dayLabel(t: number) {
+  const d = new Date(t), a = new Date(); a.setHours(0, 0, 0, 0)
+  const diff = Math.round((a.getTime() - new Date(d).setHours(0, 0, 0, 0)) / 864e5)
+  return diff === 0 ? '오늘' : diff === 1 ? '어제' : `${d.getMonth() + 1}월 ${d.getDate()}일`
+}
+export const logRef = (l: { b: number; c: number; verses: number[] }) => refOf(l, l.verses)
+
+export function LogSheet({ onClose, onOpen }: { onClose: () => void; onOpen: (l: LogItem) => void }) {
+  const [f, setF] = useState<string | null>(null)
+  const list = logs().filter(l => !f || l.mode === f)
+  let day = ''
+  return (<Sheet onClose={onClose}>
+    <h2>기록</h2>
+    <div className="chips"><button className="chip" aria-pressed={!f} onClick={() => setF(null)}>전체</button>
+      {(Object.keys(MODE) as (keyof typeof MODE)[]).map(k => <button key={k} className="chip" aria-pressed={f === k} onClick={() => setF(k)}>{MODE[k].i} {MODE[k].k}</button>)}</div>
+    {!list.length && <p className="empty">아직 기록이 없어요. 읽거나 듣거나 필사하면 여기에 자동으로 쌓여요. 기록을 누르면 그때 한 부분이 칠해지고, 다시 읽거나 필사로 확인할 수 있어요.</p>}
+    {list.slice(0, 200).map(l => {
+      const dl = dayLabel(l.start), head = dl !== day ? <div className="lg-day">{dl}</div> : null; day = dl
+      const mins = Math.max(1, Math.round((l.end - l.start) / 6e4)), rv = l.reviewed || {}
+      return (<div key={l.id}>{head}
+        <div className="lg" style={{ ['--mc' as any]: `var(--m-${l.mode})` }} onClick={() => onOpen(l)}>
+          <span className="mk">{MODE[l.mode].i} {MODE[l.mode].k}</span><span className="rg">{logRef(l)}</span><span className="tm">{hm(l.start)} · {mins}분</span>
+          {(rv.read || rv.pilsa || l.reviewOf) && <div className="bd">{rv.read && <span className="ok">다시 읽음 ✓</span>}{rv.pilsa && <span className="ok">필사로 확인 ✓</span>}{l.reviewOf && <span>복습</span>}</div>}
+        </div></div>)
+    })}
+  </Sheet>)
+}
+
+/** Book → chapter picker. Chapters show what you've done there. */
+export function BookPicker({ cur, onClose, onPick }: { cur: { b: number; c: number }; onClose: () => void; onPick: (b: number, c: number) => void }) {
+  const [b, setB] = useState<number | null>(null)
+  const done = new Map<string, Set<string>>()
+  logs().forEach(l => { const k = `${l.b}:${l.c}`; if (!done.has(k)) done.set(k, new Set()); done.get(k)!.add(l.mode) })
+  if (b) {
+    const bk = BOOKS[b - 1]
+    return (<Sheet onClose={onClose}>
+      <h2><button className="pill" onClick={() => setB(null)} style={{ marginRight: 8 }}>‹ 목록</button>{bk.name}</h2>
+      <div className="chgrid">{Array.from({ length: bk.chapters }, (_, i) => i + 1).map(c => {
+        const d = done.get(`${b}:${c}`)
+        return <button key={c} className={'chc' + (cur.b === b && cur.c === c ? ' now' : '')} onClick={() => onPick(b, c)}>
+          {c}<span className="dots">{d?.has('read') && <i style={{ background: 'var(--m-read)' }} />}{d?.has('listen') && <i style={{ background: 'var(--m-listen)' }} />}{d?.has('pilsa') && <i style={{ background: 'var(--m-pilsa)' }} />}</span></button>
+      })}</div>
+      <p className="empty" style={{ fontSize: 12 }}>점: <b style={{ color: 'var(--m-read)' }}>●</b> 읽음 <b style={{ color: 'var(--m-listen)' }}>●</b> 들음 <b style={{ color: 'var(--m-pilsa)' }}>●</b> 필사</p>
+    </Sheet>)
+  }
+  return (<Sheet onClose={onClose}>
+    <h2>성경 목록</h2>
+    {[['구약', BOOKS.slice(0, 39)], ['신약', BOOKS.slice(39)]].map(([t, list]) => (
+      <div key={t as string}><div className="sub">{t as string}</div>
+        <div className="bkgrid">{(list as typeof BOOKS).map(bk => <button key={bk.no} className={'bkc' + (cur.b === bk.no ? ' now' : '')} onClick={() => setB(bk.no)}>{bk.name}</button>)}</div></div>))}
+  </Sheet>)
+}
+export { refOf, unit }

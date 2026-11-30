@@ -1,0 +1,83 @@
+// Supabase login + two-way sync of local items. The app works fully offline / without an account;
+// once signed in, local changes are pushed and other devices' changes are pulled.
+import { createClient, type Session } from '@supabase/supabase-js'
+import { applyRemote, dirtyItems, markClean, setDirtyHook, clearAll, type Item } from './items'
+
+const URL_ = import.meta.env.VITE_SUPABASE_URL as string | undefined
+const KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
+export const sb = URL_ && KEY ? createClient(URL_, KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } }) : null
+export const cloudReady = !!sb
+
+type State = { session: Session | null; status: 'off' | 'syncing' | 'ok' | 'error'; lastSync: number }
+let st: State = { session: null, status: 'off', lastSync: 0 }
+const ls = new Set<() => void>()
+const emit = (p: Partial<State>) => { st = { ...st, ...p }; ls.forEach(l => l()) }
+export const syncSubscribe = (l: () => void) => { ls.add(l); return () => { ls.delete(l) } }
+export const syncState = () => st
+
+const LP = 'md.lastPull'
+const getLP = () => { try { return localStorage.getItem(LP) || '1970-01-01T00:00:00Z' } catch { return '1970-01-01T00:00:00Z' } }
+const setLP = (v: string) => { try { localStorage.setItem(LP, v) } catch { /* */ } }
+
+let running = false, again = false
+export async function syncNow() {
+  if (!sb || !st.session) return
+  if (running) { again = true; return }
+  running = true; emit({ status: 'syncing' })
+  try {
+    const uid = st.session.user.id
+    const dirty = dirtyItems()
+    for (let i = 0; i < dirty.length; i += 400) {
+      const part = dirty.slice(i, i + 400)
+      const at = new Map(part.map(p => [p.id, p.updated]))
+      const { error } = await sb.from('items').upsert(part.map(p => ({ user_id: uid, kind: p.kind, key: p.key, data: p.data, updated: p.updated, deleted: !!p.deleted })), { onConflict: 'user_id,kind,key' })
+      if (error) throw error
+      markClean(part.map(p => p.id), at)
+    }
+    let since = getLP()
+    for (;;) {
+      const { data, error } = await sb.from('items').select('kind,key,data,updated,deleted,synced_at').eq('user_id', uid).gt('synced_at', since).order('synced_at').limit(1000)
+      if (error) throw error
+      if (!data.length) break
+      applyRemote(data.map(r => ({ id: r.kind + '|' + r.key, kind: r.kind, key: r.key, data: r.data, updated: Number(r.updated), deleted: r.deleted } as Item)))
+      since = data[data.length - 1].synced_at; setLP(since)
+      if (data.length < 1000) break
+    }
+    emit({ status: 'ok', lastSync: Date.now() })
+  } catch (e) {
+    console.warn('sync failed', e); emit({ status: 'error' })
+  } finally {
+    running = false
+    if (again) { again = false; setTimeout(syncNow, 500) }
+  }
+}
+let timer: number | undefined
+const soon = () => { clearTimeout(timer); timer = window.setTimeout(syncNow, 1500) }
+
+export async function initSync() {
+  if (!sb) return
+  setDirtyHook(soon)
+  const { data } = await sb.auth.getSession()
+  emit({ session: data.session, status: data.session ? 'ok' : 'off' })
+  sb.auth.onAuthStateChange((_e, session) => { const was = st.session?.user.id; emit({ session, status: session ? st.status : 'off' }); if (session && session.user.id !== was) syncNow() })
+  if (data.session) syncNow()
+  addEventListener('online', syncNow)
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) syncNow() })
+  setInterval(syncNow, 60000)
+}
+export async function sendCode(email: string) {
+  if (!sb) throw new Error('no cloud')
+  const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true } })
+  if (error) throw error
+}
+export async function verifyCode(email: string, token: string) {
+  if (!sb) throw new Error('no cloud')
+  const { error } = await sb.auth.verifyOtp({ email, token, type: 'email' })
+  if (error) throw error
+}
+export async function signOut() {
+  if (!sb) return
+  await syncNow()
+  await sb.auth.signOut()
+  clearAll(); setLP('1970-01-01T00:00:00Z')
+}

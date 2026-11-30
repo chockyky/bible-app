@@ -1,0 +1,75 @@
+// App data rules on top of the item store: settings, highlights, 필사, records.
+import { all, get, put, remove } from './items'
+import type { Chapter } from './bible'
+
+export type PaletteEntry = { key: string; name: string }
+export type Settings = {
+  palette: PaletteEntry[]; lastColor: string; pos: { b: number; c: number }
+  mode: 'read' | 'listen' | 'pilsa'; speed: number; withRead: boolean; fontSize: number
+}
+export const DEFAULT_PALETTE: PaletteEntry[] = [
+  { key: 'yellow', name: '중요' }, { key: 'pink', name: '모르는 부분' }, { key: 'green', name: '깨달음' },
+  { key: 'blue', name: '기도 제목' }, { key: 'purple', name: '암송' }]
+const DEFAULTS: Settings = { palette: DEFAULT_PALETTE, lastColor: 'yellow', pos: { b: 40, c: 1 }, mode: 'read', speed: 1, withRead: true, fontSize: 19 }
+export const settings = (): Settings => ({ ...DEFAULTS, ...(get<Partial<Settings>>('set', 'main') || {}) })
+export const saveSettings = (p: Partial<Settings>) => put('set', 'main', { ...settings(), ...p })
+export const pal = (k: string) => settings().palette.find(p => p.key === k) || { key: k, name: k }
+
+// ---------- highlights: character ranges inside one chapter ----------
+export type HL = { b: number; c: number; s: number; e: number; color: string; memo: string; t: number }
+export type HLItem = HL & { id: string }
+export const chapterHLs = (b: number, c: number): HLItem[] =>
+  all<HL>('hl').filter(i => i.data.b === b && i.data.c === c).map(i => ({ ...i.data, id: i.key })).sort((x, y) => x.s - y.s)
+export const allHLs = (): HLItem[] => all<HL>('hl').map(i => ({ ...i.data, id: i.key }))
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7)
+/** Paint [s,e] with a color; the new range replaces whatever it overlaps. */
+export function paint(b: number, c: number, s: number, e: number, color: string) {
+  for (const h of chapterHLs(b, c)) {
+    if (h.e < s || h.s > e) continue
+    const { id, ...d } = h
+    remove('hl', id)
+    if (h.s < s) put('hl', uid(), { ...d, e: s - 1 })
+    if (h.e > e) put('hl', uid(), { ...d, s: e + 1, memo: h.s < s ? '' : h.memo })
+  }
+  const id = uid(); put('hl', id, { b, c, s, e, color, memo: '', t: Date.now() } as HL); return id
+}
+export const updateHL = (h: HLItem, p: Partial<HL>) => { const { id, ...d } = h; put('hl', id, { ...d, ...p, t: Date.now() }) }
+export const deleteHL = (id: string) => remove('hl', id)
+export function hlText(ch: Chapter, h: HL) {
+  let s = ''
+  for (let p = h.s; p <= h.e && p < ch.total; p++) {
+    let v = ch.offs.length - 1; while (v > 0 && ch.offs[v] > p) v--
+    s += ch.chars[v][p - ch.offs[v]]
+    if (p === ch.offs[v] + ch.chars[v].length - 1 && p < h.e) s += ' '
+  }
+  return s.trim()
+}
+
+// ---------- 필사 (one item per verse) ----------
+export type PS = { t: string; c: (string | null)[]; done: boolean; errs: number; at?: number }
+export const psKey = (b: number, c: number, v: number) => `${b}:${c}:${v}`
+export const getPS = (b: number, c: number, v: number): PS => get<PS>('ps', psKey(b, c, v)) || { t: '', c: [], done: false, errs: 0 }
+export const savePS = (b: number, c: number, v: number, p: PS) => put('ps', psKey(b, c, v), p)
+export const chapterPilsaDone = (b: number, c: number, n: number) => { let k = 0; for (let v = 0; v < n; v++) if (getPS(b, c, v).done) k++; return k }
+
+// ---------- records (읽음 / 들음 / 필사 sessions) ----------
+export type Mode = 'read' | 'listen' | 'pilsa'
+export type Log = { mode: Mode; b: number; c: number; verses: number[]; start: number; end: number; reviewOf?: string; reviewed?: { read?: number; pilsa?: number } }
+export type LogItem = Log & { id: string }
+export const logs = (): LogItem[] => all<Log>('log').map(i => ({ ...i.data, id: i.key })).sort((a, b) => b.start - a.start)
+let live: LogItem | null = null
+export const endLive = () => { live = null }
+/** Add one verse to the current sitting (a new record starts after 5 min idle, a mode change or a chapter change). */
+export function track(mode: Mode, b: number, c: number, vi: number, reviewOf?: string) {
+  const t = Date.now()
+  if (!live || live.mode !== mode || live.b !== b || live.c !== c || t - live.end > 5 * 60000) {
+    live = { id: 'L' + uid(), mode, b, c, verses: [], start: t, end: t, ...(reviewOf ? { reviewOf } : {}) }
+  }
+  live.end = t
+  if (!live.verses.includes(vi)) { live.verses.push(vi); live.verses.sort((x, y) => x - y) }
+  const { id, ...d } = live; put('log', id, d)
+}
+export function markReviewed(id: string, kind: 'read' | 'pilsa') {
+  const l = get<Log>('log', id); if (!l) return
+  put('log', id, { ...l, reviewed: { ...(l.reviewed || {}), [kind]: Date.now() } })
+}
