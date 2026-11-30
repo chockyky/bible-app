@@ -97,6 +97,7 @@ function GroupDetail({ g, me, onBack, onClose, toast }: { g: Group; me: string; 
   const week = Date.now() - 7 * 864e5
   const toggle = async (f: Feed) => {
     const k = f.user_id + '|' + f.key, mine = hearts[k]?.includes(me)
+    setHearts(h => ({ ...h, [k]: mine ? (h[k] || []).filter(u => u !== me) : [...(h[k] || []), me] })) // show it right away
     if (mine) await sb!.from('reactions').delete().match({ group_id: g.id, item_user: f.user_id, item_key: f.key, user_id: me })
     else await sb!.from('reactions').insert({ group_id: g.id, item_user: f.user_id, item_key: f.key })
     load()
