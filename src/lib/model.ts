@@ -5,7 +5,7 @@ import type { Chapter } from './bible'
 export type PaletteEntry = { key: string; name: string }
 export type Settings = {
   palette: PaletteEntry[]; lastColor: string; pos: { b: number; c: number }
-  mode: 'read' | 'listen' | 'pilsa'; speed: number; withRead: boolean; fontSize: number
+  mode: Mode; speed: number; withRead: boolean; fontSize: number
 }
 export const DEFAULT_PALETTE: PaletteEntry[] = [
   { key: 'yellow', name: '중요' }, { key: 'pink', name: '모르는 부분' }, { key: 'green', name: '깨달음' },
@@ -53,7 +53,7 @@ export const savePS = (b: number, c: number, v: number, p: PS) => put('ps', psKe
 export const chapterPilsaDone = (b: number, c: number, n: number) => { let k = 0; for (let v = 0; v < n; v++) if (getPS(b, c, v).done) k++; return k }
 
 // ---------- records (읽음 / 들음 / 필사 sessions) ----------
-export type Mode = 'read' | 'listen' | 'pilsa'
+export type Mode = 'read' | 'listen' | 'pilsa' | 'recite'
 export type Log = { mode: Mode; b: number; c: number; verses: number[]; start: number; end: number; reviewOf?: string; reviewed?: { read?: number; pilsa?: number } }
 export type LogItem = Log & { id: string }
 export const logs = (): LogItem[] => all<Log>('log').map(i => ({ ...i.data, id: i.key })).sort((a, b) => b.start - a.start)
@@ -74,3 +74,13 @@ export function markReviewed(id: string, kind: 'read' | 'pilsa') {
   const l = get<Log>('log', id); if (!l) return
   put('log', id, { ...l, reviewed: { ...(l.reviewed || {}), [kind]: Date.now() } })
 }
+
+// ---------- 읽기 체크 (장마다: 읽은 절, 지금 읽는 절) ----------
+export type RD = { v: number[]; cur: number }
+export const getRD = (b: number, c: number): RD => get<RD>('set', `rd:${b}:${c}`) || { v: [], cur: -1 }
+export const saveRD = (b: number, c: number, r: RD) => put('set', `rd:${b}:${c}`, { v: [...new Set(r.v)].sort((x, y) => x - y), cur: r.cur })
+
+// ---------- 낭독 (장마다: 다 읽은 절) ----------
+export type RC = { v: number[] }
+export const getRC = (b: number, c: number): RC => get<RC>('set', `rc:${b}:${c}`) || { v: [] }
+export const saveRC = (b: number, c: number, r: RC) => put('set', `rc:${b}:${c}`, { v: [...new Set(r.v)].sort((x, y) => x - y) })

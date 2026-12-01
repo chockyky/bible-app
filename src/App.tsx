@@ -5,6 +5,7 @@ import { getVersion, subscribe } from './lib/items'
 import { endLive, logs, markReviewed, pal, saveSettings, settings, track, type HLItem, type LogItem, type Mode } from './lib/model'
 import ReadView from './components/ReadView'
 import PilsaView from './components/PilsaView'
+import ReciteView from './components/ReciteView'
 import { BookPicker, CollectPanel, DictSheet, HLMenu, InPanel, LogSheet, MemoSheet, MODE, dayLabel, hm, logRef } from './components/Sheets'
 import { AccountSheet, GroupSheet, useSync } from './components/Cloud'
 import { AuthScreen, InstallScreen, isMobile, isStandalone } from './components/Gate'
@@ -223,12 +224,12 @@ export default function App() {
       </div>
     </div><div className="bar bar2">
       <div className="seg" role="tablist" aria-label="모드">
-        {(['read', 'listen', 'pilsa'] as Mode[]).map(m => <button key={m} role="tab" aria-selected={mode === m} onClick={() => setMode(m)}>{MODE[m].tab}</button>)}
+        {(['read', 'listen', 'pilsa', 'recite'] as Mode[]).map(m => <button key={m} role="tab" aria-selected={mode === m} onClick={() => setMode(m)}>{MODE[m].tab}</button>)}
       </div>
       <FontButton size={s.fontSize} onLive={setLiveFs} />
       {mode === 'pilsa' && <button className="pill pen" data-none={mode === 'pilsa' && !pcKey ? '1' : '0'} onPointerDown={e => e.preventDefault()} onMouseDown={e => e.preventDefault()} onClick={() => cyclePen(1)}
         aria-label={mode === 'pilsa' ? '필사 형광펜 바꾸기 (Tab)' : '기본 형광펜 바꾸기'} title={mode === 'pilsa' ? 'Tab으로도 바꿀 수 있어요' : '꾹 눌러 칠할 때 쓰는 색'}>
-        <span className="dot" style={penKey ? { background: `var(--dot-${penKey})` } : undefined} />{penKey ? pal(penKey).name : '형광펜 없음'}{hasTab && <kbd>Tab</kbd>}
+        <span className="dot" style={penKey ? { background: `var(--dot-${penKey})` } : undefined} /><span className="pname">{penKey ? pal(penKey).name : '형광펜 없음'}</span>{hasTab && <kbd>Tab</kbd>}
       </button>}
     </div></header>}
 
@@ -237,7 +238,7 @@ export default function App() {
       <ReadView ch={ch} ver={ver} playing={playing} listening={listening} activeId={menuH?.id || null}
         review={reviewHere ? { set: reviewHere.set, mode: reviewHere.log.mode } : null}
         onTapHL={h => setMenuH(cur => cur?.id === h.id ? null : h)} onTapMemo={h => setSheet({ memo: h })} onSeekVerse={i => { seekVerse(i); if (au.current.paused) au.current.play().catch(() => {}) }}
-        onSeen={vi => track('read', ch.b, ch.c, vi, reviewHere?.kind === 'read' ? reviewHere.log.id : undefined)} trackReading={mode === 'read'}
+        onSeen={vi => track('read', ch.b, ch.c, vi, reviewHere?.kind === 'read' ? reviewHere.log.id : undefined)} trackReading={mode === 'read'} checking={mode === 'read' && !reviewHere}
         toast={toast} onCloseMenu={() => setMenuH(null)}
         onSwipe={d => { const t = d === 'next' ? next : prev; if (t) { go(t[0], t[1]); toast(`${BOOKS[t[0] - 1].name} ${t[1]}${unit(t[0])}`) } }} />
       <div className="endcard">
@@ -262,6 +263,12 @@ export default function App() {
         onVerseDone={vi => track('pilsa', ch.b, ch.c, vi, reviewHere?.kind === 'pilsa' ? reviewHere.log.id : undefined)} onTapHL={h => setMenuH(h)} toast={toast} pcKey={pcKey} onCycle={cyclePen}
         onChapterDone={() => { toast(`${ch.name} ${ch.c}${unit(ch.b)} 필사를 마쳤어요`) }} />
       {!reviewHere && next && <div className="chnav"><span /><button className="btn ghost" onClick={() => go(next[0], next[1])}>{next[0] === ch.b ? '' : BOOKS[next[0] - 1].name + ' '}{next[1]}{unit(next[0])} 필사하기 ›</button></div>}
+    </main>}
+
+    {!page && mode === 'recite' && <main>
+      <ReciteView key={`${ch.b}:${ch.c}`} ch={ch} ver={ver} toast={toast} onVerseDone={vi => track('recite', ch.b, ch.c, vi)}
+        onChapterDone={() => toast(`${ch.name} ${ch.c}${unit(ch.b)} 낭독을 마쳤어요`)} />
+      {next && <div className="chnav"><span /><button className="btn ghost" onClick={() => go(next[0], next[1])}>{next[0] === ch.b ? '' : BOOKS[next[0] - 1].name + ' '}{next[1]}{unit(next[0])} 낭독하기 ›</button></div>}
     </main>}
 
     {listening && <div id="player"><div className="pin">

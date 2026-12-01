@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Chapter } from '../lib/bible'
-import { chapterHLs, hlText, pal, paint, settings, type HLItem } from '../lib/model'
+import { chapterHLs, getRD, hlText, pal, paint, saveRD, settings, type HLItem } from '../lib/model'
 import { tut } from '../lib/tut'
 
 type Props = {
@@ -9,6 +9,7 @@ type Props = {
   onTapHL: (h: HLItem) => void; onTapMemo: (h: HLItem) => void; onSeekVerse: (i: number) => void
   onSeen: (vi: number) => void; trackReading: boolean; toast: (m: string) => void; onCloseMenu: () => void
   onSwipe?: (dir: 'next' | 'prev') => void
+  checking: boolean   // 읽기: 절마다 읽음 체크
 }
 const LONG = 380, SLOP = 8
 
@@ -63,6 +64,10 @@ export default function ReadView(p: Props) {
         const n = t?.closest?.('.n') as HTMLElement | null
         if (m) { const h = chapterHLs(ch.b, ch.c).find(h => h.id === m.dataset.h); if (h) (m.classList.contains('memo') ? pr.current.onTapMemo : pr.current.onTapHL)(h) }
         else if (n && pr.current.listening) pr.current.onSeekVerse(+n.dataset.i!)
+        else if (pr.current.checking) {
+          const ck = t?.closest?.('.ck') as HTMLElement | null, vEl = t?.closest?.('.v') as HTMLElement | null
+          if (ck) toggleRef.current.toggleCheck(+ck.dataset.vi!); else if (vEl) toggleRef.current.tapVerse(+vEl.dataset.vi!)
+        }
       }
       g = null
     }
@@ -89,6 +94,29 @@ export default function ReadView(p: Props) {
       el.removeEventListener('mousedown', md); removeEventListener('mousemove', mm); removeEventListener('mouseup', mu); el.removeEventListener('contextmenu', cm)
     }
   }, [ch])
+
+  // ---------- 읽기 체크 ----------
+  const rd = useMemo(() => getRD(ch.b, ch.c), [ch, p.ver])
+  const nextOpen = (v: number[], from: number) => { for (let k = from + 1; k < ch.verses.length; k++) if (!v.includes(k)) return k; return -1 }
+  const follow = (vi: number) => requestAnimationFrame(() => {
+    const el = document.getElementById('v' + vi); if (!el) return
+    const r = el.getBoundingClientRect(); if (r.bottom > innerHeight * 0.8 || r.top < 80) el.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  })
+  function check(vi: number) {
+    const r = getRD(ch.b, ch.c); const v = [...r.v, vi]
+    const cur = r.cur === vi || r.cur < 0 || v.includes(r.cur) ? nextOpen(v, vi) : r.cur
+    saveRD(ch.b, ch.c, { v, cur }); pr.current.onSeen(vi)
+    if (cur >= 0) follow(cur)
+    if (v.length >= ch.verses.length && !r.v.includes(vi)) pr.current.toast('이 장을 다 읽었어요')
+  }
+  const uncheck = (vi: number) => { const r = getRD(ch.b, ch.c); saveRD(ch.b, ch.c, { v: r.v.filter(x => x !== vi), cur: vi }) }
+  /** 본문을 누르면: 처음엔 '지금 읽는 곳', 한 번 더 누르면 읽음, 읽은 절을 누르면 다시 읽을 곳으로 */
+  function tapVerse(vi: number) {
+    const r = getRD(ch.b, ch.c)
+    if (r.v.includes(vi)) uncheck(vi); else if (r.cur === vi) check(vi); else saveRD(ch.b, ch.c, { ...r, cur: vi })
+  }
+  const toggleCheck = (vi: number) => { if (getRD(ch.b, ch.c).v.includes(vi)) uncheck(vi); else check(vi) }
+  const toggleRef = useRef({ tapVerse, toggleCheck }); toggleRef.current = { tapVerse, toggleCheck }
 
   // a verse counts as read once it stays on screen for 2 seconds after the reader has scrolled
   useEffect(() => {
@@ -130,14 +158,20 @@ export default function ReadView(p: Props) {
   }, [loupe, tmp])
 
   return (
-    <div id="text" ref={root}>
+    <div id="text" ref={root} className={p.checking ? 'checking' : ''}>
+      {p.checking && <div className="rdbar">
+        <span className="rdn"><b>{rd.v.length}</b> / {ch.verses.length}절 읽음</span>
+        <span className="rdhint">{rd.v.length === 0 && rd.cur < 0 ? '읽을 절을 누르고, 다 읽으면 한 번 더 눌러요' : ''}</span>
+        <button className="btn ghost sm" onClick={() => { const all = ch.verses.map((_, i) => i); const was = new Set(rd.v); saveRD(ch.b, ch.c, { v: all, cur: -1 }); all.forEach(i => { if (!was.has(i)) p.onSeen(i) }); p.toast('모두 읽음으로 표시했어요') }}>전체 체크</button>
+        <button className="btn ghost sm" disabled={!rd.v.length && rd.cur < 0} onClick={() => { saveRD(ch.b, ch.c, { v: [], cur: -1 }); p.toast('체크를 모두 풀었어요') }}>전체 해제</button>
+      </div>}
       {loupe && <div className="loupe" ref={loupeRef} aria-hidden="true"><div className="loupe-in" /></div>}
       {ch.verses.map((v, vi) => {
         const base = ch.offs[vi], cs = ch.chars[vi]
         const memos = hls.filter(h => h.memo && h.e >= base && h.e < base + cs.length)
         const rec = p.review?.set.has(vi)
         return (
-          <div key={vi} id={'v' + vi} data-vi={vi} className={'v' + (p.playing === vi && p.listening ? ' playing' : '') + (rec ? ' rec' : '')}
+          <div key={vi} id={'v' + vi} data-vi={vi} className={'v' + (p.playing === vi && p.listening ? ' playing' : '') + (rec ? ' rec' : '') + (p.checking && rd.v.includes(vi) ? ' done' : '') + (p.checking && rd.cur === vi ? ' now' : '')}
             style={rec ? { ['--mc' as any]: `var(--m-${p.review!.mode})` } : undefined}>
             <div className="n" data-i={vi}>{v[0] === v[1] ? v[0] : `${v[0]}-${v[1]}`}</div>
             <div className="t">
@@ -150,6 +184,8 @@ export default function ReadView(p: Props) {
                 return <span key={j} data-p={k} data-h={h === 'tmp' ? undefined : h.id} className={cls} style={{ ['--c' as any]: `var(--hl-${color})` }}>{c}</span>
               })}
             </div>
+            {p.checking && <button className="ck" data-vi={vi} aria-label={`${v[0]}절 ${rd.v.includes(vi) ? '읽음 취소' : '읽음'}`} aria-pressed={rd.v.includes(vi)}>
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></button>}
             {memos.map(h => {
               const tx = hlText(ch, h)
               return <div key={h.id} className="memo" data-h={h.id} style={{ ['--d' as any]: `var(--dot-${h.color})` }}><b>{pal(h.color).name} · {tx.slice(0, 24)}{tx.length > 24 ? '…' : ''}</b>{h.memo}</div>

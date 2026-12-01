@@ -207,7 +207,7 @@ export function FontSize() {
     <div className="chips">{[17, 19, 21, 23].map(v => <button key={v} className="chip" aria-pressed={z === v} onClick={() => { saveSettings({ fontSize: v }); setZ(v) }}>{v === 17 ? '작게' : v === 19 ? '보통' : v === 21 ? '크게' : '아주 크게'}</button>)}</div></>)
 }
 
-export const MODE = { read: { k: '읽음', p: '읽은', i: '', tab: '읽기' }, listen: { k: '들음', p: '들은', i: '', tab: '듣기' }, pilsa: { k: '필사', p: '필사한', i: '', tab: '필사' } } as const
+export const MODE = { read: { k: '읽음', p: '읽은', i: '', tab: '읽기' }, listen: { k: '들음', p: '들은', i: '', tab: '듣기' }, pilsa: { k: '필사', p: '필사한', i: '', tab: '필사' }, recite: { k: '낭독', p: '낭독한', i: '', tab: '낭독' } } as const
 export const hm = (t: number) => { const d = new Date(t), h = d.getHours(); return `${h < 12 ? '오전' : '오후'} ${h % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}` }
 export function dayLabel(t: number) {
   const d = new Date(t), a = new Date(); a.setHours(0, 0, 0, 0)

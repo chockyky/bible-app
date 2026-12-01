@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Chapter } from '../lib/bible'
-import { align, isJamo, isSp, sameText } from '../lib/align'
+import { align, isJamo, isPunct, isSp, type Aligned } from '../lib/align'
 import { chapterHLs, getPS, paint, savePS, type HLItem, type PS } from '../lib/model'
 
 type Props = {
@@ -26,6 +26,12 @@ export default function PilsaView(p: Props) {
   const inp = useRef<HTMLTextAreaElement>(null)
   const card = useRef<HTMLElement>(null)
   const pcKey = p.pcKey
+  const [showErr, setShowErr] = useState(false)   // Enter를 눌렀는데 틀린 곳이 있으면 빨갛게 보여 줌
+  // 저장은 잠깐 멈췄을 때 한 번만 (글자마다 저장하면 입력이 느려져요)
+  const saveT = useRef<{ t: number; v: number; r: PS } | null>(null)
+  const flush = () => { const x = saveT.current; if (x) { clearTimeout(x.t); saveT.current = null; savePS(ch.b, ch.c, x.v, x.r) } }
+  const saveSoon = (v: number, r: PS) => { if (saveT.current) clearTimeout(saveT.current.t); saveT.current = { v, r, t: window.setTimeout(flush, 700) } }
+  useEffect(() => () => flush(), [])
 
   function fresh(v: number): PS {
     const r = getPS(ch.b, ch.c, v)
@@ -34,7 +40,7 @@ export default function PilsaView(p: Props) {
   }
   useEffect(() => { const v = firstOpen(); go(v, false) }, [ch, p.review?.since])
   function go(v: number, scroll = true) {
-    setCur(v); const r = fresh(v); setRec(r)
+    flush(); setShowErr(false); setCur(v); const r = fresh(v); setRec(r)
     if (inp.current) { inp.current.value = r.t; try { inp.current.setSelectionRange(r.t.length, r.t.length) } catch { /* */ } }
     setSel(r.t.length)
     requestAnimationFrame(() => {
@@ -43,7 +49,8 @@ export default function PilsaView(p: Props) {
     })
   }
   const o = ch.chars[cur]
-  const A = useMemo(() => align(o, rec.t, true), [o, rec.t])
+  const A = useMemo(() => align(o, rec.t, !showErr), [o, rec.t, showErr])
+  const allRight = (t: string) => { const a = align(o, t, false); return a.dist === 0 && t.trim() !== '' }
 
   function update(nw: string) {
     const old = rec.t
@@ -51,12 +58,21 @@ export default function PilsaView(p: Props) {
     let b = 0; while (b < old.length - a && b < nw.length - a && old[old.length - 1 - b] === nw[nw.length - 1 - b]) b++
     const c = [...rec.c.slice(0, a), ...new Array(nw.length - a - b).fill(pcKey), ...rec.c.slice(old.length - b)]
     const r: PS = { ...rec, t: nw, c, done: rec.done && nw === old }
-    setRec(r); savePS(ch.b, ch.c, cur, r)
+    setRec(r); saveSoon(cur, r)
     return r
   }
   function finish(auto: boolean, r = rec) {
     if (!r.t.trim()) { p.toast('한 글자라도 쓰고 넘어가요'); return }
     const al = align(o, r.t, false)
+    if (al.dist) {
+      // 틀린 곳이 있으면 넘어가지 않고 첫 번째 틀린 곳으로 커서를 옮겨요
+      flush(); savePS(ch.b, ch.c, cur, r); setShowErr(true)
+      const at = firstErr(al, r.t)
+      requestAnimationFrame(() => { const el = inp.current; if (!el) return; try { el.focus({ preventScroll: true }); el.setSelectionRange(at, at) } catch { /* */ } setSel(at) })
+      p.toast(`틀린 곳 ${al.dist}군데를 고쳐야 다음 절로 넘어가요`)
+      return
+    }
+    flush()
     const done: PS = { ...r, done: true, at: Date.now(), errs: al.dist }
     savePS(ch.b, ch.c, cur, done); p.onVerseDone(cur)
     // carry 필사 colors over to the shared highlights
@@ -67,13 +83,21 @@ export default function PilsaView(p: Props) {
       if (ok(i)) { let j = i, last = i; while (j + 1 < r.t.length && r.c[j + 1] === c && (ok(j + 1) || isSp(r.t[j + 1]))) { j++; if (ok(j)) last = j }
         paint(ch.b, ch.c, ch.offs[cur] + al.map[i], ch.offs[cur] + al.map[last], c!); painted = true; i = j + 1 } else i++
     }
-    p.toast(auto ? (painted ? '다 맞게 썼어요 · 형광펜도 저장했어요' : '다 맞게 썼어요') : (al.dist ? `틀린 글자 ${al.dist}개, 다음 절로 넘어가요` : '다음 절로 넘어가요'))
+    p.toast(painted ? '다 맞게 썼어요 · 형광펜도 저장했어요' : auto ? '다 맞게 썼어요' : '다음 절로 넘어가요')
     if (p.review) {
       const nx = [...p.review.set].sort((a, b) => a - b).find(k => k > cur && !doneSince(k))
       if (nx !== undefined) go(nx); else setRec(done)
       return
     }
     if (cur < n - 1) go(cur + 1); else { setRec(done); p.onChapterDone() }
+  }
+
+  /** 커서를 놓을 곳: 첫 번째로 틀린 글자 바로 뒤, 또는 빠진 글자가 들어갈 자리 */
+  function firstErr(al: Aligned, t: string) {
+    for (let i = 0; i < t.length; i++) if (!isSp(t[i]) && al.wrong[i]) return i + 1
+    const got = new Set(al.map.filter(x => x >= 0))
+    for (let k = 0; k < o.length; k++) if (!isSp(o[k]) && !isPunct(o[k]) && !got.has(k)) { let at = 0; for (let i = 0; i < t.length; i++) if (al.map[i] >= 0 && al.map[i] < k) at = i + 1; return at }
+    return t.length
   }
 
   // keep the hidden input at the caret so the keyboard and IME window appear in the right place
@@ -90,7 +114,7 @@ export default function PilsaView(p: Props) {
   const caretK = focus && sel < t.length ? null : A.upto
   const caret = <span className="caret" key="caret" />
   const typed = (i: number, extra = '') => {
-    const c = rec.c[i], w = A.wrong[i] && !pending(i)
+    const c = rec.c[i], w = A.wrong[i] && (showErr ? !(composing && i === t.length - 1) : !pending(i))
     return [i === sel && focus ? caret : null, <span key={'t' + i} className={'tc' + extra + (w ? ' x' : '') + (c ? ' h' : '')} style={c ? { ['--c' as any]: `var(--hl-${c})` } : undefined}>{t[i]}</span>]
   }
   const nodes: any[] = [...(ins[-1] || []).map(i => typed(i, ' ins'))]
@@ -101,7 +125,7 @@ export default function PilsaView(p: Props) {
       const c = L >= 0 && N >= 0 && rec.c[L] && rec.c[L] === rec.c[N] ? rec.c[L] : null
       nodes.push(c ? <span key={'s' + k} className="tc h" style={{ ['--c' as any]: `var(--hl-${c})` }}> </span> : ' ')
     } else if (atK[k] >= 0) nodes.push(typed(atK[k]))
-    else nodes.push(<span key={'g' + k} className={'g' + (k < A.upto && t.length ? ' miss' : '')}>{o[k]}</span>)
+    else nodes.push(<span key={'g' + k} className={'g' + ((showErr || k < A.upto) && t.length && !isPunct(o[k]) ? ' miss' : '')}>{o[k]}</span>)
     ;(ins[k] || []).forEach(i => nodes.push(typed(i, ' ins')))
   }
   if (caretK !== null && caretK >= o.length) nodes.push(caret)
@@ -110,27 +134,23 @@ export default function PilsaView(p: Props) {
   const doneCount = ch.verses.reduce((k, _v, v) => k + (getPS(ch.b, ch.c, v).done ? 1 : 0), 0)
 
   // other verses: done ones show what was typed (with shared highlight colors, tappable); others show the text
-  const hls = chapterHLs(ch.b, ch.c)
+  const hls = useMemo(() => chapterHLs(ch.b, ch.c), [ch, p.ver])
   const hlAt = (q: number) => hls.find(h => h.s <= q && q <= h.e) || null
   const verseRow = (v: number) => {
     const r = getPS(ch.b, ch.c, v), rc = p.review?.set.has(v)
     const st = rc ? { ['--mc' as any]: `var(--m-${p.review!.mode})` } : undefined
-    let body: any[] = []
-    if (r.done) {
-      const al = align(ch.chars[v], r.t, false)
-      for (let i = 0; i < r.t.length; i++) {
-        const mp = al.map[i]; const h = mp >= 0 ? hlAt(ch.offs[v] + mp) : null
-        const c = h ? h.color : (mp < 0 ? r.c[i] : null)
-        body.push(c || al.wrong[i] ? <span key={i} className={(c ? 'h' : '') + (h ? ' hl' : '') + (al.wrong[i] ? ' x' : '')} data-h={h?.id} style={c ? { ['--c' as any]: `var(--hl-${c})` } : undefined}>{r.t[i]}</span> : r.t[i])
-      }
-      if (r.errs) body.push(<span key="b" className="badge">틀린 글자 {r.errs}</span>)
-    } else {
+    const body: any[] = []
+    {
+      // 다 쓴 절도 본문 띄어쓰기 그대로 보여 줘요 (입력한 띄어쓰기는 반영하지 않음)
       const cs = ch.chars[v]; let run = '', curH: HLItem | null = null
       const flush = (k: number) => { if (run) body.push(curH ? <span key={k} className="h hl" data-h={curH.id} style={{ ['--c' as any]: `var(--hl-${curH.color})` }}>{run}</span> : run); run = '' }
       cs.forEach((c, j) => { const h = hlAt(ch.offs[v] + j); if (h !== curH) { flush(j); curH = h } run += c }); flush(cs.length)
     }
+    if (r.done && r.errs) body.push(<span key="b" className="badge">틀린 글자 {r.errs}</span>)
     return <div key={v} className={'pv' + (r.done ? '' : ' todo') + (rc ? ' rec' : '')} style={st} data-v={v}><div className="n">{ch.verses[v][0]}</div><div className="ty">{body}</div></div>
   }
+  const before = useMemo(() => ch.verses.map((_, v) => v < cur ? verseRow(v) : null), [ch, p.ver, cur, p.review, hls])
+  const after = useMemo(() => ch.verses.map((_, v) => v > cur ? verseRow(v) : null), [ch, p.ver, cur, p.review, hls])
   const onListClick = (e: React.MouseEvent) => {
     const m = (e.target as HTMLElement).closest('.hl[data-h]') as HTMLElement | null
     if (m) { const h = hls.find(h => h.id === m.dataset.h); if (h) { p.onTapHL(h); return } }
@@ -139,7 +159,7 @@ export default function PilsaView(p: Props) {
 
   return (<>
     <div className="prog"><span>{doneCount} / {n}절</span><div className="track"><div className="bar-fill" style={{ width: (doneCount / n * 100) + '%' }} /></div></div>
-    <div onClick={onListClick}>{ch.verses.map((_, v) => v < cur ? verseRow(v) : null)}</div>
+    <div onClick={onListClick}>{before}</div>
     <section className={'cur' + (focus ? ' focus' : '')} ref={card}>
       <div className="note" onClick={() => { inp.current?.focus({ preventScroll: true }); const L = inp.current!.value.length; inp.current!.setSelectionRange(L, L); setSel(L) }}>
         <span className="n">{ch.verses[cur][0]}</span><div className="lines">{nodes}</div>
@@ -147,13 +167,13 @@ export default function PilsaView(p: Props) {
       <textarea ref={inp} id="pIn" rows={1} autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} aria-label="필사 입력"
         onFocus={() => setFocus(true)} onBlur={() => setFocus(false)}
         onCompositionStart={() => setComposing(true)}
-        onCompositionEnd={e => { setComposing(false); const v = (e.target as HTMLTextAreaElement).value; setTimeout(() => { if (sameText(v, ch.verses[cur][2]) && !isSp(v.slice(-1) || ' ')) finish(true, { ...rec, t: v }) }) }}
+        onCompositionEnd={e => { setComposing(false); const v = (e.target as HTMLTextAreaElement).value; setTimeout(() => { if (allRight(v) && !isSp(v.slice(-1) || ' ')) finish(true, { ...rec, t: v }) }) }}
         onSelect={e => setSel((e.target as HTMLTextAreaElement).selectionStart)}
         onInput={e => {
           const el = e.target as HTMLTextAreaElement, nw = el.value.replace(/\n/g, ''); if (nw !== el.value) el.value = nw
           const r = update(nw); setSel(el.selectionStart)
           const ne = e.nativeEvent as InputEvent
-          if (!ne.isComposing && !composing && sameText(nw, ch.verses[cur][2]) && !isSp(nw.slice(-1))) finish(true, r)
+          if (!ne.isComposing && !composing && allRight(nw) && !isSp(nw.slice(-1))) finish(true, r)
         }}
         onKeyDown={e => {
           if (e.key === 'Tab') { e.preventDefault(); p.onCycle(e.shiftKey ? -1 : 1) }
@@ -169,6 +189,6 @@ export default function PilsaView(p: Props) {
         <button className="btn" onPointerDown={e => e.preventDefault()} onMouseDown={e => e.preventDefault()} onClick={() => finish(false)}>다음 절</button>
       </div>
     </section>
-    <div onClick={onListClick}>{ch.verses.map((_, v) => v > cur ? verseRow(v) : null)}</div>
+    <div onClick={onListClick}>{after}</div>
   </>)
 }
