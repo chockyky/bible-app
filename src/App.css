@@ -349,3 +349,16 @@ kbd{font:500 11px var(--ui);color:var(--muted);border:1px solid var(--line);bord
 .frow input{flex:1;accent-color:var(--accent);min-width:0}
 .fsample{font-family:var(--read);line-height:1.8;margin:12px 0 4px;word-break:keep-all}
 .fhint{font:500 12px var(--ui);color:var(--muted);margin:0}
+
+/* 기록 편집·삭제 */
+.selbar{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:4px 0 8px}
+.selbar span{flex:1;font:500 13px var(--ui);color:var(--muted)}
+.btn.danger{background:#c63a3a;color:#fff;padding:8px 14px;font-size:13px}
+.btn.danger.sure{background:#9e1f1f}
+.lg.editing{grid-template-columns:auto auto 1fr auto}
+.lg.editing .bd{grid-column:3 / -1}
+.lg .ck{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font:700 13px var(--ui);color:#fff}
+.lg.picked .ck{background:var(--accent);border-color:var(--accent)}
+.lg.picked{background:color-mix(in srgb,var(--accent) 6%,transparent)}
+.page{position:relative}
+.page .ph{position:absolute;top:16px;right:max(16px,env(safe-area-inset-right,0px));margin:0}

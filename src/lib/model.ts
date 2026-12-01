@@ -69,6 +69,7 @@ export function track(mode: Mode, b: number, c: number, vi: number, reviewOf?: s
   if (!live.verses.includes(vi)) { live.verses.push(vi); live.verses.sort((x, y) => x - y) }
   const { id, ...d } = live; put('log', id, d)
 }
+export function deleteLog(id: string) { if (live?.id === id) live = null; remove('log', id) }
 export function markReviewed(id: string, kind: 'read' | 'pilsa') {
   const l = get<Log>('log', id); if (!l) return
   put('log', id, { ...l, reviewed: { ...(l.reviewed || {}), [kind]: Date.now() } })

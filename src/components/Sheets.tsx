@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { BOOKS, bookName, loadBook, makeChapter, unit, type Chapter } from '../lib/bible'
-import { allHLs, deleteHL, hlText, logs, pal, saveSettings, settings, updateHL, type HLItem, type LogItem } from '../lib/model'
+import { allHLs, deleteHL, deleteLog, hlText, logs, pal, saveSettings, settings, updateHL, type HLItem, type LogItem } from '../lib/model'
 import { DICT } from '../data/dict'
 
 /** On PC the same screens render inside the right-hand panel instead of a bottom sheet. */
@@ -198,18 +198,30 @@ export const logRef = (l: { b: number; c: number; verses: number[] }) => refOf(l
 
 export function LogSheet({ onClose, onOpen }: { onClose: () => void; onOpen: (l: LogItem) => void }) {
   const [f, setF] = useState<string | null>(null)
+  const [edit, setEdit] = useState(false)
+  const [sel, setSel] = useState<Set<string>>(new Set())
+  const [confirm, setConfirm] = useState(false)
   const list = logs().filter(l => !f || l.mode === f)
+  const toggle = (id: string) => { const n = new Set(sel); n.has(id) ? n.delete(id) : n.add(id); setSel(n); setConfirm(false) }
+  const finish = () => { setEdit(false); setSel(new Set()); setConfirm(false) }
   let day = ''
   return (<Sheet onClose={onClose}>
-    <h2>기록</h2>
+    <div className="ph"><h2>기록</h2>{list.length > 0 && <button className="chip" aria-pressed={edit} onClick={() => edit ? finish() : setEdit(true)}>{edit ? '완료' : '편집'}</button>}</div>
     <div className="chips"><button className="chip" aria-pressed={!f} onClick={() => setF(null)}>전체</button>
       {(Object.keys(MODE) as (keyof typeof MODE)[]).map(k => <button key={k} className="chip" aria-pressed={f === k} onClick={() => setF(k)}><span className="dot" style={{ background: `var(--m-${k})` }} />{MODE[k].k}</button>)}</div>
     {!list.length && <p className="empty">아직 기록이 없어요. 읽거나 듣거나 필사하면 여기에 자동으로 쌓여요. 기록을 누르면 그때 한 부분이 칠해지고, 다시 읽거나 필사로 확인할 수 있어요.</p>}
+    {edit && list.length > 0 && <div className="selbar">
+      <button className="chip" onClick={() => { setSel(sel.size === Math.min(list.length, 200) ? new Set() : new Set(list.slice(0, 200).map(l => l.id))); setConfirm(false) }}>{sel.size === Math.min(list.length, 200) ? '선택 해제' : '전체 선택'}</button>
+      <span>{sel.size}개 선택</span>
+      <button className={'btn danger' + (confirm ? ' sure' : '')} disabled={!sel.size}
+        onClick={() => { if (!confirm) { setConfirm(true); return } sel.forEach(id => deleteLog(id)); finish() }}>{confirm ? `${sel.size}개 정말 삭제` : '삭제'}</button>
+    </div>}
     {list.slice(0, 200).map(l => {
       const dl = dayLabel(l.start), head = dl !== day ? <div className="lg-day">{dl}</div> : null; day = dl
       const mins = Math.max(1, Math.round((l.end - l.start) / 6e4)), rv = l.reviewed || {}
       return (<div key={l.id}>{head}
-        <div className="lg" style={{ ['--mc' as any]: `var(--m-${l.mode})` }} onClick={() => onOpen(l)}>
+        <div className={'lg' + (edit ? ' editing' : '') + (sel.has(l.id) ? ' picked' : '')} style={{ ['--mc' as any]: `var(--m-${l.mode})` }} onClick={() => edit ? toggle(l.id) : onOpen(l)}>
+          {edit && <span className="ck" aria-hidden="true">{sel.has(l.id) ? '✓' : ''}</span>}
           <span className="mk">{MODE[l.mode].i} {MODE[l.mode].k}</span><span className="rg">{logRef(l)}</span><span className="tm">{hm(l.start)} · {mins}분</span>
           {(rv.read || rv.pilsa || l.reviewOf) && <div className="bd">{rv.read && <span className="ok">다시 읽음 ✓</span>}{rv.pilsa && <span className="ok">필사로 확인 ✓</span>}{l.reviewOf && <span>복습</span>}</div>}
         </div></div>)
