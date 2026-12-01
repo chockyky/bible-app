@@ -65,10 +65,11 @@ export default function App() {
       requestAnimationFrame(() => setMenuH(h))
     })
   }
-  const openHL = (h: HLItem) => {
-    setSheet(null); setMenuH(null)
-    if (h.b === pos.b && h.c === pos.c) showMenuFor(h)
-    else { pendingMenu.current = h; setPos({ b: h.b, c: h.c }) }
+  // 본문에서 보기: 그 구절로 가서 잠깐 반짝임
+  const goFlash = (b: number, c: number, v: number) => {
+    if (mode === 'listen' && !withRead) setMode('read')
+    go(b, c, v)
+    setTimeout(() => { const el = document.getElementById('v' + v); el?.classList.add('flash'); setTimeout(() => el?.classList.remove('flash'), 1600) }, 450)
   }
   const go = useCallback((b: number, c: number, v?: number) => { setSheet(null); setMenuH(null); scrollTo.current = v ?? null; if (b === pos.b && c === pos.c) { if (v !== undefined) document.getElementById('v' + v)?.scrollIntoView({ block: 'center', behavior: 'smooth' }) } else setPos({ b, c }) }, [pos])
 
@@ -173,10 +174,10 @@ export default function App() {
       <div className="seg" role="tablist" aria-label="모드">
         {(['read', 'listen', 'pilsa'] as Mode[]).map(m => <button key={m} role="tab" aria-selected={mode === m} onClick={() => setMode(m)}>{MODE[m].tab}</button>)}
       </div>
-      <button className="pill pen" data-none={mode === 'pilsa' && !pcKey ? '1' : '0'} onPointerDown={e => e.preventDefault()} onMouseDown={e => e.preventDefault()} onClick={() => cyclePen(1)}
+      {mode === 'pilsa' && <button className="pill pen" data-none={mode === 'pilsa' && !pcKey ? '1' : '0'} onPointerDown={e => e.preventDefault()} onMouseDown={e => e.preventDefault()} onClick={() => cyclePen(1)}
         aria-label={mode === 'pilsa' ? '필사 형광펜 바꾸기 (Tab)' : '기본 형광펜 바꾸기'} title={mode === 'pilsa' ? 'Tab으로도 바꿀 수 있어요' : '꾹 눌러 칠할 때 쓰는 색'}>
-        <span className="dot" style={penKey ? { background: `var(--dot-${penKey})` } : undefined} />{penKey ? pal(penKey).name : '형광펜 없음'}{mode === 'pilsa' && hasTab && <kbd>Tab</kbd>}
-      </button>
+        <span className="dot" style={penKey ? { background: `var(--dot-${penKey})` } : undefined} />{penKey ? pal(penKey).name : '형광펜 없음'}{hasTab && <kbd>Tab</kbd>}
+      </button>}
     </div></header>
 
     {showRead && <main>
@@ -240,7 +241,7 @@ export default function App() {
         <button className="fold" aria-label={sideOpen ? '패널 접기' : '패널 펼치기'} title={sideOpen ? '접기' : '펼치기'} onClick={() => setSideOpen(!sideOpen)}>{sideOpen ? '»' : '«'}</button>
       </div>
       {sideOpen && <div className="sbody"><InPanel.Provider value={true}>
-        {side === 'collect' && <CollectPanel onOpen={openHL} ver={ver} />}
+        {side === 'collect' && <CollectPanel onGo={goFlash} ver={ver} toast={toast} />}
         {side === 'log' && <LogSheet onClose={() => {}} onOpen={l => startReview(l, 'read')} />}
         {side === 'group' && <GroupSheet onClose={() => {}} toast={toast} openAccount={() => setSide('account')} />}
         {side === 'account' && <AccountSheet onClose={() => {}} toast={toast} />}
@@ -249,11 +250,11 @@ export default function App() {
     {menuH && <HLMenu key={menuH.id} h={menuH} toast={toast} onClose={() => setMenuH(null)} onDict={() => { setSheet({ dict: menuH }); setMenuH(null) }} onMemo={() => { setSheet({ memo: menuH }); setMenuH(null) }} />}
     {sheet === 'books' && <BookPicker cur={pos} onClose={() => setSheet(null)} onPick={(b, c) => go(b, c)} />}
     {sheet === 'log' && <LogSheet onClose={() => setSheet(null)} onOpen={l => startReview(l, 'read')} />}
-    {sheet === 'collect' && <Sheet onClose={() => setSheet(null)}><CollectPanel onOpen={openHL} ver={ver} /></Sheet>}
+    {sheet === 'collect' && <Sheet onClose={() => setSheet(null)}><CollectPanel onGo={goFlash} ver={ver} toast={toast} /></Sheet>}
     {sheet === 'group' && <GroupSheet onClose={() => setSheet(null)} toast={toast} openAccount={() => open('account')} />}
     {sheet === 'account' && <AccountSheet onClose={() => setSheet(null)} toast={toast} />}
     {sheet && typeof sheet === 'object' && 'memo' in sheet && <MemoSheet ch={ch} h={sheet.memo} toast={toast} onClose={() => setSheet(null)} />}
-    {sheet && typeof sheet === 'object' && 'dict' in sheet && <DictSheet ch={ch} h={sheet.dict} onClose={() => setSheet(null)} onGo={go} />}
+    {sheet && typeof sheet === 'object' && 'dict' in sheet && <DictSheet ch={ch} h={sheet.dict} onClose={() => setSheet(null)} onGo={goFlash} />}
     {toastMsg && <div className="toast" role="status">{toastMsg}</div>}
   </div>)
 }

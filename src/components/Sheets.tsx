@@ -16,6 +16,7 @@ const ICON = {
   dict: <svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z" /><path d="M5 17a3 3 0 0 1 3-3h11" /></svg>,
   memo: <svg viewBox="0 0 24 24"><path d="M15.5 4.5l4 4L9 19H5v-4z" /><path d="M13.5 6.5l4 4" /></svg>,
   del: <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>,
+  go: <svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6" /></svg>,
 }
 /** The floating menu above a tapped highlight: 사전 · 컬러 · 메모 · 삭제 */
 export function HLMenu({ h, onClose, onDict, onMemo, toast }: { h: HLItem; onClose: () => void; onDict: () => void; onMemo: () => void; toast: (m: string) => void }) {
@@ -49,7 +50,7 @@ export function HLMenu({ h, onClose, onDict, onMemo, toast }: { h: HLItem; onClo
         </>)}
     </div>)
 }
-const josaRo = (w: string) => { const c = w.charCodeAt(w.length - 1) - 0xac00; if (c < 0 || c > 11171) return '(으)로'; const j = c % 28; return j === 0 || j === 8 ? '로' : '으로' }
+export const josaRo = (w: string) => { const c = w.charCodeAt(w.length - 1) - 0xac00; if (c < 0 || c > 11171) return '(으)로'; const j = c % 28; return j === 0 || j === 8 ? '로' : '으로' }
 const refOf = (ch: { b: number; c: number }, vs: number[], verses?: Chapter['verses']) => {
   const nums = verses ? vs.map(v => verses[v][0]) : vs.map(v => v + 1)
   const r: [number, number][] = []
@@ -76,7 +77,8 @@ export function MemoSheet({ ch, h, onClose, toast }: { ch: Chapter; h: HLItem; o
 
 let namesP: Promise<Record<string, [string, number, number[][]]>> | null = null
 const loadNames = () => (namesP ||= fetch(`${import.meta.env.BASE_URL}names.json`).then(r => r.json()))
-export function DictSheet({ ch, h, onClose, onGo }: { ch: Chapter; h: HLItem; onClose: () => void; onGo: (b: number, c: number, v: number) => void }) {
+/** 사전 내용: 옛말·성경 용어, 인명·지명, 이 절의 다른 단어, 개역한글 각주 */
+export function DictBody({ ch, h, onGo, quote = true }: { ch: Chapter; h: HLItem; onGo: (b: number, c: number, v: number) => void; quote?: boolean }) {
   const [names, setNames] = useState<Record<string, [string, number, number[][]]> | null>(null)
   useEffect(() => { loadNames().then(setNames) }, [])
   const txt = hlText(ch, h)
@@ -87,17 +89,20 @@ export function DictSheet({ ch, h, onClose, onGo }: { ch: Chapter; h: HLItem; on
   const near = DICT.filter(d => !hit.includes(d) && d.k.some(k => vtxt.includes(k)))
   const nm = names ? Object.keys(names).filter(w => w.length > 1 && txt.includes(w)).sort((x, y) => y.length - x.length).slice(0, 6) : []
   const notes = [...new Set(ch.verses.slice(a, b + 1).flatMap(v => v[3]))]
-  return (<Sheet onClose={onClose}>
-    <h2>사전</h2><div className="quote" style={{ ['--c' as any]: `var(--hl-${h.color})` }}>{txt}</div>
+  return (<>
+    {quote && <div className="quote" style={{ ['--c' as any]: `var(--hl-${h.color})` }}>{txt}</div>}
     {hit.map(d => <div className="dict" key={d.w}><h3>{d.w}</h3><p>{d.d}</p></div>)}
     {nm.map(w => { const [t, n, refs] = names![w]; return (
       <div className="dict" key={w}><h3>{w}<span>{t} · 성경에 {n}번</span></h3>
         <div className="chips" style={{ marginTop: 6 }}>{refs.slice(0, 12).map(([rb, rc, rv], i) =>
-          <button key={i} className="chip" onClick={() => { onClose(); onGo(rb, rc, rv) }}>{BOOKS[rb - 1].short} {rc}:{rv}</button>)}</div></div>) })}
+          <button key={i} className="chip" onClick={() => onGo(rb, rc, rv - 1)}>{BOOKS[rb - 1].short} {rc}:{rv}</button>)}</div></div>) })}
     {!hit.length && !nm.length && <p className="empty">칠한 부분에서 사전에 있는 단어를 찾지 못했어요.</p>}
     {near.length > 0 && <><div className="sub">이 절의 다른 단어</div>{near.map(d => <div className="dict" key={d.w}><h3>{d.w}</h3><p>{d.d}</p></div>)}</>}
     {notes.length > 0 && <><div className="sub">개역한글 각주</div>{notes.map(n => <div className="dict" key={n}><p>{n}</p></div>)}</>}
-  </Sheet>)
+  </>)
+}
+export function DictSheet({ ch, h, onClose, onGo }: { ch: Chapter; h: HLItem; onClose: () => void; onGo: (b: number, c: number, v: number) => void }) {
+  return <Sheet onClose={onClose}><h2>사전</h2><DictBody ch={ch} h={h} onGo={(b, c, v) => { onClose(); onGo(b, c, v) }} /></Sheet>
 }
 
 const ALL_COLORS = ['yellow', 'pink', 'green', 'blue', 'purple', 'orange']
@@ -122,10 +127,13 @@ export function PaletteEditor({ onDone }: { onDone: () => void }) {
   </div>)
 }
 
-/** 형광펜 모아보기 — across the whole Bible, filtered by color. Tapping an item opens its menu. */
-export function CollectPanel({ onOpen, ver }: { onOpen: (h: HLItem) => void; ver: number }) {
+/** 모아보기 — every highlight across the Bible. Tapping a card opens 사전·컬러·메모·삭제 right inside the card. */
+export function CollectPanel({ onGo, ver, toast }: { onGo: (b: number, c: number, v: number) => void; ver: number; toast: (m: string) => void }) {
   const [f, setF] = useState<string | null>(null)
   const [edit, setEdit] = useState(false)
+  const [openId, setOpenId] = useState<string | null>(null)
+  const [act, setAct] = useState<'dict' | 'color' | 'memo' | null>(null)
+  const [memo, setMemo] = useState('')
   const [chs, setChs] = useState<Record<string, Chapter>>({})
   const list = allHLs().filter(h => !f || h.color === f).sort((x, y) => x.b - y.b || x.c - y.c || x.s - y.s)
   useEffect(() => {
@@ -137,17 +145,38 @@ export function CollectPanel({ onOpen, ver }: { onOpen: (h: HLItem) => void; ver
     })()
   }, [ver, f])
   const palette = settings().palette, all = allHLs()
+  const toggle = (h: HLItem) => { if (openId === h.id) { setOpenId(null); setAct(null) } else { setOpenId(h.id); setAct(null); setMemo(h.memo || '') } }
   return (<>
-    <div className="ph"><h2>형광펜 모아보기</h2><button className="chip" aria-pressed={edit} onClick={() => setEdit(!edit)}>✎ 형광펜 편집</button></div>
-    {edit ? <PaletteEditor onDone={() => setEdit(false)} /> : <>
+    <div className="ph"><h2>모아보기</h2><button className="chip" aria-pressed={edit} onClick={() => setEdit(!edit)}>✎ 형광펜 편집</button></div>
+    {edit ? <div className="card"><PaletteEditor onDone={() => setEdit(false)} /></div> : <>
       <div className="chips"><button className="chip" aria-pressed={!f} onClick={() => setF(null)}>전체 {all.length}</button>
         {palette.map(p => <button key={p.key} className="chip" aria-pressed={f === p.key} onClick={() => setF(p.key)}><span className="dot" style={{ background: `var(--dot-${p.key})` }} />{p.name} {all.filter(h => h.color === p.key).length}</button>)}</div>
-      {list.length ? list.slice(0, 300).map(h => { const ch = chs[`${h.b}:${h.c}`]; if (!ch) return null
-        return (<div key={h.id} className="item" onClick={() => onOpen(h)}>
-          <div className="ref">{hlRef(ch, h)} · {pal(h.color).name}</div>
-          <div className="quote" style={{ ['--c' as any]: `var(--hl-${h.color})` }}>{hlText(ch, h)}</div>
-          {h.memo && <div className="m">{h.memo}</div>}</div>) })
-        : <p className="empty">{f ? '이 색으로 칠한 부분이 아직 없어요.' : '본문을 꾹 눌러 끌면(PC는 마우스로 끌면) 형광펜이 칠해지고, 여기에 모여요. 누르면 사전·컬러·메모·삭제를 할 수 있어요.'}</p>}
+      {list.length ? <div className="cards">{list.slice(0, 300).map(h => { const ch = chs[`${h.b}:${h.c}`]; if (!ch) return null
+        let v = ch.offs.length - 1; while (v > 0 && ch.offs[v] > h.s) v--
+        const isOpen = openId === h.id
+        return (<div key={h.id} className={'card hlcard' + (isOpen ? ' open' : '')}>
+          <button className="hlhead" onClick={() => toggle(h)} aria-expanded={isOpen}>
+            <span className="ref">{hlRef(ch, h)} · {pal(h.color).name}</span>
+            <span className="quote" style={{ ['--c' as any]: `var(--hl-${h.color})` }}>{hlText(ch, h)}</span>
+            {h.memo && !isOpen && <span className="m">{h.memo}</span>}
+          </button>
+          {isOpen && <div className="acts">
+            <div className="actrow">
+              <button aria-pressed={act === 'dict'} onClick={() => setAct(act === 'dict' ? null : 'dict')}>{ICON.dict}사전</button>
+              <button aria-pressed={act === 'color'} onClick={() => setAct(act === 'color' ? null : 'color')}><span className="swatch" style={{ background: `var(--dot-${h.color})` }} />컬러</button>
+              <button aria-pressed={act === 'memo'} onClick={() => setAct(act === 'memo' ? null : 'memo')}>{ICON.memo}메모</button>
+              <button onClick={() => { deleteHL(h.id); setOpenId(null); toast('형광펜을 지웠어요') }}>{ICON.del}삭제</button>
+              <button onClick={() => onGo(h.b, h.c, v)}>{ICON.go}본문</button>
+            </div>
+            {act === 'dict' && <div className="actbody"><DictBody ch={ch} h={h} onGo={onGo} quote={false} /></div>}
+            {act === 'color' && <div className="actbody chips">{palette.map(pp => <button key={pp.key} className="chip" aria-pressed={pp.key === h.color} onClick={() => { updateHL(h, { color: pp.key }); setAct(null); toast(`${pp.name}${josaRo(pp.name)} 바꿨어요`) }}><span className="dot" style={{ background: `var(--dot-${pp.key})` }} />{pp.name}</button>)}</div>}
+            {act === 'memo' && <div className="actbody">
+              <textarea autoFocus value={memo} onChange={e => setMemo(e.target.value)} placeholder="무슨 의미인지 적어 보세요" style={{ minHeight: 90 }} />
+              <div className="row"><button className="btn ghost" onClick={() => setAct(null)}>취소</button><button className="btn" onClick={() => { updateHL(h, { memo: memo.trim() }); setAct(null); toast(memo.trim() ? '메모를 저장했어요' : '메모를 지웠어요') }}>저장</button></div>
+            </div>}
+          </div>}
+        </div>) })}</div>
+        : <p className="empty">{f ? '이 색으로 칠한 부분이 아직 없어요.' : '본문을 꾹 눌러 끌면(PC는 마우스로 끌면) 형광펜이 칠해지고, 여기에 모여요. 카드를 누르면 사전·컬러·메모·삭제를 할 수 있어요.'}</p>}
     </>}
   </>)
 }

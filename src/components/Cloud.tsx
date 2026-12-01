@@ -48,28 +48,40 @@ export function GroupSheet({ onClose, toast, openAccount }: { onClose: () => voi
   const st = useSync()
   const [groups, setGroups] = useState<Group[] | null>(null)
   const [open, setOpen] = useState<Group | null>(null)
-  const [name, setName] = useState(''), [code, setCode] = useState('')
+  const [name, setName] = useState(''), [code, setCode] = useState(''), [form, setForm] = useState<null | 'new' | 'join'>(null)
   const load = async () => { const { data } = await sb!.from('groups').select('id,name,code,owner').order('created_at'); setGroups(data || []) }
   useEffect(() => { if (st.session) load() }, [st.session])
   if (!cloudReady || !st.session) return (<Sheet onClose={onClose}><h2>그룹 성경 읽기</h2>
     <p className="empty">지인들과 그룹을 만들면 하루하루 누가 얼마나 읽고·듣고·필사했는지 자동으로 공유돼요. 형광펜과 메모는 공유되지 않아요.</p>
     <div className="row">{cloudReady ? <button className="btn" onClick={openAccount}>로그인하고 시작하기</button> : <span className="empty">로그인 서버가 연결되면 쓸 수 있어요.</span>}</div></Sheet>)
   if (open) return <GroupDetail g={open} me={st.session.user.id} onBack={() => { setOpen(null); load() }} onClose={onClose} toast={toast} />
+  const create = async (e: React.FormEvent) => { e.preventDefault(); if (!name.trim()) return
+    const { data, error } = await sb!.rpc('create_group', { group_name: name.trim() }); if (error) { toast('그룹을 만들지 못했어요'); return }
+    setName(''); setForm(null); toast(`만들었어요 · 초대 코드 ${data.code}`); load() }
+  const join = async (e: React.FormEvent) => { e.preventDefault(); if (!code.trim()) return
+    const { data, error } = await sb!.rpc('join_group', { invite: code.trim() }); if (error) { toast('그 코드의 그룹을 찾지 못했어요'); return }
+    setCode(''); setForm(null); toast(`'${data.name}'에 들어갔어요`); load() }
   return (<Sheet onClose={onClose}>
-    <h2>그룹 성경 읽기</h2>
-    {groups === null ? <p className="empty">불러오는 중…</p> : groups.length ? groups.map(g => (
-      <div key={g.id} className="item" onClick={() => setOpen(g)}><b>{g.name}</b> <span className="ref">초대 코드 {g.code}</span></div>))
-      : <p className="empty">아직 그룹이 없어요. 새로 만들거나 초대 코드로 들어가세요.</p>}
-    <div className="sub">새 그룹 만들기</div>
-    <form style={{ display: 'flex', gap: 8 }} onSubmit={async e => { e.preventDefault(); if (!name.trim()) return
-      const { data, error } = await sb!.rpc('create_group', { group_name: name.trim() }); if (error) { toast('그룹을 만들지 못했어요'); return }
-      setName(''); toast(`만들었어요 · 초대 코드 ${data.code}`); load() }}>
-      <input className="field" value={name} maxLength={30} onChange={e => setName(e.target.value)} placeholder="예: 우리 가족 통독" /><button className="btn">만들기</button></form>
-    <div className="sub">초대 코드로 들어가기</div>
-    <form style={{ display: 'flex', gap: 8 }} onSubmit={async e => { e.preventDefault(); if (!code.trim()) return
-      const { data, error } = await sb!.rpc('join_group', { invite: code.trim() }); if (error) { toast('그 코드의 그룹을 찾지 못했어요'); return }
-      setCode(''); toast(`'${data.name}'에 들어갔어요`); load() }}>
-      <input className="field" value={code} maxLength={8} onChange={e => setCode(e.target.value.toUpperCase())} placeholder="6자리 코드" style={{ textTransform: 'uppercase' }} /><button className="btn">들어가기</button></form>
+    <h2>그룹</h2>
+    <div className="sub" style={{ marginTop: 0 }}>내 그룹</div>
+    {groups === null ? <p className="empty">불러오는 중…</p> : groups.length ? <div className="cards">{groups.map(g => (
+      <button key={g.id} className="card gcard" onClick={() => setOpen(g)}>
+        <b>{g.name}</b><span className="ref">초대 코드 {g.code}{g.owner === st.session!.user.id ? ' · 내가 만든 그룹' : ''}</span><span className="chev">›</span>
+      </button>))}</div>
+      : <p className="empty">아직 들어간 그룹이 없어요. 아래에서 새로 만들거나, 받은 초대 코드로 참여하세요.</p>}
+    <div className="gacts">
+      <button className="chip" aria-pressed={form === 'new'} onClick={() => setForm(form === 'new' ? null : 'new')}>＋ 새 그룹 만들기</button>
+      <button className="chip" aria-pressed={form === 'join'} onClick={() => setForm(form === 'join' ? null : 'join')}>초대 코드로 참여</button>
+    </div>
+    {form === 'new' && <form className="card" onSubmit={create}>
+      <label className="sub" htmlFor="gn" style={{ display: 'block', marginTop: 0 }}>그룹 이름</label>
+      <div style={{ display: 'flex', gap: 8 }}><input id="gn" className="field" autoFocus value={name} maxLength={30} onChange={e => setName(e.target.value)} placeholder="예: 우리 가족 통독" /><button className="btn">만들기</button></div>
+      <p className="empty" style={{ fontSize: 12, margin: '8px 0 0' }}>만들면 6자리 초대 코드가 생겨요. 그 코드를 지인에게 보내 주세요.</p>
+    </form>}
+    {form === 'join' && <form className="card" onSubmit={join}>
+      <label className="sub" htmlFor="gc" style={{ display: 'block', marginTop: 0 }}>받은 초대 코드</label>
+      <div style={{ display: 'flex', gap: 8 }}><input id="gc" className="field" autoFocus value={code} maxLength={8} onChange={e => setCode(e.target.value.toUpperCase())} placeholder="예: DRU32C" style={{ textTransform: 'uppercase' }} /><button className="btn">참여</button></div>
+    </form>}
   </Sheet>)
 }
 
