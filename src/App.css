@@ -269,3 +269,30 @@ kbd{font:500 11px var(--ui);color:var(--muted);border:1px solid var(--line);bord
   .stabs{background:var(--surface)}
   .sbody .sub{letter-spacing:.06em}
 }
+
+/* PC layout v2: left icon rail + optional left panel, right 모아보기 */
+@media (min-width:1100px){
+  .app.left-rail{--lw:72px} .app.left-open{--lw:432px}
+  .app{padding-left:var(--lw)}
+  #rail{position:fixed;left:0;top:0;bottom:0;width:72px;background:var(--surface);border-right:1px solid var(--line);z-index:13;
+    display:flex;flex-direction:column;align-items:center;gap:4px;padding-top:calc(14px + env(safe-area-inset-top,0px));padding-left:env(safe-area-inset-left,0px)}
+  #rail button{width:60px;border:0;background:none;color:var(--muted);font:600 11px var(--ui);display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 0;border-radius:12px;cursor:pointer}
+  #rail button span{font-size:20px;filter:grayscale(1);opacity:.7}
+  #rail button[aria-pressed="true"]{background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--fg)}
+  #rail button[aria-pressed="true"] span,#rail button:hover span{filter:none;opacity:1}
+  #left{position:fixed;left:72px;top:0;bottom:0;width:360px;background:var(--bg);border-right:1px solid var(--line);z-index:12;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
+  #left .lclose,#side .rclose{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));border:1px solid var(--line);background:var(--surface);color:var(--muted);width:30px;height:30px;border-radius:8px;cursor:pointer;font-size:15px;z-index:1}
+  #left .lclose{right:12px}
+  #side .rclose{right:14px}
+  #left .sbody,#side .sbody{padding-top:18px}
+  #side .stabs{display:none}
+  #side.folded{width:var(--sw)}
+  #side .ropen{writing-mode:vertical-rl;border:0;background:none;color:var(--muted);font:600 13px var(--ui);cursor:pointer;padding:16px 0;width:100%;display:flex;align-items:center;gap:8px;letter-spacing:.1em}
+  #side .ropen span{writing-mode:horizontal-tb;font-size:18px}
+  .app.side-folded{--sw:48px}
+  #player,.sheet{left:var(--lw)}
+  .toast{left:calc(var(--lw) + (100vw - var(--lw) - var(--sw)) / 2)}
+  #left .bkgrid{grid-template-columns:repeat(3,1fr)}
+  #left .chgrid{grid-template-columns:repeat(6,1fr)}
+}
+@media (min-width:1100px){ #side .ph{padding-right:40px} #left .panel-body>h2:first-child{padding-right:40px} }

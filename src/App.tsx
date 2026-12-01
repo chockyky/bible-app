@@ -9,8 +9,8 @@ import { BookPicker, CollectPanel, DictSheet, HLMenu, InPanel, LogSheet, MemoShe
 import { AccountSheet, GroupSheet } from './components/Cloud'
 
 type SheetKind = null | 'books' | 'log' | 'collect' | 'group' | 'account' | { memo: HLItem } | { dict: HLItem }
-type SideTab = 'collect' | 'log' | 'group' | 'account'
-const SIDE_TABS: { k: SideTab; i: string; t: string }[] = [{ k: 'collect', i: '🖍', t: '모아보기' }, { k: 'log', i: '🗓', t: '기록' }, { k: 'group', i: '👥', t: '그룹' }, { k: 'account', i: '👤', t: '내 정보' }]
+type LeftTab = 'books' | 'log' | 'group' | 'account'
+const LEFT_TABS: { k: LeftTab; i: string; t: string }[] = [{ k: 'books', i: '📖', t: '성경' }, { k: 'log', i: '🗓', t: '기록' }, { k: 'group', i: '👥', t: '그룹' }, { k: 'account', i: '👤', t: '내 정보' }]
 const lsGet = (k: string, d: string) => { try { return localStorage.getItem(k) ?? d } catch { return d } }
 const lsSet = (k: string, v: string) => { try { localStorage.setItem(k, v) } catch { /* */ } }
 type Review = { log: LogItem; kind: 'read' | 'pilsa'; set: Set<number>; since: number }
@@ -32,12 +32,17 @@ export default function App() {
   const scrollTo = useRef<number | null>(null)
   const pendingMenu = useRef<HLItem | null>(null)
   const [pc, setPc] = useState(-1)   // 필사에서 지금 쓰는 형광펜 (-1 = 없음)
-  const [side, setSideTab] = useState<SideTab>(() => lsGet('md.side', 'collect') as SideTab)
+  // PC: 왼쪽 = 성경 목록·기록·그룹·내 정보 (아이콘 막대 + 펼침 패널), 오른쪽 = 모아보기
+  const [left, setLeftState] = useState<LeftTab | null>(() => (lsGet('md.left', '') || null) as LeftTab | null)
+  const setLeft = (k: LeftTab | null) => { setLeftState(k); lsSet('md.left', k || '') }
   const [sideOpen, setSideOpenState] = useState(() => lsGet('md.sideOpen', '1') === '1')
-  const setSide = (k: SideTab) => { setSideTab(k); lsSet('md.side', k) }
   const setSideOpen = (o: boolean) => { setSideOpenState(o); lsSet('md.sideOpen', o ? '1' : '0') }
   /** open a sheet on phones; on PC the same screen opens in the right panel */
-  const open = (k: SheetKind) => { if (wide && (k === 'log' || k === 'group' || k === 'account' || k === 'collect')) { setSide(k); setSideOpen(true); setSheet(null) } else setSheet(k) }
+  const open = (k: SheetKind) => {
+    if (wide && k === 'collect') { setSideOpen(true); setSheet(null) }
+    else if (wide && (k === 'log' || k === 'group' || k === 'account' || k === 'books')) { setLeft(left === k ? null : k); setSheet(null) }
+    else setSheet(k)
+  }
   const toastT = useRef<number>(0)
   const toast = useCallback((m: string) => { setToast(m); clearTimeout(toastT.current); toastT.current = window.setTimeout(() => setToast(null), 1800) }, [])
   useEffect(() => { const q = matchMedia('(min-width:1100px)'); const f = () => setWide(q.matches); q.addEventListener('change', f); return () => q.removeEventListener('change', f) }, [])
@@ -165,9 +170,9 @@ export default function App() {
     }
   }
 
-  return (<div className={'app' + (listening ? ' listening' : '') + (wide ? (sideOpen ? ' side-open' : ' side-folded') : '')} style={fs}>
+  return (<div className={'app' + (listening ? ' listening' : '') + (wide ? (sideOpen ? ' side-open' : ' side-folded') + (left ? ' left-open' : ' left-rail') : '')} style={fs}>
     <header><div className="bar">
-      <button className="title" onClick={() => setSheet('books')}>{ch.name} {ch.c}{unit(ch.b)} <span>▾</span></button>
+      <button className="title" onClick={() => open('books')}>{ch.name} {ch.c}{unit(ch.b)} <span>▾</span></button>
       <button className="pill icon" aria-label="이전 장" disabled={!prev} onClick={() => prev && go(prev[0], prev[1])}>‹</button>
       <button className="pill icon" aria-label="다음 장" disabled={!next} onClick={() => next && go(next[0], next[1])}>›</button>
     </div><div className="bar bar2">
@@ -234,18 +239,24 @@ export default function App() {
       <button aria-current={sheet === 'account'} onClick={() => setSheet('account')}><span>👤</span>내 정보</button>
     </nav>}
 
+    {wide && <nav id="rail" aria-label="메뉴">
+      {LEFT_TABS.map(x => <button key={x.k} aria-pressed={left === x.k} title={x.t} onClick={() => setLeft(left === x.k ? null : x.k)}><span>{x.i}</span>{x.t}</button>)}
+    </nav>}
+    {wide && left && <aside id="left" aria-label={LEFT_TABS.find(x => x.k === left)!.t}>
+      <button className="lclose" aria-label="닫기" title="닫기" onClick={() => setLeft(null)}>«</button>
+      <div className="sbody"><InPanel.Provider value={true}>
+        {left === 'books' && <BookPicker cur={pos} onClose={() => {}} onPick={(b, c) => go(b, c)} />}
+        {left === 'log' && <LogSheet onClose={() => {}} onOpen={l => startReview(l, 'read')} />}
+        {left === 'group' && <GroupSheet onClose={() => {}} toast={toast} openAccount={() => setLeft('account')} />}
+        {left === 'account' && <AccountSheet onClose={() => {}} toast={toast} />}
+      </InPanel.Provider></div>
+    </aside>}
+
     {wide && <aside id="side" className={sideOpen ? '' : 'folded'}>
-      <div className="stabs" role="tablist">
-        {SIDE_TABS.map(x => <button key={x.k} role="tab" aria-selected={sideOpen && side === x.k} title={x.t}
-          onClick={() => { if (sideOpen && side === x.k) setSideOpen(false); else { setSide(x.k); setSideOpen(true) } }}><span>{x.i}</span><b>{x.t}</b></button>)}
-        <button className="fold" aria-label={sideOpen ? '패널 접기' : '패널 펼치기'} title={sideOpen ? '접기' : '펼치기'} onClick={() => setSideOpen(!sideOpen)}>{sideOpen ? '»' : '«'}</button>
-      </div>
-      {sideOpen && <div className="sbody"><InPanel.Provider value={true}>
-        {side === 'collect' && <CollectPanel onGo={goFlash} ver={ver} toast={toast} />}
-        {side === 'log' && <LogSheet onClose={() => {}} onOpen={l => startReview(l, 'read')} />}
-        {side === 'group' && <GroupSheet onClose={() => {}} toast={toast} openAccount={() => setSide('account')} />}
-        {side === 'account' && <AccountSheet onClose={() => {}} toast={toast} />}
-      </InPanel.Provider></div>}
+      {sideOpen ? <>
+        <button className="rclose" aria-label="모아보기 접기" title="접기" onClick={() => setSideOpen(false)}>»</button>
+        <div className="sbody"><InPanel.Provider value={true}><CollectPanel onGo={goFlash} ver={ver} toast={toast} /></InPanel.Provider></div>
+      </> : <button className="ropen" title="모아보기 펼치기" onClick={() => setSideOpen(true)}><span>🖍</span>모아보기</button>}
     </aside>}
     {menuH && <HLMenu key={menuH.id} h={menuH} toast={toast} onClose={() => setMenuH(null)} onDict={() => { setSheet({ dict: menuH }); setMenuH(null) }} onMemo={() => { setSheet({ memo: menuH }); setMenuH(null) }} />}
     {sheet === 'books' && <BookPicker cur={pos} onClose={() => setSheet(null)} onPick={(b, c) => go(b, c)} />}
