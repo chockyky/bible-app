@@ -31,8 +31,11 @@ export default function Tutorial({ onClose, sheetOpen }: { onClose: () => void; 
   useEffect(() => { if (done) { const t = setTimeout(() => setI(n => Math.min(n + 1, STEPS.length - 1)), 900); return () => clearTimeout(t) } }, [done])
   const last = i === STEPS.length - 1
   const finish = () => { try { localStorage.setItem('md.tutDone', '1') } catch { /* */ } onClose() }
+  // 창(사전·메모)이 열려 있으면 가리지 않게 위쪽에 한 줄로만
+  if (sheetOpen) return (
+    <div className="tut mini" role="status"><span className="tutn">{i + 1} / {STEPS.length}</span><b>{done ? '잘했어요! ✓' : step.t}</b><span className="mhint">다 보면 ✕로 창을 닫아요</span></div>)
   return (
-    <div className={'tut' + (sheetOpen ? ' top' : '')} role="dialog" aria-label="사용법 배우기">
+    <div className="tut" role="dialog" aria-label="사용법 배우기">
       <div className="tuthead"><span className="tutn">{i + 1} / {STEPS.length}</span><button className="linkbtn" onClick={finish}>그만하기</button></div>
       <b>{done ? '잘했어요! ✓' : step.t}</b>
       <p>{step.d}</p>

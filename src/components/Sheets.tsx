@@ -10,7 +10,7 @@ export function Sheet({ onClose, children }: { onClose: () => void; children: Re
   const inline = useContext(InPanel)
   useEffect(() => { if (inline) return; const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }; addEventListener('keydown', k); return () => removeEventListener('keydown', k) }, [onClose, inline])
   if (inline) return <div className="panel-body">{children}</div>
-  return (<><div id="scrim" onClick={onClose} /><div className="sheet" role="dialog"><div className="in"><div className="grab" />{children}</div></div></>)
+  return (<><div id="scrim" onClick={onClose} /><div className="sheet" role="dialog"><button className="sclose" aria-label="닫기" onClick={onClose}>✕</button><div className="in"><div className="grab" />{children}</div></div></>)
 }
 
 const ICON = {

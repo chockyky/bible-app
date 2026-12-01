@@ -509,3 +509,16 @@ header.hid{transform:translateY(calc(-100% - env(safe-area-inset-top,0px)));box-
 .mlist2{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .mlist2 li{display:flex;align-items:center;gap:8px;font:600 15px var(--ui)}
 .badge2{font:600 11px var(--ui);color:var(--accent);border:1px solid var(--accent);border-radius:999px;padding:1px 7px}
+
+/* 창 닫기 버튼 */
+.sheet{position:fixed}
+.sclose{position:sticky;top:0;float:right;margin:2px -4px -36px 0;z-index:2;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--fg);font:600 16px var(--ui);cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.sheet .in h2{padding-right:44px}
+/* 사용법 카드: 창이 열려 있을 때는 위쪽 한 줄 */
+.tut.mini{top:calc(10px + env(safe-area-inset-top,0px));bottom:auto;display:flex;align-items:center;gap:8px;padding:8px 12px;border-width:1.5px;border-radius:999px;width:auto;max-width:calc(100vw - 24px);white-space:nowrap}
+.tut.mini b{font-size:14px;margin:0}
+.tut.mini .mhint{font:500 12px var(--ui);color:var(--muted);overflow:hidden;text-overflow:ellipsis}
+/* 아이폰 위쪽 흐림 영역에 걸리지 않게 여백 */
+header{padding-top:16px}
+.page{padding-top:28px!important}
+.page .ph{top:24px}
