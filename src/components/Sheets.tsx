@@ -270,7 +270,7 @@ export function BookPicker({ cur, onClose, onPick, startBook }: { cur: { b: numb
   if (b) {
     const bk = BOOKS[b - 1]
     return (<Sheet onClose={onClose}>
-      <h2><button className="pill" onClick={() => setB(null)} style={{ marginRight: 8 }}>‹ 목록</button>{bk.name}</h2>
+      <h2 className="bkhead"><button className="pill" onClick={() => setB(null)} style={{ marginRight: 8 }}>‹ 책 목록</button>{bk.name}</h2>
       <div className="chgrid">{Array.from({ length: bk.chapters }, (_, i) => i + 1).map(c => {
         const d = done.get(`${b}:${c}`)
         return <button key={c} className={'chc' + (cur.b === b && cur.c === c ? ' now' : '')} onClick={() => onPick(b, c)}>

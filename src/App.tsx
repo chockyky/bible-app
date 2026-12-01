@@ -49,6 +49,15 @@ export default function App() {
   }
   const toastT = useRef<number>(0)
   const [liveFs, setLiveFs] = useState<number | null>(null)   // 글자 크기를 바꾸는 동안의 임시 크기
+  // 휴대폰의 뒤로가기로 페이지(목록·기록·그룹 등)를 닫음
+  const pageOpen = !wide && typeof sheet === 'string' && sheet !== null
+  useEffect(() => {
+    if (!pageOpen) return
+    history.pushState({ mdPage: 1 }, '')
+    const f = () => setSheet(null)
+    addEventListener('popstate', f)
+    return () => { removeEventListener('popstate', f); if (history.state?.mdPage) history.back() }
+  }, [pageOpen])
   // 아래로 읽어 내려가면 위쪽 영역을 숨기고, 조금이라도 위로 올리면 다시 보여줌
   const [hideHead, setHideHead] = useState(false)
   useEffect(() => {
@@ -260,8 +269,9 @@ export default function App() {
       </div>
     </div></div>}
 
-    {page && <main className="page">
-      <h1 className="ptitle">{PAGE_TITLE[sheet as string]}</h1>
+    {page && <main className={'page' + (sheet === 'books' ? ' books' : '')}>
+      <button className="back" onClick={() => setSheet(null)}><IcLeft />본문으로</button>
+      {sheet !== 'books' && <h1 className="ptitle">{PAGE_TITLE[sheet as string]}</h1>}
       <InPanel.Provider value={true}>
         {sheet === 'books' && <BookPicker key={pickBook ?? 0} cur={pos} startBook={pickBook} onClose={() => setSheet(null)} onPick={(b, c) => go(b, c)} />}
         {sheet === 'log' && <LogSheet onClose={() => setSheet(null)} onOpen={l => startReview(l, 'read')} />}

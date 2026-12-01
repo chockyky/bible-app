@@ -411,3 +411,8 @@ kbd{font:500 11px var(--ui);color:var(--muted);border:1px solid var(--line);bord
 header{transition:transform .22s ease}
 header.hid{transform:translateY(calc(-100% - env(safe-area-inset-top,0px)));box-shadow:none}
 @media (prefers-reduced-motion:reduce){header{transition:none}}
+
+/* 페이지 위 돌아가기 */
+.page .back{display:inline-flex;align-items:center;gap:2px;border:0;background:none;color:var(--accent);font:600 15px var(--ui);padding:6px 4px 6px 0;margin:0 0 2px -2px;cursor:pointer}
+.page.books .panel-body>h2:first-child{display:flex;font:700 22px var(--ui);margin:4px 0 14px}
+.page.books .bkhead{font-size:20px!important}
