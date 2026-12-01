@@ -195,37 +195,70 @@ export function dayLabel(t: number) {
   return diff === 0 ? '오늘' : diff === 1 ? '어제' : `${d.getMonth() + 1}월 ${d.getDate()}일`
 }
 export const logRef = (l: { b: number; c: number; verses: number[] }) => refOf(l, l.verses)
+/** "창세기 1–3장, 마태복음 1장" from a set of chapters */
+export function chapterRanges(chs: { b: number; c: number }[]) {
+  const u = [...new Map(chs.map(x => [x.b * 1000 + x.c, x])).values()].sort((x, y) => x.b - y.b || x.c - y.c)
+  const out: string[] = []; let i = 0
+  while (i < u.length) {
+    let j = i; while (j + 1 < u.length && u[j + 1].b === u[i].b && u[j + 1].c === u[j].c + 1) j++
+    const b = u[i].b, nm = BOOKS[b - 1].name
+    out.push(i === j ? `${nm} ${u[i].c}${unit(b)}` : `${nm} ${u[i].c}–${u[j].c}${unit(b)}`)
+    i = j + 1
+  }
+  return out.join(', ')
+}
+export const dayKey = (t: number) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+export type DaySum = { day: string; start: number; modes: { mode: 'read' | 'listen' | 'pilsa'; ranges: string; start: number; end: number; items: LogItem[] }[] }
+/** group records by day, then by 읽음/들음/필사 */
+export function summarize<T extends Omit<LogItem, 'id'> & { id: string }>(list: T[]): DaySum[] {
+  const days = new Map<string, T[]>()
+  list.forEach(l => { const k = dayKey(l.start); if (!days.has(k)) days.set(k, []); days.get(k)!.push(l) })
+  return [...days.entries()].map(([day, ls]) => ({
+    day, start: Math.max(...ls.map(l => l.start)),
+    modes: (['read', 'listen', 'pilsa'] as const).map(mode => {
+      const it = ls.filter(l => l.mode === mode).sort((a, b) => a.start - b.start)
+      return it.length ? { mode, ranges: chapterRanges(it), start: it[0].start, end: Math.max(...it.map(l => l.end)), items: it as unknown as LogItem[] } : null
+    }).filter(Boolean) as DaySum['modes'],
+  })).sort((a, b) => b.start - a.start)
+}
+export const span = (a: number, b: number) => { const x = hm(a), y = hm(b); return x === y ? x : `${x} ~ ${y.replace(x.slice(0, 2), '').trim()}` }
 
 export function LogSheet({ onClose, onOpen }: { onClose: () => void; onOpen: (l: LogItem) => void }) {
   const [f, setF] = useState<string | null>(null)
   const [edit, setEdit] = useState(false)
   const [sel, setSel] = useState<Set<string>>(new Set())
   const [confirm, setConfirm] = useState(false)
-  const list = logs().filter(l => !f || l.mode === f)
+  const [openK, setOpenK] = useState<string | null>(null)
+  const list = logs().filter(l => !f || l.mode === f).slice(0, 400)
+  const days = summarize(list)
   const toggle = (id: string) => { const n = new Set(sel); n.has(id) ? n.delete(id) : n.add(id); setSel(n); setConfirm(false) }
   const finish = () => { setEdit(false); setSel(new Set()); setConfirm(false) }
-  let day = ''
   return (<Sheet onClose={onClose}>
     <div className="ph"><h2>기록</h2>{list.length > 0 && <button className="chip" aria-pressed={edit} onClick={() => edit ? finish() : setEdit(true)}>{edit ? '완료' : '편집'}</button>}</div>
     <div className="chips"><button className="chip" aria-pressed={!f} onClick={() => setF(null)}>전체</button>
       {(Object.keys(MODE) as (keyof typeof MODE)[]).map(k => <button key={k} className="chip" aria-pressed={f === k} onClick={() => setF(k)}><span className="dot" style={{ background: `var(--m-${k})` }} />{MODE[k].k}</button>)}</div>
-    {!list.length && <p className="empty">아직 기록이 없어요. 읽거나 듣거나 필사하면 여기에 자동으로 쌓여요. 기록을 누르면 그때 한 부분이 칠해지고, 다시 읽거나 필사로 확인할 수 있어요.</p>}
+    {!list.length && <p className="empty">아직 기록이 없어요. 읽거나 듣거나 필사하면 여기에 하루 단위로 쌓여요. 줄을 누르면 그때 한 부분을 다시 읽거나 필사로 확인할 수 있어요.</p>}
     {edit && list.length > 0 && <div className="selbar">
-      <button className="chip" onClick={() => { setSel(sel.size === Math.min(list.length, 200) ? new Set() : new Set(list.slice(0, 200).map(l => l.id))); setConfirm(false) }}>{sel.size === Math.min(list.length, 200) ? '선택 해제' : '전체 선택'}</button>
+      <button className="chip" onClick={() => { setSel(sel.size === list.length ? new Set() : new Set(list.map(l => l.id))); setConfirm(false) }}>{sel.size === list.length ? '선택 해제' : '전체 선택'}</button>
       <span>{sel.size}개 선택</span>
       <button className={'btn danger' + (confirm ? ' sure' : '')} disabled={!sel.size}
         onClick={() => { if (!confirm) { setConfirm(true); return } sel.forEach(id => deleteLog(id)); finish() }}>{confirm ? `${sel.size}개 정말 삭제` : '삭제'}</button>
     </div>}
-    {list.slice(0, 200).map(l => {
-      const dl = dayLabel(l.start), head = dl !== day ? <div className="lg-day">{dl}</div> : null; day = dl
-      const mins = Math.max(1, Math.round((l.end - l.start) / 6e4)), rv = l.reviewed || {}
-      return (<div key={l.id}>{head}
-        <div className={'lg' + (edit ? ' editing' : '') + (sel.has(l.id) ? ' picked' : '')} style={{ ['--mc' as any]: `var(--m-${l.mode})` }} onClick={() => edit ? toggle(l.id) : onOpen(l)}>
-          {edit && <span className="ck" aria-hidden="true">{sel.has(l.id) ? '✓' : ''}</span>}
-          <span className="mk">{MODE[l.mode].i} {MODE[l.mode].k}</span><span className="rg">{logRef(l)}</span><span className="tm">{hm(l.start)} · {mins}분</span>
-          {(rv.read || rv.pilsa || l.reviewOf) && <div className="bd">{rv.read && <span className="ok">다시 읽음 ✓</span>}{rv.pilsa && <span className="ok">필사로 확인 ✓</span>}{l.reviewOf && <span>복습</span>}</div>}
-        </div></div>)
-    })}
+    {days.map(d => (<div key={d.day} className="dayblk">
+      <div className="lg-day">{dayLabel(d.start)}</div>
+      {d.modes.map(m => { const k = d.day + m.mode, open = edit || openK === k
+        return (<div key={k} className={'sum' + (open ? ' open' : '')} style={{ ['--mc' as any]: `var(--m-${m.mode})` }}>
+          <button className="sumrow" onClick={() => setOpenK(openK === k ? null : k)} aria-expanded={open}>
+            <span className="mk">{MODE[m.mode].k}</span><span className="rg">{m.ranges}</span><span className="tm">{span(m.start, m.end)}</span>
+          </button>
+          {open && <div className="sumitems">{m.items.map(l => { const rv = l.reviewed || {}
+            return (<div key={l.id} className={'lg sub' + (edit ? ' editing' : '') + (sel.has(l.id) ? ' picked' : '')} onClick={() => edit ? toggle(l.id) : onOpen(l)}>
+              {edit && <span className="ck" aria-hidden="true">{sel.has(l.id) ? '✓' : ''}</span>}
+              <span className="tm">{hm(l.start)}</span><span className="rg">{logRef(l)}</span>
+              <span className="go">{rv.read || rv.pilsa ? '복습 ✓' : l.reviewOf ? '복습' : edit ? '' : '다시 보기 ›'}</span>
+            </div>) })}</div>}
+        </div>) })}
+    </div>))}
   </Sheet>)
 }
 
