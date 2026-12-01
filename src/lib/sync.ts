@@ -76,11 +76,18 @@ export async function signIn(email: string, password: string) {
   const { error } = await sb.auth.signInWithPassword({ email, password })
   if (error) throw new Error(ko(error))
 }
-export async function signUp(email: string, password: string) {
+/** 회원가입: 이름과 교회는 계정 정보(user_metadata)에 저장하고, 그룹에서 보일 이름(profiles)도 같이 만든다 */
+export async function signUp(email: string, password: string, name: string, church: string) {
   if (!sb) throw new Error('no cloud')
-  const { data, error } = await sb.auth.signUp({ email, password })
+  const { data, error } = await sb.auth.signUp({ email, password, options: { data: { name, church } } })
   if (error) throw new Error(ko(error))
   if (!data.session) throw new Error('가입은 됐지만 이메일 확인이 켜져 있어요. 관리자에게 알려 주세요')
+  await sb.from('profiles').upsert({ id: data.session.user.id, nickname: name.slice(0, 20) })
+}
+export async function updateChurch(church: string) {
+  if (!sb) return
+  const { error } = await sb.auth.updateUser({ data: { church } })
+  if (error) throw new Error(ko(error))
 }
 export async function signOut() {
   if (!sb) return

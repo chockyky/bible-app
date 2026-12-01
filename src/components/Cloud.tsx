@@ -1,38 +1,89 @@
 // 내 정보(로그인·동기화) and 그룹 성경 읽기
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { cloudReady, sb, signIn, signOut, signUp, syncNow, syncState, syncSubscribe } from '../lib/sync'
+import { cloudReady, sb, signIn, signOut, signUp, syncNow, syncState, syncSubscribe, updateChurch } from '../lib/sync'
 import { Sheet, FontSize, MODE, dayLabel, dayKey, hm, span, summarize } from './Sheets'
 import type { Log } from '../lib/model'
 
 const useSync = () => useSyncExternalStore(syncSubscribe, syncState)
 
+const HOME_CHURCH = '학장교회'
+/** 교회 고르기: 학장교회 또는 기타 교회(직접 입력) */
+function ChurchPick({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const other = value !== HOME_CHURCH
+  return (<>
+    <div className="chips" role="radiogroup" aria-label="교회">
+      <button type="button" role="radio" aria-checked={!other} className="chip big" aria-pressed={!other} onClick={() => onChange(HOME_CHURCH)}>{HOME_CHURCH}</button>
+      <button type="button" role="radio" aria-checked={other} className="chip big" aria-pressed={other} onClick={() => onChange(other ? value : '')}>기타 교회</button>
+    </div>
+    {other && <input className="field" aria-label="교회 이름" required autoFocus value={value} maxLength={30} onChange={e => onChange(e.target.value)} placeholder="교회 이름을 입력해 주세요" />}
+  </>)
+}
+
 export function AccountSheet({ onClose, toast }: { onClose: () => void; toast: (m: string) => void }) {
   const st = useSync()
-  const [email, setEmail] = useState(''), [pw, setPw] = useState(''), [join, setJoin] = useState(false), [busy, setBusy] = useState(false)
-  const [nick, setNick] = useState('')
-  useEffect(() => { if (st.session && sb) sb.from('profiles').select('nickname').eq('id', st.session.user.id).maybeSingle().then(({ data }) => setNick(data?.nickname || '')) }, [st.session])
+  const [tab, setTab] = useState<'login' | 'join'>('login')
+  const [email, setEmail] = useState(''), [pw, setPw] = useState(''), [pw2, setPw2] = useState(''), [busy, setBusy] = useState(false)
+  const [name, setName] = useState(''), [church, setChurch] = useState(HOME_CHURCH)
+  const [nick, setNick] = useState(''), [myChurch, setMyChurch] = useState(''), [editChurch, setEditChurch] = useState(false)
+  useEffect(() => {
+    if (!st.session || !sb) return
+    sb.from('profiles').select('nickname').eq('id', st.session.user.id).maybeSingle().then(({ data }) => setNick(data?.nickname || st.session?.user.user_metadata?.name || ''))
+    setMyChurch(st.session.user.user_metadata?.church || '')
+  }, [st.session])
   if (!cloudReady) return (<Sheet onClose={onClose}><h2>내 정보</h2>
     <p className="empty">로그인 서버가 아직 연결되지 않았어요. 지금은 이 기기에만 저장돼요.</p><FontSize /></Sheet>)
   if (!st.session) return (<Sheet onClose={onClose}>
-    <h2>{join ? '처음이에요 · 가입하기' : '로그인'}</h2>
-    <p className="empty" style={{ marginTop: 0 }}>로그인하면 형광펜·메모·필사·기록이 휴대폰과 PC에 똑같이 맞춰져요. 지금 이 기기에 있는 기록도 그대로 옮겨져요.</p>
-    <form onSubmit={async e => { e.preventDefault(); setBusy(true)
-      try { if (join) await signUp(email.trim(), pw); else await signIn(email.trim(), pw); toast(join ? '가입했어요 · 내 정보에서 이름을 정해 주세요' : '로그인했어요'); if (!join) onClose() }
-      catch (er: any) { toast(er.message) } setBusy(false) }}>
-      <label className="sub" htmlFor="em" style={{ display: 'block' }}>이메일</label>
-      <input id="em" className="field" type="email" required autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="name@example.com" />
-      <label className="sub" htmlFor="pw" style={{ display: 'block' }}>비밀번호 {join && '(6자 이상)'}</label>
-      <input id="pw" className="field" type="password" required minLength={6} autoComplete={join ? 'new-password' : 'current-password'} value={pw} onChange={e => setPw(e.target.value)} />
-      <div className="row"><button type="button" className="btn ghost" onClick={() => setJoin(!join)}>{join ? '이미 계정이 있어요' : '처음이에요'}</button><button className="btn" disabled={busy}>{join ? '가입하기' : '로그인'}</button></div>
-    </form>
+    <h2>내 정보</h2>
+    <div className="seg authseg" role="tablist" aria-label="로그인 또는 회원가입">
+      <button role="tab" aria-selected={tab === 'login'} onClick={() => setTab('login')}>로그인</button>
+      <button role="tab" aria-selected={tab === 'join'} onClick={() => setTab('join')}>회원가입</button>
+    </div>
+    <p className="empty" style={{ marginTop: 10 }}>로그인하면 형광펜·메모·필사·기록이 휴대폰과 PC에 똑같이 맞춰져요. 지금 이 기기에 있는 기록도 그대로 옮겨져요.</p>
+    {tab === 'login' ? (
+      <form className="card authform" onSubmit={async e => { e.preventDefault(); setBusy(true)
+        try { await signIn(email.trim(), pw); toast('로그인했어요'); onClose() } catch (er: any) { toast(er.message) } setBusy(false) }}>
+        <label className="sub" htmlFor="em">이메일</label>
+        <input id="em" className="field" type="email" required autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="name@example.com" />
+        <label className="sub" htmlFor="pw">비밀번호</label>
+        <input id="pw" className="field" type="password" required minLength={6} autoComplete="current-password" value={pw} onChange={e => setPw(e.target.value)} />
+        <button className="btn wide" disabled={busy}>로그인</button>
+        <p className="empty small">처음이신가요? 위의 <b>회원가입</b>을 눌러 주세요.</p>
+      </form>
+    ) : (
+      <form className="card authform" onSubmit={async e => { e.preventDefault()
+        if (!church.trim()) { toast('교회 이름을 입력해 주세요'); return }
+        if (pw !== pw2) { toast('비밀번호가 서로 달라요'); return }
+        setBusy(true)
+        try { await signUp(email.trim(), pw, name.trim(), church.trim()); toast(`${name.trim()}님, 가입했어요`) } catch (er: any) { toast(er.message) } setBusy(false) }}>
+        <label className="sub">교회</label>
+        <ChurchPick value={church} onChange={setChurch} />
+        <label className="sub" htmlFor="nm">이름</label>
+        <input id="nm" className="field" required maxLength={20} autoComplete="name" value={name} onChange={e => setName(e.target.value)} placeholder="그룹에서 보일 이름" />
+        <label className="sub" htmlFor="em2">이메일</label>
+        <input id="em2" className="field" type="email" required autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="name@example.com" />
+        <label className="sub" htmlFor="pw2a">비밀번호 (6자 이상)</label>
+        <input id="pw2a" className="field" type="password" required minLength={6} autoComplete="new-password" value={pw} onChange={e => setPw(e.target.value)} />
+        <label className="sub" htmlFor="pw2b">비밀번호 확인</label>
+        <input id="pw2b" className="field" type="password" required minLength={6} autoComplete="new-password" value={pw2} onChange={e => setPw2(e.target.value)} />
+        <button className="btn wide" disabled={busy}>회원가입</button>
+      </form>
+    )}
     <FontSize />
   </Sheet>)
   const saveNick = async () => { const n = nick.trim().slice(0, 20); const { error } = await sb!.from('profiles').upsert({ id: st.session!.user.id, nickname: n }); toast(error ? '이름을 저장하지 못했어요' : '이름을 저장했어요') }
   return (<Sheet onClose={onClose}>
     <h2>내 정보</h2>
-    <div className="ref">{st.session.user.email}</div>
-    <label className="sub" htmlFor="nk" style={{ display: 'block' }}>그룹에서 보일 이름</label>
-    <div style={{ display: 'flex', gap: 8 }}><input id="nk" className="field" value={nick} maxLength={20} onChange={e => setNick(e.target.value)} placeholder="예: 은혜" /><button className="btn" onClick={saveNick}>저장</button></div>
+    <div className="card authform">
+      <div className="ref" style={{ margin: 0 }}>{st.session.user.email}</div>
+      <label className="sub" htmlFor="nk">이름 (그룹에서 보여요)</label>
+      <div style={{ display: 'flex', gap: 8 }}><input id="nk" className="field" value={nick} maxLength={20} onChange={e => setNick(e.target.value)} placeholder="예: 은혜" /><button className="btn" onClick={saveNick}>저장</button></div>
+      <label className="sub">교회</label>
+      {editChurch ? <>
+        <ChurchPick value={myChurch} onChange={setMyChurch} />
+        <div className="row" style={{ marginTop: 4 }}><button className="btn ghost" onClick={() => { setEditChurch(false); setMyChurch(st.session?.user.user_metadata?.church || '') }}>취소</button>
+          <button className="btn" onClick={async () => { if (!myChurch.trim()) { toast('교회 이름을 입력해 주세요'); return } try { await updateChurch(myChurch.trim()); setEditChurch(false); toast('교회를 바꿨어요') } catch (er: any) { toast(er.message) } }}>저장</button></div>
+      </> : <div className="churchrow"><span>{myChurch || '아직 정하지 않았어요'}</span><button className="chip" onClick={() => { setMyChurch(myChurch || HOME_CHURCH); setEditChurch(true) }}>바꾸기</button></div>}
+    </div>
     <div className="sub">동기화</div>
     <p className="empty" style={{ margin: 0 }}>{st.status === 'syncing' ? '맞추는 중…' : st.status === 'error' ? '연결이 안 돼서 나중에 다시 맞출게요' : st.lastSync ? `${hm(st.lastSync)}에 맞췄어요` : '준비됨'}</p>
     <div className="row"><button className="btn ghost" onClick={() => syncNow()}>지금 맞추기</button><button className="btn ghost" onClick={async () => { await signOut(); toast('로그아웃했어요'); onClose() }}>로그아웃</button></div>
