@@ -117,17 +117,6 @@ kbd{font:500 11px var(--ui);color:var(--muted);border:1px solid var(--line);bord
 .tools{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
 .tools .stat{flex:1;white-space:nowrap;font:500 13px var(--ui);color:var(--muted);min-width:0}
 #penCycle[data-none="1"] .dot{background:transparent!important;border:1.5px dashed var(--muted)}
-#side{display:none}
-@media (min-width:1100px){
-  body{padding-right:380px}
-  #side{display:block;position:fixed;top:0;right:0;bottom:0;width:380px;overflow:auto;background:var(--surface);border-left:1px solid var(--line);
-    padding-block:calc(18px + env(safe-area-inset-top,0px)) 24px;padding-left:20px;padding-right:max(20px,env(safe-area-inset-right,0px))}
-  #side h2{font-size:16px;margin:0 0 12px}
-  #collectBtn{display:none}
-  .bar,main{max-width:760px}
-  .t .hl{cursor:pointer}
-  #text{cursor:text}
-}
 /* 듣기 */
 .seg.small button{padding:4px 12px;font-size:13px}
 .seg button[aria-pressed="true"]{background:var(--surface);color:var(--fg);box-shadow:0 1px 3px rgba(0,0,0,.12)}
@@ -152,7 +141,6 @@ kbd{font:500 11px var(--ui);color:var(--muted);border:1px solid var(--line);bord
 .lnum{font:700 44px var(--ui);color:var(--accent);font-variant-numeric:tabular-nums}
 .ltext{font-family:var(--read);font-size:24px;line-height:1.9;margin:0;word-break:keep-all;text-wrap:pretty}
 .lnext{font-family:var(--read);font-size:16px;line-height:1.8;color:var(--muted);margin:0;word-break:keep-all}
-@media (min-width:1100px){#player{right:380px}}
 /* 기록 */
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--m-read:#7fa6f0;--m-listen:#6fcba6;--m-pilsa:#b691f0}}
 :root[data-theme="dark"]{--m-read:#7fa6f0;--m-listen:#6fcba6;--m-pilsa:#b691f0}
@@ -210,8 +198,45 @@ kbd{font:500 11px var(--ui);color:var(--muted);border:1px solid var(--line);bord
 .heart{border:1px solid var(--line);background:var(--bg);color:var(--muted);border-radius:999px;padding:3px 10px;font:600 13px var(--ui);cursor:pointer}
 .heart.on{color:#e0457b;border-color:#e0457b}
 .sheet h2{display:flex;align-items:center}
+
+/* buttons never break their label into vertical letters */
+.btn,.pill,.chip{white-space:nowrap;flex:none}
+.field{min-width:0;flex:1}
+.ph{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.ph h2{margin:0}
+.paled .palette label{gap:6px}
+.mv:disabled{opacity:.35}
+.pill.pen[data-none="1"] .dot{background:transparent!important;border:1.5px dashed var(--muted)}
+.pill.pen kbd{margin-left:4px}
+:root{--hl-orange:rgba(255,150,60,.34);--dot-orange:#f08a2c}
+
+/* PC: right panel with tabs (모아보기 · 기록 · 그룹 · 내 정보), foldable */
+#side{display:none}
 @media (min-width:1100px){
-  .tabbar{right:380px}
-  #player{right:380px}
-  .sheet{right:380px}
+  .app.side-open{--sw:380px} .app.side-folded{--sw:64px}
+  .app{padding-right:var(--sw)}
+  .bar,main{max-width:760px}
+  #side{display:flex;flex-direction:column;position:fixed;top:0;right:0;bottom:0;width:var(--sw);background:var(--surface);border-left:1px solid var(--line);z-index:12;
+    padding-top:env(safe-area-inset-top,0px);padding-right:env(safe-area-inset-right,0px)}
+  .stabs{display:flex;gap:2px;padding:10px 10px 0;border-bottom:1px solid var(--line);align-items:flex-end}
+  .stabs button{border:0;background:none;color:var(--muted);font:600 13px var(--ui);padding:8px 10px 10px;cursor:pointer;display:flex;align-items:center;gap:5px;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+  .stabs button span{font-size:15px;filter:grayscale(1);opacity:.75}
+  .stabs button[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--accent)}
+  .stabs button[aria-selected="true"] span{filter:none;opacity:1}
+  .stabs .fold{margin-left:auto;font-size:16px;color:var(--muted)}
+  #side.folded .stabs{flex-direction:column;align-items:center;border-bottom:0;padding:10px 0;gap:6px}
+  #side.folded .stabs button{flex-direction:column;padding:8px 4px;border-bottom:0;font-size:10px;gap:2px}
+  #side.folded .stabs button b{font-weight:500}
+  #side.folded .stabs .fold{margin:6px 0 0}
+  #side:not(.folded) .stabs button b{font-weight:600}
+  .sbody{flex:1;overflow:auto;padding:16px 20px 24px}
+  .sbody h2{font-size:16px}
+  .panel-body h2{display:flex;align-items:center;font-size:16px;margin:0 0 10px}
+  #player{right:var(--sw)}
+  .sheet{right:var(--sw);left:0;max-width:760px;margin:0 auto;border-radius:18px 18px 0 0}
+  .toast{left:calc((100vw - var(--sw)) / 2)}
+  main{padding-block:18px 60px}
+  .app.listening main{padding-bottom:200px}
+  #player{bottom:0;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+  .toast{bottom:calc(24px + env(safe-area-inset-bottom,0px))}
 }

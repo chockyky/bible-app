@@ -5,10 +5,14 @@ import { getVersion, subscribe } from './lib/items'
 import { endLive, logs, markReviewed, pal, saveSettings, settings, track, type HLItem, type LogItem, type Mode } from './lib/model'
 import ReadView from './components/ReadView'
 import PilsaView from './components/PilsaView'
-import { BookPicker, CollectPanel, DictSheet, HLMenu, LogSheet, MemoSheet, PenSheet, Sheet, MODE, dayLabel, hm, logRef } from './components/Sheets'
+import { BookPicker, CollectPanel, DictSheet, HLMenu, InPanel, LogSheet, MemoSheet, Sheet, MODE, dayLabel, hm, logRef } from './components/Sheets'
 import { AccountSheet, GroupSheet } from './components/Cloud'
 
-type SheetKind = null | 'books' | 'log' | 'collect' | 'pen' | 'group' | 'account' | { memo: HLItem } | { dict: HLItem }
+type SheetKind = null | 'books' | 'log' | 'collect' | 'group' | 'account' | { memo: HLItem } | { dict: HLItem }
+type SideTab = 'collect' | 'log' | 'group' | 'account'
+const SIDE_TABS: { k: SideTab; i: string; t: string }[] = [{ k: 'collect', i: '🖍', t: '모아보기' }, { k: 'log', i: '🗓', t: '기록' }, { k: 'group', i: '👥', t: '그룹' }, { k: 'account', i: '👤', t: '내 정보' }]
+const lsGet = (k: string, d: string) => { try { return localStorage.getItem(k) ?? d } catch { return d } }
+const lsSet = (k: string, v: string) => { try { localStorage.setItem(k, v) } catch { /* */ } }
 type Review = { log: LogItem; kind: 'read' | 'pilsa'; set: Set<number>; since: number }
 const SPEEDS = [0.8, 1, 1.2, 1.5]
 const fmt = (x: number) => { x = Math.max(0, Math.floor(x || 0)); return Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0') }
@@ -26,6 +30,14 @@ export default function App() {
   const [toastMsg, setToast] = useState<string | null>(null)
   const [wide, setWide] = useState(() => matchMedia('(min-width:1100px)').matches)
   const scrollTo = useRef<number | null>(null)
+  const pendingMenu = useRef<HLItem | null>(null)
+  const [pc, setPc] = useState(-1)   // 필사에서 지금 쓰는 형광펜 (-1 = 없음)
+  const [side, setSideTab] = useState<SideTab>(() => lsGet('md.side', 'collect') as SideTab)
+  const [sideOpen, setSideOpenState] = useState(() => lsGet('md.sideOpen', '1') === '1')
+  const setSide = (k: SideTab) => { setSideTab(k); lsSet('md.side', k) }
+  const setSideOpen = (o: boolean) => { setSideOpenState(o); lsSet('md.sideOpen', o ? '1' : '0') }
+  /** open a sheet on phones; on PC the same screen opens in the right panel */
+  const open = (k: SheetKind) => { if (wide && (k === 'log' || k === 'group' || k === 'account' || k === 'collect')) { setSide(k); setSideOpen(true); setSheet(null) } else setSheet(k) }
   const toastT = useRef<number>(0)
   const toast = useCallback((m: string) => { setToast(m); clearTimeout(toastT.current); toastT.current = window.setTimeout(() => setToast(null), 1800) }, [])
   useEffect(() => { const q = matchMedia('(min-width:1100px)'); const f = () => setWide(q.matches); q.addEventListener('change', f); return () => q.removeEventListener('change', f) }, [])
@@ -36,11 +48,28 @@ export default function App() {
     Promise.all([loadBook(pos.b), loadTimings(pos.b)]).then(([bk, t]) => {
       if (!alive) return
       setCh(makeChapter(bk, pos.c)); setTm(t[pos.c - 1])
-      requestAnimationFrame(() => { if (scrollTo.current !== null) { document.getElementById('v' + scrollTo.current)?.scrollIntoView({ block: 'center' }); scrollTo.current = null } else scrollY > 0 && window.scrollTo(0, 0) })
+      requestAnimationFrame(() => {
+        const pm = pendingMenu.current
+        if (pm) { pendingMenu.current = null; scrollTo.current = null; showMenuFor(pm) }
+        else if (scrollTo.current !== null) { document.getElementById('v' + scrollTo.current)?.scrollIntoView({ block: 'center' }); scrollTo.current = null } else scrollY > 0 && window.scrollTo(0, 0)
+      })
     })
     saveSettings({ pos }); endLive()
     return () => { alive = false }
   }, [pos.b, pos.c])
+  // 모아보기에서 항목을 누르면: 그 구절로 가서 사전·컬러·메모·삭제 메뉴를 띄움
+  function showMenuFor(h: HLItem) {
+    requestAnimationFrame(() => {
+      const el = [...document.querySelectorAll(`.hl[data-h="${h.id}"]`)].find(e => (e as HTMLElement).offsetParent) as HTMLElement | undefined
+      el?.scrollIntoView({ block: 'center' })
+      requestAnimationFrame(() => setMenuH(h))
+    })
+  }
+  const openHL = (h: HLItem) => {
+    setSheet(null); setMenuH(null)
+    if (h.b === pos.b && h.c === pos.c) showMenuFor(h)
+    else { pendingMenu.current = h; setPos({ b: h.b, c: h.c }) }
+  }
   const go = useCallback((b: number, c: number, v?: number) => { setSheet(null); setMenuH(null); scrollTo.current = v ?? null; if (b === pos.b && c === pos.c) { if (v !== undefined) document.getElementById('v' + v)?.scrollIntoView({ block: 'center', behavior: 'smooth' }) } else setPos({ b, c }) }, [pos])
 
   const setMode = (m: Mode) => { setMenuH(null); setModeState(m); saveSettings({ mode: m }); endLive(); if (m !== 'listen') au.current.pause(); if (review && !((m === 'read' && review.kind === 'read') || (m === 'pilsa' && review.kind === 'pilsa'))) setReview(null) }
@@ -120,8 +149,22 @@ export default function App() {
   const prev = prevChapter(ch.b, ch.c), next = nextChapter(ch.b, ch.c)
   const dur = au.current.duration || tm?.d || 0
   const fs = { ['--fs' as any]: s.fontSize + 'px' }
+  const palette = s.palette
+  const pcKey = pc < 0 ? null : palette[pc]?.key ?? null
+  const penKey = mode === 'pilsa' ? pcKey : s.lastColor
+  const hasTab = matchMedia('(hover:hover)').matches
+  function cyclePen(d: number) {
+    if (mode === 'pilsa') {
+      const m = palette.length + 1, np = ((pc + 1 + d) % m + m) % m - 1; setPc(np)
+      const k = np < 0 ? null : palette[np].key; toast(k ? `지금부터 ${pal(k).name}` : '형광펜 끔')
+      requestAnimationFrame(() => (document.getElementById('pIn') as HTMLTextAreaElement | null)?.focus({ preventScroll: true }))
+    } else {
+      const i = palette.findIndex(p => p.key === s.lastColor), nk = palette[(i + 1) % palette.length].key
+      saveSettings({ lastColor: nk }); toast(`기본 형광펜: ${pal(nk).name}`)
+    }
+  }
 
-  return (<div className={'app' + (listening ? ' listening' : '')} style={fs}>
+  return (<div className={'app' + (listening ? ' listening' : '') + (wide ? (sideOpen ? ' side-open' : ' side-folded') : '')} style={fs}>
     <header><div className="bar">
       <button className="title" onClick={() => setSheet('books')}>{ch.name} {ch.c}{unit(ch.b)} <span>▾</span></button>
       <button className="pill icon" aria-label="이전 장" disabled={!prev} onClick={() => prev && go(prev[0], prev[1])}>‹</button>
@@ -130,7 +173,10 @@ export default function App() {
       <div className="seg" role="tablist" aria-label="모드">
         {(['read', 'listen', 'pilsa'] as Mode[]).map(m => <button key={m} role="tab" aria-selected={mode === m} onClick={() => setMode(m)}>{MODE[m].tab}</button>)}
       </div>
-      <button className="pill" onClick={() => setSheet('pen')} aria-label="형광펜 설정"><span className="dot" style={{ background: `var(--dot-${s.lastColor})` }} />{pal(s.lastColor).name}</button>
+      <button className="pill pen" data-none={mode === 'pilsa' && !pcKey ? '1' : '0'} onPointerDown={e => e.preventDefault()} onMouseDown={e => e.preventDefault()} onClick={() => cyclePen(1)}
+        aria-label={mode === 'pilsa' ? '필사 형광펜 바꾸기 (Tab)' : '기본 형광펜 바꾸기'} title={mode === 'pilsa' ? 'Tab으로도 바꿀 수 있어요' : '꾹 눌러 칠할 때 쓰는 색'}>
+        <span className="dot" style={penKey ? { background: `var(--dot-${penKey})` } : undefined} />{penKey ? pal(penKey).name : '형광펜 없음'}{mode === 'pilsa' && hasTab && <kbd>Tab</kbd>}
+      </button>
     </div></header>
 
     {showRead && <main>
@@ -156,7 +202,7 @@ export default function App() {
     {mode === 'pilsa' && <main>
       {reviewHere?.kind === 'pilsa' && reviewBar}
       <PilsaView key={`${ch.b}:${ch.c}:${reviewHere?.since || 0}`} ch={ch} ver={ver} review={reviewHere?.kind === 'pilsa' ? { set: reviewHere.set, since: reviewHere.since, mode: reviewHere.log.mode } : null}
-        onVerseDone={vi => track('pilsa', ch.b, ch.c, vi, reviewHere?.kind === 'pilsa' ? reviewHere.log.id : undefined)} onTapHL={h => setMenuH(h)} toast={toast}
+        onVerseDone={vi => track('pilsa', ch.b, ch.c, vi, reviewHere?.kind === 'pilsa' ? reviewHere.log.id : undefined)} onTapHL={h => setMenuH(h)} toast={toast} pcKey={pcKey} onCycle={cyclePen}
         onChapterDone={() => { toast(`${ch.name} ${ch.c}${unit(ch.b)} 필사를 마쳤어요`) }} />
       {!reviewHere && next && <div className="chnav"><span /><button className="btn ghost" onClick={() => go(next[0], next[1])}>{next[0] === ch.b ? '' : BOOKS[next[0] - 1].name + ' '}{next[1]}{unit(next[0])} 필사하기 ›</button></div>}
     </main>}
@@ -179,21 +225,32 @@ export default function App() {
       </div>
     </div></div>}
 
-    <nav className="tabbar" aria-label="메뉴">
+    {!wide && <nav className="tabbar" aria-label="메뉴">
       <button aria-current={!sheet} onClick={() => setSheet(null)}><span>📖</span>성경</button>
       <button aria-current={sheet === 'log'} onClick={() => setSheet('log')}><span>🗓</span>기록</button>
-      {!wide && <button aria-current={sheet === 'collect'} onClick={() => setSheet('collect')}><span>🖍</span>모아보기</button>}
+      <button aria-current={sheet === 'collect'} onClick={() => setSheet('collect')}><span>🖍</span>모아보기</button>
       <button aria-current={sheet === 'group'} onClick={() => setSheet('group')}><span>👥</span>그룹</button>
       <button aria-current={sheet === 'account'} onClick={() => setSheet('account')}><span>👤</span>내 정보</button>
-    </nav>
+    </nav>}
 
-    {wide && <aside id="side"><CollectPanel onGo={go} ver={ver} /></aside>}
+    {wide && <aside id="side" className={sideOpen ? '' : 'folded'}>
+      <div className="stabs" role="tablist">
+        {SIDE_TABS.map(x => <button key={x.k} role="tab" aria-selected={sideOpen && side === x.k} title={x.t}
+          onClick={() => { if (sideOpen && side === x.k) setSideOpen(false); else { setSide(x.k); setSideOpen(true) } }}><span>{x.i}</span><b>{x.t}</b></button>)}
+        <button className="fold" aria-label={sideOpen ? '패널 접기' : '패널 펼치기'} title={sideOpen ? '접기' : '펼치기'} onClick={() => setSideOpen(!sideOpen)}>{sideOpen ? '»' : '«'}</button>
+      </div>
+      {sideOpen && <div className="sbody"><InPanel.Provider value={true}>
+        {side === 'collect' && <CollectPanel onOpen={openHL} ver={ver} />}
+        {side === 'log' && <LogSheet onClose={() => {}} onOpen={l => startReview(l, 'read')} />}
+        {side === 'group' && <GroupSheet onClose={() => {}} toast={toast} openAccount={() => setSide('account')} />}
+        {side === 'account' && <AccountSheet onClose={() => {}} toast={toast} />}
+      </InPanel.Provider></div>}
+    </aside>}
     {menuH && <HLMenu key={menuH.id} h={menuH} toast={toast} onClose={() => setMenuH(null)} onDict={() => { setSheet({ dict: menuH }); setMenuH(null) }} onMemo={() => { setSheet({ memo: menuH }); setMenuH(null) }} />}
     {sheet === 'books' && <BookPicker cur={pos} onClose={() => setSheet(null)} onPick={(b, c) => go(b, c)} />}
     {sheet === 'log' && <LogSheet onClose={() => setSheet(null)} onOpen={l => startReview(l, 'read')} />}
-    {sheet === 'collect' && <Sheet onClose={() => setSheet(null)}><CollectPanel onGo={go} ver={ver} /></Sheet>}
-    {sheet === 'pen' && <PenSheet onClose={() => setSheet(null)} />}
-    {sheet === 'group' && <GroupSheet onClose={() => setSheet(null)} toast={toast} openAccount={() => setSheet('account')} />}
+    {sheet === 'collect' && <Sheet onClose={() => setSheet(null)}><CollectPanel onOpen={openHL} ver={ver} /></Sheet>}
+    {sheet === 'group' && <GroupSheet onClose={() => setSheet(null)} toast={toast} openAccount={() => open('account')} />}
     {sheet === 'account' && <AccountSheet onClose={() => setSheet(null)} toast={toast} />}
     {sheet && typeof sheet === 'object' && 'memo' in sheet && <MemoSheet ch={ch} h={sheet.memo} toast={toast} onClose={() => setSheet(null)} />}
     {sheet && typeof sheet === 'object' && 'dict' in sheet && <DictSheet ch={ch} h={sheet.dict} onClose={() => setSheet(null)} onGo={go} />}

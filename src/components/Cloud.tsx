@@ -1,7 +1,7 @@
 // 내 정보(로그인·동기화) and 그룹 성경 읽기
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { cloudReady, sb, signIn, signOut, signUp, syncNow, syncState, syncSubscribe } from '../lib/sync'
-import { Sheet, MODE, dayLabel, hm, logRef } from './Sheets'
+import { Sheet, FontSize, MODE, dayLabel, hm, logRef } from './Sheets'
 import type { Log } from '../lib/model'
 
 const useSync = () => useSyncExternalStore(syncSubscribe, syncState)
@@ -12,7 +12,7 @@ export function AccountSheet({ onClose, toast }: { onClose: () => void; toast: (
   const [nick, setNick] = useState('')
   useEffect(() => { if (st.session && sb) sb.from('profiles').select('nickname').eq('id', st.session.user.id).maybeSingle().then(({ data }) => setNick(data?.nickname || '')) }, [st.session])
   if (!cloudReady) return (<Sheet onClose={onClose}><h2>내 정보</h2>
-    <p className="empty">로그인 서버가 아직 연결되지 않았어요. 지금은 이 기기에만 저장돼요. 서버가 연결되면 이메일로 로그인해서 휴대폰과 PC가 같은 기록을 보게 돼요.</p></Sheet>)
+    <p className="empty">로그인 서버가 아직 연결되지 않았어요. 지금은 이 기기에만 저장돼요.</p><FontSize /></Sheet>)
   if (!st.session) return (<Sheet onClose={onClose}>
     <h2>{join ? '처음이에요 · 가입하기' : '로그인'}</h2>
     <p className="empty" style={{ marginTop: 0 }}>로그인하면 형광펜·메모·필사·기록이 휴대폰과 PC에 똑같이 맞춰져요. 지금 이 기기에 있는 기록도 그대로 옮겨져요.</p>
@@ -25,6 +25,7 @@ export function AccountSheet({ onClose, toast }: { onClose: () => void; toast: (
       <input id="pw" className="field" type="password" required minLength={6} autoComplete={join ? 'new-password' : 'current-password'} value={pw} onChange={e => setPw(e.target.value)} />
       <div className="row"><button type="button" className="btn ghost" onClick={() => setJoin(!join)}>{join ? '이미 계정이 있어요' : '처음이에요'}</button><button className="btn" disabled={busy}>{join ? '가입하기' : '로그인'}</button></div>
     </form>
+    <FontSize />
   </Sheet>)
   const saveNick = async () => { const n = nick.trim().slice(0, 20); const { error } = await sb!.from('profiles').upsert({ id: st.session!.user.id, nickname: n }); toast(error ? '이름을 저장하지 못했어요' : '이름을 저장했어요') }
   return (<Sheet onClose={onClose}>
@@ -35,6 +36,7 @@ export function AccountSheet({ onClose, toast }: { onClose: () => void; toast: (
     <div className="sub">동기화</div>
     <p className="empty" style={{ margin: 0 }}>{st.status === 'syncing' ? '맞추는 중…' : st.status === 'error' ? '연결이 안 돼서 나중에 다시 맞출게요' : st.lastSync ? `${hm(st.lastSync)}에 맞췄어요` : '준비됨'}</p>
     <div className="row"><button className="btn ghost" onClick={() => syncNow()}>지금 맞추기</button><button className="btn ghost" onClick={async () => { await signOut(); toast('로그아웃했어요'); onClose() }}>로그아웃</button></div>
+    <FontSize />
   </Sheet>)
 }
 

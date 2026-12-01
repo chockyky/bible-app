@@ -1,11 +1,12 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Chapter } from '../lib/bible'
 import { align, isJamo, isSp, sameText } from '../lib/align'
-import { chapterHLs, getPS, paint, pal, savePS, settings, type HLItem, type PS } from '../lib/model'
+import { chapterHLs, getPS, paint, savePS, type HLItem, type PS } from '../lib/model'
 
 type Props = {
   ch: Chapter; ver: number; review: { set: Set<number>; since: number; mode: string } | null
   onVerseDone: (vi: number) => void; onTapHL: (h: HLItem) => void; toast: (m: string) => void; onChapterDone: () => void
+  pcKey: string | null; onCycle: (d: number) => void   // 지금 쓰는 형광펜 (위쪽 버튼과 Tab으로 바뀜)
 }
 
 export default function PilsaView(p: Props) {
@@ -18,15 +19,13 @@ export default function PilsaView(p: Props) {
   }
   const doneSince = (v: number) => { const r = getPS(ch.b, ch.c, v); return r.done && (!p.review || (r.at || 0) >= p.review.since) }
   const [cur, setCur] = useState(firstOpen)
-  const [pc, setPc] = useState(-1)
   const [rec, setRec] = useState<PS>(() => fresh(cur))
   const [composing, setComposing] = useState(false)
   const [sel, setSel] = useState(0)
   const [focus, setFocus] = useState(false)
   const inp = useRef<HTMLTextAreaElement>(null)
   const card = useRef<HTMLElement>(null)
-  const palette = settings().palette
-  const pcKey = pc < 0 ? null : palette[pc]?.key ?? null
+  const pcKey = p.pcKey
 
   function fresh(v: number): PS {
     const r = getPS(ch.b, ch.c, v)
@@ -76,7 +75,6 @@ export default function PilsaView(p: Props) {
     }
     if (cur < n - 1) go(cur + 1); else { setRec(done); p.onChapterDone() }
   }
-  const cycle = (d: number) => { const m = palette.length + 1; const np = ((pc + 1 + d) % m + m) % m - 1; setPc(np); const k = np < 0 ? null : palette[np].key; p.toast(k ? `지금부터 ${pal(k).name}` : '형광펜 끔') }
 
   // keep the hidden input at the caret so the keyboard and IME window appear in the right place
   useLayoutEffect(() => {
@@ -138,7 +136,6 @@ export default function PilsaView(p: Props) {
     if (m) { const h = hls.find(h => h.id === m.dataset.h); if (h) { p.onTapHL(h); return } }
     const r = (e.target as HTMLElement).closest('.pv') as HTMLElement | null; if (r) go(+r.dataset.v!)
   }
-  const hasTab = typeof matchMedia !== 'undefined' && matchMedia('(hover:hover)').matches
 
   return (<>
     <div className="prog"><span>{doneCount} / {n}절</span><div className="track"><div className="bar-fill" style={{ width: (doneCount / n * 100) + '%' }} /></div></div>
@@ -159,14 +156,15 @@ export default function PilsaView(p: Props) {
           if (!ne.isComposing && !composing && sameText(nw, ch.verses[cur][2]) && !isSp(nw.slice(-1))) finish(true, r)
         }}
         onKeyDown={e => {
-          if (e.key === 'Tab') { e.preventDefault(); cycle(e.shiftKey ? -1 : 1) }
+          if (e.key === 'Tab') { e.preventDefault(); p.onCycle(e.shiftKey ? -1 : 1) }
+          else if (e.key === 'Backspace' && !composing && !e.nativeEvent.isComposing && (e.target as HTMLTextAreaElement).selectionStart === 0 && (e.target as HTMLTextAreaElement).selectionEnd === 0) {
+            // 맨 앞에서 지우면 앞 절로 돌아가 이어서 고쳐요
+            const prevV = p.review ? [...p.review.set].sort((a, b) => b - a).find(k => k < cur) : (cur > 0 ? cur - 1 : undefined)
+            if (prevV !== undefined) { e.preventDefault(); go(prevV) }
+          }
           else if (e.key === 'Enter' && !e.nativeEvent.isComposing && e.keyCode !== 229) { e.preventDefault(); finish(false) }
         }} />
       <div className="tools">
-        <button className="pill" data-none={pcKey ? '0' : '1'} id="penCycle" onPointerDown={e => e.preventDefault()} onMouseDown={e => e.preventDefault()}
-          onClick={() => { cycle(1); inp.current?.focus({ preventScroll: true }) }} aria-label="형광펜 바꾸기 (Tab)">
-          <span className="dot" style={pcKey ? { background: `var(--dot-${pcKey})` } : undefined} />{pcKey ? pal(pcKey).name : '형광펜 없음'}{hasTab && <kbd>Tab</kbd>}
-        </button>
         <span className="stat">{t.replace(/\s/g, '').length}/{o.filter(c => !isSp(c)).length}자{t.length && errs ? ` · 틀림 ${errs}` : ''}</span>
         <button className="btn" onPointerDown={e => e.preventDefault()} onMouseDown={e => e.preventDefault()} onClick={() => finish(false)}>다음 절</button>
       </div>

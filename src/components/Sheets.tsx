@@ -1,10 +1,14 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { BOOKS, bookName, loadBook, makeChapter, unit, type Chapter } from '../lib/bible'
 import { allHLs, deleteHL, hlText, logs, pal, saveSettings, settings, updateHL, type HLItem, type LogItem } from '../lib/model'
 import { DICT } from '../data/dict'
 
+/** On PC the same screens render inside the right-hand panel instead of a bottom sheet. */
+export const InPanel = createContext(false)
 export function Sheet({ onClose, children }: { onClose: () => void; children: React.ReactNode }) {
-  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }; addEventListener('keydown', k); return () => removeEventListener('keydown', k) }, [onClose])
+  const inline = useContext(InPanel)
+  useEffect(() => { if (inline) return; const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }; addEventListener('keydown', k); return () => removeEventListener('keydown', k) }, [onClose, inline])
+  if (inline) return <div className="panel-body">{children}</div>
   return (<><div id="scrim" onClick={onClose} /><div className="sheet" role="dialog"><div className="in"><div className="grab" />{children}</div></div></>)
 }
 
@@ -19,7 +23,7 @@ export function HLMenu({ h, onClose, onDict, onMemo, toast }: { h: HLItem; onClo
   const [colors, setColors] = useState(false)
   useLayoutEffect(() => {
     const el = ref.current!; const marks = [...document.querySelectorAll(`.hl[data-h="${h.id}"]`)].filter(m => (m as HTMLElement).offsetParent)
-    if (!marks.length) return
+    if (!marks.length) { el.style.top = '120px'; el.style.left = Math.max(8, (document.documentElement.clientWidth - el.offsetWidth) / 2) + 'px'; return }
     const r1 = marks[0].getBoundingClientRect(), rN = marks[marks.length - 1].getBoundingClientRect()
     const mw = el.offsetWidth, mh = el.offsetHeight, vw = document.documentElement.clientWidth
     let top = r1.top - mh - 10; if (top < 110) top = rN.bottom + 10
@@ -96,9 +100,32 @@ export function DictSheet({ ch, h, onClose, onGo }: { ch: Chapter; h: HLItem; on
   </Sheet>)
 }
 
-/** 형광펜 모아보기 — across the whole Bible, filtered by color */
-export function CollectPanel({ onGo, ver }: { onGo: (b: number, c: number, v: number) => void; ver: number }) {
+const ALL_COLORS = ['yellow', 'pink', 'green', 'blue', 'purple', 'orange']
+/** 형광펜 종류 편집: 이름·순서·기본 색, 색 추가/삭제 */
+export function PaletteEditor({ onDone }: { onDone: () => void }) {
+  const [s, setS] = useState(settings())
+  const save = (p: Partial<typeof s>) => { saveSettings(p); setS(settings()) }
+  const move = (i: number, d: number) => { const j = i + d; if (j < 0 || j >= s.palette.length) return; const a = [...s.palette];[a[i], a[j]] = [a[j], a[i]]; save({ palette: a }) }
+  const unused = ALL_COLORS.filter(k => !s.palette.some(p => p.key === k))
+  return (<div className="paled">
+    <p className="empty" style={{ margin: '0 0 10px' }}>동그라미를 누르면 <b>기본 색</b>이 돼요(꾹 눌러 칠할 때 쓰는 색). 필사의 Tab은 이 순서대로 바뀌어요.</p>
+    <div className="palette">{s.palette.map((p, i) => (
+      <label key={p.key}>
+        <button className="pill" style={{ padding: 6 }} aria-label={`${p.name}을 기본 색으로`} onClick={() => save({ lastColor: p.key })}><span className={'dot' + (p.key === s.lastColor ? ' sel' : '')} style={{ background: `var(--dot-${p.key})`, width: 18, height: 18 }} /></button>
+        <input value={p.name} aria-label="색 이름" onChange={e => save({ palette: s.palette.map(q => q.key === p.key ? { ...q, name: e.target.value || '이름 없음' } : q) })} />
+        <button className="mv" aria-label="위로" onClick={() => move(i, -1)}>↑</button><button className="mv" aria-label="아래로" onClick={() => move(i, 1)}>↓</button>
+        <button className="mv" aria-label="이 색 빼기" disabled={s.palette.length <= 1} onClick={() => { const pa = s.palette.filter(q => q.key !== p.key); save({ palette: pa, lastColor: s.lastColor === p.key ? pa[0].key : s.lastColor }) }}>✕</button>
+      </label>))}</div>
+    {unused.length > 0 && <><div className="sub">색 추가</div><div className="chips">{unused.map(k => <button key={k} className="chip" onClick={() => save({ palette: [...s.palette, { key: k, name: '새 형광펜' }] })}><span className="dot" style={{ background: `var(--dot-${k})` }} />추가</button>)}</div></>}
+    <p className="empty" style={{ fontSize: 12 }}>뺀 색으로 이미 칠한 곳은 그대로 남아요.</p>
+    <div className="row"><button className="btn" onClick={onDone}>완료</button></div>
+  </div>)
+}
+
+/** 형광펜 모아보기 — across the whole Bible, filtered by color. Tapping an item opens its menu. */
+export function CollectPanel({ onOpen, ver }: { onOpen: (h: HLItem) => void; ver: number }) {
   const [f, setF] = useState<string | null>(null)
+  const [edit, setEdit] = useState(false)
   const [chs, setChs] = useState<Record<string, Chapter>>({})
   const list = allHLs().filter(h => !f || h.color === f).sort((x, y) => x.b - y.b || x.c - y.c || x.s - y.s)
   useEffect(() => {
@@ -111,36 +138,24 @@ export function CollectPanel({ onGo, ver }: { onGo: (b: number, c: number, v: nu
   }, [ver, f])
   const palette = settings().palette, all = allHLs()
   return (<>
-    <h2>형광펜 모아보기</h2>
-    <div className="chips"><button className="chip" aria-pressed={!f} onClick={() => setF(null)}>전체 {all.length}</button>
-      {palette.map(p => <button key={p.key} className="chip" aria-pressed={f === p.key} onClick={() => setF(p.key)}><span className="dot" style={{ background: `var(--dot-${p.key})` }} />{p.name} {all.filter(h => h.color === p.key).length}</button>)}</div>
-    {list.length ? list.slice(0, 300).map(h => { const ch = chs[`${h.b}:${h.c}`]; if (!ch) return null
-      let v = ch.offs.length - 1; while (v > 0 && ch.offs[v] > h.s) v--
-      return (<div key={h.id} className="item" onClick={() => onGo(h.b, h.c, v)}>
-        <div className="ref">{hlRef(ch, h)} · {pal(h.color).name}</div>
-        <div className="quote" style={{ ['--c' as any]: `var(--hl-${h.color})` }}>{hlText(ch, h)}</div>
-        {h.memo && <div className="m">{h.memo}</div>}</div>) })
-      : <p className="empty">{f ? '이 색으로 칠한 부분이 아직 없어요.' : '본문을 꾹 눌러 끌면 형광펜이 칠해지고, 여기에 모여요.'}</p>}
+    <div className="ph"><h2>형광펜 모아보기</h2><button className="chip" aria-pressed={edit} onClick={() => setEdit(!edit)}>✎ 형광펜 편집</button></div>
+    {edit ? <PaletteEditor onDone={() => setEdit(false)} /> : <>
+      <div className="chips"><button className="chip" aria-pressed={!f} onClick={() => setF(null)}>전체 {all.length}</button>
+        {palette.map(p => <button key={p.key} className="chip" aria-pressed={f === p.key} onClick={() => setF(p.key)}><span className="dot" style={{ background: `var(--dot-${p.key})` }} />{p.name} {all.filter(h => h.color === p.key).length}</button>)}</div>
+      {list.length ? list.slice(0, 300).map(h => { const ch = chs[`${h.b}:${h.c}`]; if (!ch) return null
+        return (<div key={h.id} className="item" onClick={() => onOpen(h)}>
+          <div className="ref">{hlRef(ch, h)} · {pal(h.color).name}</div>
+          <div className="quote" style={{ ['--c' as any]: `var(--hl-${h.color})` }}>{hlText(ch, h)}</div>
+          {h.memo && <div className="m">{h.memo}</div>}</div>) })
+        : <p className="empty">{f ? '이 색으로 칠한 부분이 아직 없어요.' : '본문을 꾹 눌러 끌면(PC는 마우스로 끌면) 형광펜이 칠해지고, 여기에 모여요. 누르면 사전·컬러·메모·삭제를 할 수 있어요.'}</p>}
+    </>}
   </>)
 }
 
-export function PenSheet({ onClose }: { onClose: () => void }) {
-  const [s, setS] = useState(settings())
-  const save = (p: Partial<typeof s>) => { saveSettings(p); setS(settings()) }
-  const move = (i: number, d: number) => { const j = i + d; if (j < 0 || j >= s.palette.length) return; const a = [...s.palette];[a[i], a[j]] = [a[j], a[i]]; save({ palette: a }) }
-  return (<Sheet onClose={onClose}>
-    <h2>형광펜 설정</h2>
-    <p className="empty" style={{ margin: '0 0 12px' }}>동그라미를 누르면 읽기의 기본 색이 돼요. 이름과 순서를 바꿀 수 있어요. 필사에서 Tab을 누르면 이 순서대로 바뀌어요.</p>
-    <div className="palette">{s.palette.map((p, i) => (
-      <label key={p.key}>
-        <button className="pill" style={{ padding: 6 }} aria-label={`${p.name}을 기본 색으로`} onClick={() => save({ lastColor: p.key })}><span className={'dot' + (p.key === s.lastColor ? ' sel' : '')} style={{ background: `var(--dot-${p.key})`, width: 18, height: 18 }} /></button>
-        <input value={p.name} aria-label="색 이름" onChange={e => save({ palette: s.palette.map(q => q.key === p.key ? { ...q, name: e.target.value || '이름 없음' } : q) })} />
-        <button className="mv" aria-label="위로" onClick={() => move(i, -1)}>↑</button><button className="mv" aria-label="아래로" onClick={() => move(i, 1)}>↓</button>
-      </label>))}</div>
-    <div className="sub">글자 크기</div>
-    <div className="chips">{[17, 19, 21, 23].map(z => <button key={z} className="chip" aria-pressed={s.fontSize === z} onClick={() => save({ fontSize: z })}>{z === 17 ? '작게' : z === 19 ? '보통' : z === 21 ? '크게' : '아주 크게'}</button>)}</div>
-    <div className="row"><button className="btn" onClick={onClose}>완료</button></div>
-  </Sheet>)
+export function FontSize() {
+  const [z, setZ] = useState(settings().fontSize)
+  return (<><div className="sub">글자 크기</div>
+    <div className="chips">{[17, 19, 21, 23].map(v => <button key={v} className="chip" aria-pressed={z === v} onClick={() => { saveSettings({ fontSize: v }); setZ(v) }}>{v === 17 ? '작게' : v === 19 ? '보통' : v === 21 ? '크게' : '아주 크게'}</button>)}</div></>)
 }
 
 export const MODE = { read: { k: '읽음', p: '읽은', i: '📖', tab: '읽기' }, listen: { k: '들음', p: '들은', i: '🎧', tab: '듣기' }, pilsa: { k: '필사', p: '필사한', i: '✍️', tab: '필사' } } as const
