@@ -61,15 +61,14 @@ export default function PilsaView(p: Props) {
     setRec(r); saveSoon(cur, r)
     return r
   }
-  function finish(auto: boolean, r = rec) {
-    if (!r.t.trim()) { p.toast('한 글자라도 쓰고 넘어가요'); return }
+  function finish(_auto: boolean, r = rec) {
+    if (!r.t.trim()) return
     const al = align(o, r.t, false)
     if (al.dist) {
       // 틀린 곳이 있으면 넘어가지 않고 첫 번째 틀린 곳으로 커서를 옮겨요
       flush(); savePS(ch.b, ch.c, cur, r); setShowErr(true)
       const at = firstErr(al, r.t)
       requestAnimationFrame(() => { const el = inp.current; if (!el) return; try { el.focus({ preventScroll: true }); el.setSelectionRange(at, at) } catch { /* */ } setSel(at) })
-      p.toast(`틀린 곳 ${al.dist}군데를 고쳐야 다음 절로 넘어가요`)
       return
     }
     flush()
@@ -77,13 +76,12 @@ export default function PilsaView(p: Props) {
     savePS(ch.b, ch.c, cur, done); p.onVerseDone(cur)
     // carry 필사 colors over to the shared highlights
     const ok = (k: number) => r.c[k] && al.map[k] >= 0 && !al.wrong[k]
-    let i = 0, painted = false
+    let i = 0
     while (i < r.t.length) {
       const c = r.c[i]
       if (ok(i)) { let j = i, last = i; while (j + 1 < r.t.length && r.c[j + 1] === c && (ok(j + 1) || isSp(r.t[j + 1]))) { j++; if (ok(j)) last = j }
-        paint(ch.b, ch.c, ch.offs[cur] + al.map[i], ch.offs[cur] + al.map[last], c!); painted = true; i = j + 1 } else i++
+        paint(ch.b, ch.c, ch.offs[cur] + al.map[i], ch.offs[cur] + al.map[last], c!); i = j + 1 } else i++
     }
-    p.toast(painted ? '다 맞게 썼어요 · 형광펜도 저장했어요' : auto ? '다 맞게 썼어요' : '다음 절로 넘어가요')
     if (p.review) {
       const nx = [...p.review.set].sort((a, b) => a - b).find(k => k > cur && !doneSince(k))
       if (nx !== undefined) go(nx); else setRec(done)
@@ -92,9 +90,9 @@ export default function PilsaView(p: Props) {
     if (cur < n - 1) go(cur + 1); else { setRec(done); p.onChapterDone() }
   }
 
-  /** 커서를 놓을 곳: 첫 번째로 틀린 글자 바로 뒤, 또는 빠진 글자가 들어갈 자리 */
+  /** 커서를 놓을 곳: 첫 번째로 틀린 글자 바로 앞, 또는 빠진 글자가 들어갈 자리 */
   function firstErr(al: Aligned, t: string) {
-    for (let i = 0; i < t.length; i++) if (!isSp(t[i]) && al.wrong[i]) return i + 1
+    for (let i = 0; i < t.length; i++) if (!isSp(t[i]) && al.wrong[i]) return i
     const got = new Set(al.map.filter(x => x >= 0))
     for (let k = 0; k < o.length; k++) if (!isSp(o[k]) && !isPunct(o[k]) && !got.has(k)) { let at = 0; for (let i = 0; i < t.length; i++) if (al.map[i] >= 0 && al.map[i] < k) at = i + 1; return at }
     return t.length
