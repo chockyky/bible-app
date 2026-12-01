@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Chapter } from '../lib/bible'
-import { chapterHLs, getRD, hlText, pal, paint, saveRD, settings, type HLItem } from '../lib/model'
+import { chapterHLs, getRD, hlText, pal, paint, saveRD, saveSettings, settings, type HLItem, type Settings } from '../lib/model'
 import { tut } from '../lib/tut'
 
 type Props = {
@@ -12,6 +12,7 @@ type Props = {
   checking: boolean   // 읽기: 절마다 읽음 체크
 }
 const LONG = 380, SLOP = 8
+const SCROLLS: [Settings['checkScroll'], string, string][] = [['finger', '손가락', '누른 자리로 옮겨요'], ['top', '위쪽', '화면 위쪽으로 옮겨요'], ['center', '가운데', '화면 가운데로 옮겨요'], ['off', '안 함', '옮기지 않아요']]
 
 export default function ReadView(p: Props) {
   const { ch } = p
@@ -66,7 +67,7 @@ export default function ReadView(p: Props) {
         else if (n && pr.current.listening) pr.current.onSeekVerse(+n.dataset.i!)
         else if (pr.current.checking) {
           const ck = t?.closest?.('.ck') as HTMLElement | null, vEl = t?.closest?.('.v') as HTMLElement | null
-          if (ck) toggleRef.current.toggleCheck(+ck.dataset.vi!); else if (vEl) toggleRef.current.tapVerse(+vEl.dataset.vi!)
+          if (ck) toggleRef.current.toggleCheck(+ck.dataset.vi!, y); else if (vEl) toggleRef.current.tapVerse(+vEl.dataset.vi!, y)
         }
       }
       g = null
@@ -98,25 +99,27 @@ export default function ReadView(p: Props) {
   // ---------- 읽기 체크 ----------
   const rd = useMemo(() => getRD(ch.b, ch.c), [ch, p.ver])
   const nextOpen = (v: number[], from: number) => { for (let k = from + 1; k < ch.verses.length; k++) if (!v.includes(k)) return k; return -1 }
-  const follow = (vi: number) => requestAnimationFrame(() => {
-    const el = document.getElementById('v' + vi); if (!el) return
-    // 체크하면 다음 읽을 절이 화면 위쪽 3분의 1쯤에 오도록 자동으로 내려가요
-    const r = el.getBoundingClientRect(); window.scrollTo({ top: Math.max(0, scrollY + r.top - innerHeight * 0.3), behavior: 'smooth' })
+  // 체크하면 다음 읽을 절을 설정한 자리로 옮겨요 (손가락 위치 = 방금 누른 높이에 다음 절 첫 줄이 오게)
+  const follow = (vi: number, y?: number) => requestAnimationFrame(() => {
+    const el = document.getElementById('v' + vi), how = settings().checkScroll; if (!el || how === 'off') return
+    const r = el.getBoundingClientRect(), line = parseFloat(getComputedStyle(el).lineHeight) || 36
+    const want = how === 'finger' && y !== undefined ? y - line / 2 : how === 'center' ? innerHeight * 0.45 : innerHeight * 0.3
+    window.scrollTo({ top: Math.max(0, scrollY + r.top - want), behavior: 'smooth' })
   })
-  function check(vi: number) {
+  function check(vi: number, y?: number) {
     const r = getRD(ch.b, ch.c); const v = [...r.v, vi]
-    const cur = r.cur === vi || r.cur < 0 || v.includes(r.cur) ? nextOpen(v, vi) : r.cur
+    const cur = nextOpen(v, vi)   // 체크한 절 다음부터 이어서 읽어요
     saveRD(ch.b, ch.c, { v, cur }); pr.current.onSeen(vi)
-    if (cur >= 0) follow(cur)
+    if (cur >= 0) follow(cur, y)
     if (v.length >= ch.verses.length && !r.v.includes(vi)) pr.current.toast('이 장을 다 읽었어요')
   }
   const uncheck = (vi: number) => { const r = getRD(ch.b, ch.c); saveRD(ch.b, ch.c, { v: r.v.filter(x => x !== vi), cur: vi }) }
   /** 본문을 누르면: 처음엔 '지금 읽는 곳', 한 번 더 누르면 읽음, 읽은 절을 누르면 다시 읽을 곳으로 */
-  function tapVerse(vi: number) {
+  function tapVerse(vi: number, y?: number) {
     const r = getRD(ch.b, ch.c)
-    if (r.v.includes(vi)) uncheck(vi); else if (r.cur === vi) check(vi); else saveRD(ch.b, ch.c, { ...r, cur: vi })
+    if (r.v.includes(vi)) uncheck(vi); else if (r.cur === vi) check(vi, y); else saveRD(ch.b, ch.c, { ...r, cur: vi })
   }
-  const toggleCheck = (vi: number) => { if (getRD(ch.b, ch.c).v.includes(vi)) uncheck(vi); else check(vi) }
+  const toggleCheck = (vi: number, y?: number) => { if (getRD(ch.b, ch.c).v.includes(vi)) uncheck(vi); else check(vi, y) }
   const toggleRef = useRef({ tapVerse, toggleCheck }); toggleRef.current = { tapVerse, toggleCheck }
 
   // a verse counts as read once it stays on screen for 2 seconds after the reader has scrolled
@@ -162,7 +165,9 @@ export default function ReadView(p: Props) {
     <div id="text" ref={root} className={p.checking ? 'checking' : ''}>
       {p.checking && <div className="rdbar">
         <span className="rdn"><b>{rd.v.length}</b> / {ch.verses.length}절 읽음</span>
-        <span className="rdhint">{rd.v.length === 0 && rd.cur < 0 ? '읽을 절을 누르고, 다 읽으면 한 번 더 눌러요' : ''}</span>
+        <span className="rdhint" />
+        <button className="btn ghost sm" title="체크하면 다음 절을 어디로 옮길지" onClick={() => { const i = SCROLLS.findIndex(x => x[0] === settings().checkScroll); const nx = SCROLLS[(i + 1) % SCROLLS.length]; saveSettings({ checkScroll: nx[0] }); p.toast(`체크하면 다음 절을 ${nx[2]}`) }}>
+          이동: {(SCROLLS.find(x => x[0] === settings().checkScroll) || SCROLLS[0])[1]}</button>
         <button className="btn ghost sm" onClick={() => { const all = ch.verses.map((_, i) => i); const was = new Set(rd.v); saveRD(ch.b, ch.c, { v: all, cur: -1 }); all.forEach(i => { if (!was.has(i)) p.onSeen(i) }); p.toast('모두 읽음으로 표시했어요') }}>전체 체크</button>
         <button className="btn ghost sm" disabled={!rd.v.length && rd.cur < 0} onClick={() => { saveRD(ch.b, ch.c, { v: [], cur: -1 }); p.toast('체크를 모두 풀었어요') }}>전체 해제</button>
       </div>}

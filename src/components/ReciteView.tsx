@@ -21,37 +21,33 @@ function sino(n: number): string {
 }
 export const norm = (t: string) => t.replace(/\d+/g, d => sino(+d)).split('').filter(isHan).join('')
 
-/** 절의 마지막 몇 글자가 실제로 들렸는지 (앞부분만 읽고 끝난 걸로 치지 않게) */
-function hasEnd(o: string, h: string) {
-  const L = Math.min(4, o.length), f = o.slice(-L), n = h.length
-  let prev = new Uint16Array(n + 1)   // 들린 말 어디서 시작해도 됨
-  for (let j = 1; j <= L; j++) {
-    const row = new Uint16Array(n + 1); row[0] = j
-    for (let i = 1; i <= n; i++) row[i] = Math.min(prev[i - 1] + (h[i - 1] === f[j - 1] ? 0 : 1), prev[i] + 1, row[i - 1] + 1)
-    prev = row
-  }
-  return Math.min(...prev) <= (L >= 3 ? 1 : 0)
-}
-/** 본문 남은 부분(o)과 들린 말(h)을 맞춰 봐요. 들린 말 앞쪽의 엉뚱한 말이나 이미 맞춘 말은 건너뛰어요.
+/** 본문 남은 부분(o)과 들린 말(h)에서 서로 맞는 구간을 찾아요(국소 정렬).
+ *  앞쪽이 틀리게 들려도 뒤에 맞는 말이 있으면 거기까지 읽은 걸로 쳐요.
  *  j = 본문을 몇 글자 더 읽었는지, used = 들린 말을 어디까지 썼는지 */
 function match(o: string, h: string) {
   const n = h.length, m = o.length
   if (!n || !m) return { j: 0, done: false, used: 0 }
-  const D: Uint16Array[] = []
-  for (let i = 0; i <= n; i++) D.push(new Uint16Array(m + 1))   // D[i][0] = 0: 들린 말 어디서 시작해도 됨
-  for (let j = 0; j <= m; j++) D[0][j] = j
-  for (let i = 1; i <= n; i++) for (let j = 1; j <= m; j++)
-    D[i][j] = Math.min(D[i - 1][j - 1] + (h[i - 1] === o[j - 1] ? 0 : 1), D[i - 1][j] + 1, D[i][j - 1] + 1)
-  const tol = (x: number) => x <= 2 ? 0 : x <= 5 ? 1 : Math.floor(x * 0.3) + 1
-  // 남은 부분을 끝까지 읽었나
-  let bi = 1
-  for (let i = 1; i <= n; i++) if (D[i][m] < D[bi][m]) bi = i
-  if (D[bi][m] <= tol(m) && hasEnd(o, h.slice(0, bi))) return { j: m, done: true, used: bi }
-  // 아직 읽는 중: 들린 말 끝이 본문 어디까지와 맞는지 (같으면 더 멀리)
-  let bj = 0
-  for (let j = 2; j <= m; j++) if (!bj || D[n][j] <= D[n][bj]) bj = j
-  if (bj && D[n][bj] <= tol(bj)) return { j: bj, done: false, used: n }
-  return { j: 0, done: false, used: 0 }
+  const need = m < 3 ? 2 * m : 5            // 맞는 글자 3개쯤 이어지면 인정 (맞음 +2, 틀림·빠짐 -1)
+  // 점수와 함께 맞춘 구간이 시작한 자리(들린 말 si, 본문 sj)를 같이 들고 다녀요
+  let prev = new Int16Array(m + 1), pSi = new Int16Array(m + 1), pSj = new Int16Array(m + 1), bj = 0, bi = 0, bv = 0
+  for (let i = 1; i <= n; i++) {
+    const row = new Int16Array(m + 1), rSi = new Int16Array(m + 1), rSj = new Int16Array(m + 1), hc = h[i - 1]
+    for (let j = 1; j <= m; j++) {
+      const eq = hc === o[j - 1]
+      const d = prev[j - 1] + (eq ? 2 : -1), u = prev[j] - 1, l = row[j - 1] - 1
+      let v = 0, si = i - 1, sj = j - 1
+      if (d > 0 && d >= u && d >= l) { v = d; if (prev[j - 1] > 0) { si = pSi[j - 1]; sj = pSj[j - 1] } }
+      else if (u > 0 && u >= l) { v = u; si = pSi[j]; sj = pSj[j] }
+      else if (l > 0) { v = l; si = rSi[j - 1]; sj = rSj[j - 1] }
+      row[j] = v; rSi[j] = si; rSj[j] = sj
+      // 앞쪽이 안 들린 만큼(들린 말 앞부분 si)만 본문을 건너뛸 수 있고, 들린 글자 수보다 너무 앞서가지 않게
+      if (eq && v >= need && sj <= si + 3 && j - sj <= i - si + 3 + ((i - si) >> 2) && (v > bv || (v === bv && j > bj))) { bj = j; bi = i; bv = v }   // 가장 잘 맞는 구간의 끝
+    }
+    prev = row; pSi = rSi; pSj = rSj
+  }
+  if (!bj) return { j: 0, done: false, used: 0 }
+  const done = bj >= m - (m >= 6 ? 1 : 0)   // 마지막 한 글자는 안 들려도 다 읽은 걸로
+  return { j: done ? m : bj, done, used: bi }
 }
 
 export default function ReciteView(p: Props) {
@@ -62,7 +58,6 @@ export default function ReciteView(p: Props) {
   const [cur, setCur] = useState(firstOpen)
   const [got, setGot] = useState(0)          // 지금 절에서 채워진 글자 수 (한글 기준)
   const [on, setOn] = useState(false)
-  const [heard, setHeard] = useState('')
   const card = useRef<HTMLElement>(null)
 
   // 본문에서 한글만 뽑고, 원래 글자 위치를 기억
@@ -76,7 +71,7 @@ export default function ReciteView(p: Props) {
 
   function goVerse(v: number, scroll = true) {
     S.current.anchor = heardAll().length; S.current.cur = v; S.current.got = 0
-    setCur(v); setGot(0); setHeard('')
+    setCur(v); setGot(0)
     if (scroll) requestAnimationFrame(() => card.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }))
   }
   function process() {
@@ -88,11 +83,11 @@ export default function ReciteView(p: Props) {
         const done = getRC(ch.b, ch.c); saveRC(ch.b, ch.c, { v: [...done.v, v] }); p.onVerseDone(v)
         s.anchor += r.used
         if (v >= n - 1) { s.got = o.length; setGot(o.length); stop(); p.onChapterDone(); return }
-        s.cur = v + 1; s.got = 0; setCur(v + 1); setGot(0); setHeard('')
+        s.cur = v + 1; s.got = 0; setCur(v + 1); setGot(0)
         requestAnimationFrame(() => card.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }))
         continue   // 이어서 읽은 말이 있으면 다음 절에도 채워요
       }
-      if (r.j > 0) { s.got += r.j; setGot(s.got); s.anchor = Math.max(s.anchor, all.length - 3) }  // 끝 몇 글자는 고쳐 들릴 수 있어 남겨 둠
+      if (r.j > 0) { s.got += r.j; setGot(s.got); s.anchor += Math.max(0, r.used - 2) }  // 끝 두 글자는 고쳐 들릴 수 있어 남겨 둠
       return
     }
   }
@@ -102,7 +97,7 @@ export default function ReciteView(p: Props) {
     const rec = new SR(); rec.lang = 'ko-KR'; rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 1
     rec.onresult = (e: any) => {
       let t = ''; for (let k = 0; k < e.results.length; k++) t += e.results[k][0].transcript
-      s.sess = norm(t); setHeard(t.trim().slice(-40)); process()
+      s.sess = norm(t); process()
     }
     rec.onerror = (e: any) => {
       if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { p.toast('마이크 사용을 허용해 주세요'); stop() }
@@ -110,7 +105,7 @@ export default function ReciteView(p: Props) {
     }
     rec.onend = () => {
       s.committed += s.sess; s.sess = ''
-      if (s.on) setTimeout(() => { if (s.on) try { rec.start() } catch { /* */ } }, 200)   // 말을 멈춰도 계속 듣기
+      if (s.on) setTimeout(() => { if (s.on) try { rec.start() } catch { /* */ } }, 30)   // 말을 멈춰도 계속 듣기
     }
     s.rec = rec; s.on = true; s.anchor = heardAll().length
     try { rec.start(); setOn(true) } catch { p.toast('마이크를 켜지 못했어요'); s.on = false }
@@ -135,7 +130,6 @@ export default function ReciteView(p: Props) {
       <div className="note"><span className="n">{ch.verses[cur][0]}</span>
         <div className="lines">{ch.chars[cur].map((c, k) => <span key={k} className={k < shown ? 'tc' : 'g'}>{c}</span>)}</div>
       </div>
-      <div className="heard" aria-live="polite">{on ? (heard ? <>들린 말 · {heard}</> : '듣고 있어요. 소리 내어 읽어 주세요') : '마이크 버튼을 누르고 이 절을 소리 내어 읽어요'}</div>
       <div className="tools">
         <button className="btn ghost sm" disabled={!got} onClick={() => goVerse(cur, false)}>이 절 처음부터</button>
         <button className={'mic' + (on ? ' on' : '')} aria-pressed={on} aria-label={on ? '낭독 멈추기' : '낭독 시작'} onClick={() => on ? stop() : start()}>

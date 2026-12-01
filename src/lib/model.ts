@@ -6,11 +6,12 @@ export type PaletteEntry = { key: string; name: string }
 export type Settings = {
   palette: PaletteEntry[]; lastColor: string; pos: { b: number; c: number }
   mode: Mode; speed: number; withRead: boolean; fontSize: number
+  checkScroll: 'finger' | 'top' | 'center' | 'off'   // 읽기에서 체크하면 다음 절을 어디로 옮길지
 }
 export const DEFAULT_PALETTE: PaletteEntry[] = [
   { key: 'yellow', name: '중요' }, { key: 'pink', name: '모르는 부분' }, { key: 'green', name: '깨달음' },
   { key: 'blue', name: '기도 제목' }, { key: 'purple', name: '암송' }]
-const DEFAULTS: Settings = { palette: DEFAULT_PALETTE, lastColor: 'yellow', pos: { b: 40, c: 1 }, mode: 'read', speed: 1, withRead: true, fontSize: 19 }
+const DEFAULTS: Settings = { palette: DEFAULT_PALETTE, lastColor: 'yellow', pos: { b: 40, c: 1 }, mode: 'read', speed: 1, withRead: true, fontSize: 19, checkScroll: 'finger' }
 export const settings = (): Settings => ({ ...DEFAULTS, ...(get<Partial<Settings>>('set', 'main') || {}) })
 export const saveSettings = (p: Partial<Settings>) => put('set', 'main', { ...settings(), ...p })
 export const pal = (k: string) => settings().palette.find(p => p.key === k) || { key: k, name: k }

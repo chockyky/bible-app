@@ -20,7 +20,12 @@ export default function PilsaView(p: Props) {
   const doneSince = (v: number) => { const r = getPS(ch.b, ch.c, v); return r.done && (!p.review || (r.at || 0) >= p.review.since) }
   const [cur, setCur] = useState(firstOpen)
   const [rec, setRec] = useState<PS>(() => fresh(cur))
-  const [composing, setComposing] = useState(false)
+  const [composing, setComposingState] = useState(false)
+  const composingRef = useRef(false)
+  const setComposing = (v: boolean) => { composingRef.current = v; setComposingState(v) }
+  const recRef = useRef(rec); recRef.current = rec
+  const wantEnter = useRef(false)
+  const lastDone = useRef(0)   // 글자를 조합하는 중에 Enter를 누르면 조합이 끝난 뒤 처리
   const [sel, setSel] = useState(0)
   const [focus, setFocus] = useState(false)
   const inp = useRef<HTMLTextAreaElement>(null)
@@ -58,19 +63,26 @@ export default function PilsaView(p: Props) {
     let b = 0; while (b < old.length - a && b < nw.length - a && old[old.length - 1 - b] === nw[nw.length - 1 - b]) b++
     const c = [...rec.c.slice(0, a), ...new Array(nw.length - a - b).fill(pcKey), ...rec.c.slice(old.length - b)]
     const r: PS = { ...rec, t: nw, c, done: rec.done && nw === old }
-    setRec(r); saveSoon(cur, r)
+    recRef.current = r; setRec(r); saveSoon(cur, r)
     return r
   }
-  function finish(_auto: boolean, r = rec) {
+  function finish(_auto: boolean, r = recRef.current) {
     if (!r.t.trim()) return
     const al = align(o, r.t, false)
     if (al.dist) {
       // 틀린 곳이 있으면 넘어가지 않고 첫 번째 틀린 곳으로 커서를 옮겨요
       flush(); savePS(ch.b, ch.c, cur, r); setShowErr(true)
-      const at = firstErr(al, r.t)
-      requestAnimationFrame(() => { const el = inp.current; if (!el) return; try { el.focus({ preventScroll: true }); el.setSelectionRange(at, at) } catch { /* */ } setSel(at) })
+      // 틀린 글자는 선택해 둬서 바로 고쳐 쓰거나 지울 수 있게
+      const [a0, a1] = firstErr(al, r.t), el = inp.current
+      if (el) {
+        const place = () => { try { if (document.activeElement !== el) el.focus({ preventScroll: true }); el.setSelectionRange(a0, a1) } catch { /* */ } setSel(a0) }
+        if (composingRef.current) { el.blur(); setComposing(false) }
+        place(); requestAnimationFrame(place); setTimeout(place, 80)
+      }
       return
     }
+    if (Date.now() - lastDone.current < 300) return   // 같은 Enter가 두 번 들어와 두 절을 넘기지 않게
+    lastDone.current = Date.now()
     flush()
     const done: PS = { ...r, done: true, at: Date.now(), errs: al.dist }
     savePS(ch.b, ch.c, cur, done); p.onVerseDone(cur)
@@ -91,17 +103,28 @@ export default function PilsaView(p: Props) {
   }
 
   /** 커서를 놓을 곳: 첫 번째로 틀린 글자 바로 앞, 또는 빠진 글자가 들어갈 자리 */
-  function firstErr(al: Aligned, t: string) {
-    for (let i = 0; i < t.length; i++) if (!isSp(t[i]) && al.wrong[i]) return i
+  function firstErr(al: Aligned, t: string): [number, number] {
     const got = new Set(al.map.filter(x => x >= 0))
-    for (let k = 0; k < o.length; k++) if (!isSp(o[k]) && !isPunct(o[k]) && !got.has(k)) { let at = 0; for (let i = 0; i < t.length; i++) if (al.map[i] >= 0 && al.map[i] < k) at = i + 1; return at }
-    return t.length
+    let miss = -1
+    for (let k = 0; k < o.length; k++) if (!isSp(o[k]) && !isPunct(o[k]) && !got.has(k)) { let at = 0; for (let i = 0; i < t.length; i++) if (al.map[i] >= 0 && al.map[i] < k) at = i + 1; miss = at; break }
+    for (let i = 0; i < t.length; i++) if (!isSp(t[i]) && al.wrong[i]) return miss >= 0 && miss <= i ? [miss, miss] : [i, i + 1]
+    return miss >= 0 ? [miss, miss] : [t.length, t.length]
   }
 
+  const posRef = useRef([-1, -1])
+  /** 띄어쓰기·줄바꿈은 아예 입력되지 않게 지우고 커서 자리는 그대로 */
+  function clean(el: HTMLTextAreaElement) {
+    const raw = el.value, nw = raw.replace(/\s/g, '')
+    if (nw !== raw) { const at = el.selectionStart - (raw.slice(0, el.selectionStart).match(/\s/g) || []).length; el.value = nw; try { el.setSelectionRange(at, at) } catch { /* */ } }
+    if (nw !== recRef.current.t) update(nw)
+  }
   // keep the hidden input at the caret so the keyboard and IME window appear in the right place
   useLayoutEffect(() => {
     const c = card.current?.querySelector('.caret') as HTMLElement | null, box = card.current
-    if (c && box && inp.current) { const r = c.getBoundingClientRect(), b = box.getBoundingClientRect(); inp.current.style.left = r.left - b.left + 'px'; inp.current.style.top = r.top - b.top + 'px' }
+    if (c && box && inp.current) {
+      const x = Math.round(c.offsetLeft), y = Math.round(c.offsetTop), last = posRef.current
+      if (x !== last[0] || y !== last[1]) { posRef.current = [x, y]; inp.current.style.left = x + 'px'; inp.current.style.top = y + 'px' }
+    }
   })
 
   // render the verse with typed letters laid over the faint original
@@ -165,13 +188,23 @@ export default function PilsaView(p: Props) {
       <textarea ref={inp} id="pIn" rows={1} autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} aria-label="필사 입력"
         onFocus={() => setFocus(true)} onBlur={() => setFocus(false)}
         onCompositionStart={() => setComposing(true)}
-        onCompositionEnd={e => { setComposing(false); const v = (e.target as HTMLTextAreaElement).value; setTimeout(() => { if (allRight(v) && !isSp(v.slice(-1) || ' ')) finish(true, { ...rec, t: v }) }) }}
+        onCompositionEnd={e => {
+          setComposing(false); const el = e.target as HTMLTextAreaElement
+          setTimeout(() => {
+            clean(el)
+            if (wantEnter.current) { wantEnter.current = false; finish(false); return }
+            if (allRight(recRef.current.t)) finish(true)
+          })
+        }}
         onSelect={e => setSel((e.target as HTMLTextAreaElement).selectionStart)}
         onInput={e => {
-          const el = e.target as HTMLTextAreaElement, nw = el.value.replace(/\n/g, ''); if (nw !== el.value) el.value = nw
-          const r = update(nw); setSel(el.selectionStart)
-          const ne = e.nativeEvent as InputEvent
-          if (!ne.isComposing && !composing && allRight(nw) && !isSp(nw.slice(-1))) finish(true, r)
+          const el = e.target as HTMLTextAreaElement, ne = e.nativeEvent as InputEvent
+          const busy = ne.isComposing || composingRef.current
+          const enter = el.value.includes('\n')
+          if (!busy) clean(el); else update(el.value.replace(/\s/g, ''))
+          setSel(el.selectionStart)
+          if (enter) { if (busy) wantEnter.current = true; else finish(false); return }
+          if (!busy && allRight(recRef.current.t)) finish(true)
         }}
         onKeyDown={e => {
           if (e.key === 'Tab') { e.preventDefault(); p.onCycle(e.shiftKey ? -1 : 1) }
@@ -180,7 +213,7 @@ export default function PilsaView(p: Props) {
             const prevV = p.review ? [...p.review.set].sort((a, b) => b - a).find(k => k < cur) : (cur > 0 ? cur - 1 : undefined)
             if (prevV !== undefined) { e.preventDefault(); go(prevV) }
           }
-          else if (e.key === 'Enter' && !e.nativeEvent.isComposing && e.keyCode !== 229) { e.preventDefault(); finish(false) }
+          else if (e.key === 'Enter') { if (e.nativeEvent.isComposing || e.keyCode === 229 || composingRef.current) wantEnter.current = true; else { e.preventDefault(); finish(false) } }
         }} />
       <div className="tools">
         <span className="stat">{t.replace(/\s/g, '').length}/{o.filter(c => !isSp(c)).length}자{t.length && errs ? ` · 틀림 ${errs}` : ''}</span>
