@@ -12,7 +12,7 @@ import { IcBook, IcDown, IcHistory, IcLeft, IcMarker, IcRight, IcUser, IcUsers }
 
 type SheetKind = null | 'books' | 'log' | 'collect' | 'group' | 'account' | { memo: HLItem } | { dict: HLItem }
 type LeftTab = 'books' | 'log' | 'group' | 'account'
-const LEFT_TABS: { k: LeftTab; i: () => React.ReactNode; t: string }[] = [{ k: 'books', i: () => <IcBook />, t: '성경' }, { k: 'log', i: () => <IcHistory />, t: '기록' }, { k: 'group', i: () => <IcUsers />, t: '그룹' }, { k: 'account', i: () => <IcUser />, t: '내 정보' }]
+const LEFT_TABS: { k: LeftTab; i: () => React.ReactNode; t: string }[] = [{ k: 'books', i: () => <IcBook size={26} />, t: '성경' }, { k: 'log', i: () => <IcHistory size={26} />, t: '기록' }, { k: 'group', i: () => <IcUsers size={26} />, t: '그룹' }, { k: 'account', i: () => <IcUser size={26} />, t: '내 정보' }]
 const PAGE_TITLE: Record<string, string> = { books: '성경 목록', log: '기록', collect: '모아보기', group: '그룹', account: '내 정보' }
 const lsGet = (k: string, d: string) => { try { return localStorage.getItem(k) ?? d } catch { return d } }
 const lsSet = (k: string, v: string) => { try { localStorage.setItem(k, v) } catch { /* */ } }
@@ -306,7 +306,7 @@ export default function App() {
       {sideOpen ? <>
         <button className="rclose" aria-label="모아보기 접기" title="접기" onClick={() => setSideOpen(false)}>»</button>
         <div className="sbody"><InPanel.Provider value={true}><CollectPanel onGo={goFlash} ver={ver} toast={toast} /></InPanel.Provider></div>
-      </> : <button className="ropen" title="모아보기 펼치기" onClick={() => setSideOpen(true)}><span>🖍</span>모아보기</button>}
+      </> : <button className="ropen" title="모아보기 펼치기" onClick={() => setSideOpen(true)}><IcMarker size={26} />모아보기</button>}
     </aside>}
     {menuH && <HLMenu key={menuH.id} h={menuH} toast={toast} onClose={() => setMenuH(null)} onDict={() => { setSheet({ dict: menuH }); setMenuH(null) }} onMemo={() => { setSheet({ memo: menuH }); setMenuH(null) }} />}
     {sheet && typeof sheet === 'object' && 'memo' in sheet && <MemoSheet ch={ch} h={sheet.memo} toast={toast} onClose={() => setSheet(null)} />}
