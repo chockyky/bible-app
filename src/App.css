@@ -296,3 +296,40 @@ kbd{font:500 11px var(--ui);color:var(--muted);border:1px solid var(--line);bord
   #left .chgrid{grid-template-columns:repeat(6,1fr)}
 }
 @media (min-width:1100px){ #side .ph{padding-right:40px} #left .panel-body>h2:first-child{padding-right:40px} }
+
+/* header: book | chapter selector, labelled prev/next */
+.booksel{display:flex;align-items:stretch;border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:hidden;min-width:0;flex:0 1 auto}
+.booksel button{border:0;background:none;color:var(--fg);display:flex;align-items:center;gap:6px;padding:8px 10px;font:600 16px var(--ui);cursor:pointer;white-space:nowrap;min-width:0}
+.booksel .bk{border-right:1px solid var(--line)}
+.booksel .bk b{overflow:hidden;text-overflow:ellipsis}
+.booksel svg{flex:none;color:var(--muted)}
+.pn{display:flex;gap:6px;margin-left:auto;flex:none}
+.pn button{display:flex;align-items:center;gap:2px;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:12px;padding:8px 10px 8px 8px;font:600 14px var(--ui);cursor:pointer}
+.pn button:last-child{padding:8px 8px 8px 10px}
+.pn button:disabled{opacity:.35;cursor:default}
+/* end of chapter */
+.endcard{margin-top:32px;border-top:1px dashed var(--line);padding-top:22px;display:grid;gap:10px;justify-items:stretch}
+.endtitle{font:600 13px var(--ui);color:var(--muted);text-align:center;letter-spacing:.04em}
+.nextbtn{display:flex;align-items:center;justify-content:space-between;gap:10px;border:0;border-radius:14px;background:var(--accent);color:var(--bg);padding:14px 18px;font:700 17px var(--ui);cursor:pointer;text-align:left}
+.nextbtn small{display:block;font:500 12px var(--ui);opacity:.8;margin-bottom:2px}
+.prevbtn{display:flex;align-items:center;justify-content:center;gap:4px;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:12px;padding:10px;font:500 14px var(--ui);cursor:pointer}
+.hint2{text-align:center;font:500 12px var(--ui);color:var(--muted);margin:2px 0 0}
+/* phones: menu screens are full pages */
+.page{padding-top:12px}
+.ptitle{font:700 22px var(--ui);margin:4px 0 14px}
+.page .panel-body>h2:first-child{display:none}
+.page .ph h2{display:none}
+.page .ph{justify-content:flex-end}
+.tabbar button svg{opacity:.75}
+.tabbar button[aria-current="true"] svg{opacity:1;color:var(--accent)}
+#rail button span svg{display:block}
+#rail button span{filter:none!important;opacity:1!important}
+#rail button[aria-pressed="true"]{color:var(--accent)}
+/* magnifier while highlighting on a phone */
+.loupe{position:fixed;width:132px;height:132px;border-radius:50%;overflow:hidden;z-index:40;pointer-events:none;background:var(--bg);
+  border:2px solid color-mix(in srgb,var(--fg) 20%,transparent);box-shadow:0 8px 24px rgba(0,0,0,.22)}
+.loupe-in{position:absolute;left:0;top:0;transform-origin:0 0;font-family:var(--read);font-size:var(--fs,19px);line-height:2.05;word-break:keep-all;overflow-wrap:anywhere}
+.loupe-in .v{margin:0}
+@media (max-width:420px){ .booksel button{font-size:15px;padding:8px 8px} .pn button{padding:8px 8px 8px 6px;font-size:13px} }
+.lg .mk::before,.fd .mk::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--mc);margin-right:5px;vertical-align:1px}
+.wkr span{display:inline-flex;align-items:center;gap:4px}

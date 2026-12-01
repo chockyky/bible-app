@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Chapter } from '../lib/bible'
 import { chapterHLs, hlText, pal, paint, settings, type HLItem } from '../lib/model'
 
@@ -7,6 +7,7 @@ type Props = {
   review: { set: Set<number>; mode: string } | null
   onTapHL: (h: HLItem) => void; onTapMemo: (h: HLItem) => void; onSeekVerse: (i: number) => void
   onSeen: (vi: number) => void; trackReading: boolean; toast: (m: string) => void; onCloseMenu: () => void
+  onSwipe?: (dir: 'next' | 'prev') => void
 }
 const LONG = 380, SLOP = 8
 
@@ -17,6 +18,8 @@ export default function ReadView(p: Props) {
   const tmpRef = useRef<{ s: number; e: number } | null>(null)
   const setTmp = (v: { s: number; e: number } | null) => { tmpRef.current = v; setTmpState(v) }
   const root = useRef<HTMLDivElement>(null)
+  const [loupe, setLoupe] = useState<{ x: number; y: number } | null>(null)   // 칠할 때 손가락 위 돋보기
+  const loupeRef = useRef<HTMLDivElement>(null)
   const pr = useRef(p); pr.current = p
 
   // which highlight covers each character
@@ -31,7 +34,7 @@ export default function ReadView(p: Props) {
   useEffect(() => {
     const el = root.current!; let g: any = null, lastTouch = 0
     const charAt = (x: number, y: number) => { const t = document.elementFromPoint(x, y) as HTMLElement | null; const s = t?.closest?.('[data-p]') as HTMLElement | null; return s ? +s.dataset.p! : null }
-    const begin = () => { clearTimeout(g.timer); g.drag = true; try { navigator.vibrate?.(15) } catch { /* */ } setTmp({ s: g.anchor, e: g.anchor }); auto() }
+    const begin = () => { clearTimeout(g.timer); g.drag = true; try { navigator.vibrate?.(15) } catch { /* */ } setTmp({ s: g.anchor, e: g.anchor }); if (!g.mouse) setLoupe({ x: g.x, y: g.y }); auto() }
     const start = (x: number, y: number, touch: boolean) => {
       pr.current.onCloseMenu()
       g = { x0: x, y0: y, x, y, t0: Date.now(), drag: false, moved: false, mouse: !touch, anchor: charAt(x, y) }
@@ -41,11 +44,15 @@ export default function ReadView(p: Props) {
     const move = (x: number, y: number) => {
       if (!g) return; g.x = x; g.y = y
       if (!g.drag) { const d = Math.hypot(x - g.x0, y - g.y0); if (g.mouse && g.anchor !== null && d > 4) begin(); else { if (d > SLOP) { g.moved = true; clearTimeout(g.timer) } return } }
+      if (!g.mouse) setLoupe({ x, y })
       const q = charAt(x, y); if (q === null) return
       setTmp({ s: Math.min(g.anchor, q), e: Math.max(g.anchor, q) })
     }
     const end = (x: number, y: number) => {
-      if (!g) return; clearTimeout(g.timer)
+      if (!g) return; clearTimeout(g.timer); setLoupe(null)
+      // 옆으로 밀면 장 넘기기
+      const dx = x - g.x0, dy = y - g.y0
+      if (!g.drag && !g.mouse && Math.abs(dx) > 70 && Math.abs(dy) < 45 && Date.now() - g.t0 < 700 && pr.current.onSwipe) { pr.current.onSwipe(dx < 0 ? 'next' : 'prev'); g = null; return }
       if (g.drag) {
         const cur = tmpRef.current; setTmp(null)
         if (cur) { const s = settings(); paint(ch.b, ch.c, cur.s, cur.e, s.lastColor); pr.current.toast(`${pal(s.lastColor).name}${josa(pal(s.lastColor).name)} 칠했어요`) }
@@ -68,7 +75,7 @@ export default function ReadView(p: Props) {
     const ts = (e: TouchEvent) => { lastTouch = Date.now(); const t = e.touches[0]; start(t.clientX, t.clientY, true) }
     const tm = (e: TouchEvent) => { const t = e.touches[0]; if (g?.drag) e.preventDefault(); move(t.clientX, t.clientY) }
     const te = (e: TouchEvent) => { lastTouch = Date.now(); const t = e.changedTouches[0]; if (g && (g.drag || !g.moved)) e.preventDefault(); end(t.clientX, t.clientY) }
-    const tc = () => { if (g) clearTimeout(g.timer); setTmp(null); g = null }
+    const tc = () => { if (g) clearTimeout(g.timer); setTmp(null); setLoupe(null); g = null }
     const md = (e: MouseEvent) => { if (Date.now() - lastTouch < 800 || e.button !== 0) return; start(e.clientX, e.clientY, false) }
     const mm = (e: MouseEvent) => { if (Date.now() - lastTouch < 800) return; move(e.clientX, e.clientY) }
     const mu = (e: MouseEvent) => { if (Date.now() - lastTouch < 800) return; end(e.clientX, e.clientY) }
@@ -106,8 +113,24 @@ export default function ReadView(p: Props) {
     document.getElementById('v' + p.playing)?.scrollIntoView({ block: 'center', behavior: 'smooth' })
   }, [p.playing, p.listening])
 
+  // draw the magnified verse under the finger into the round loupe
+  useLayoutEffect(() => {
+    const box = loupeRef.current; if (!box || !loupe) return
+    const L = 132, k = 1.7
+    const el = (document.elementFromPoint(loupe.x, loupe.y) as HTMLElement | null)?.closest?.('.v') as HTMLElement | null
+    const inner = box.firstChild as HTMLElement
+    let top = loupe.y - L - 36; if (top < 8) top = loupe.y + 40
+    box.style.left = Math.min(Math.max(8, loupe.x - L / 2), innerWidth - L - 8) + 'px'; box.style.top = top + 'px'
+    if (!el) return
+    const r = el.getBoundingClientRect(), c = el.cloneNode(true) as HTMLElement
+    c.removeAttribute('id'); inner.replaceChildren(c)
+    inner.style.width = r.width + 'px'
+    inner.style.transform = `translate(${L / 2 - (loupe.x - r.left) * k}px, ${L / 2 - (loupe.y - r.top) * k}px) scale(${k})`
+  }, [loupe, tmp])
+
   return (
     <div id="text" ref={root}>
+      {loupe && <div className="loupe" ref={loupeRef} aria-hidden="true"><div className="loupe-in" /></div>}
       {ch.verses.map((v, vi) => {
         const base = ch.offs[vi], cs = ch.chars[vi]
         const memos = hls.filter(h => h.memo && h.e >= base && h.e < base + cs.length)

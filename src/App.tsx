@@ -5,12 +5,14 @@ import { getVersion, subscribe } from './lib/items'
 import { endLive, logs, markReviewed, pal, saveSettings, settings, track, type HLItem, type LogItem, type Mode } from './lib/model'
 import ReadView from './components/ReadView'
 import PilsaView from './components/PilsaView'
-import { BookPicker, CollectPanel, DictSheet, HLMenu, InPanel, LogSheet, MemoSheet, Sheet, MODE, dayLabel, hm, logRef } from './components/Sheets'
+import { BookPicker, CollectPanel, DictSheet, HLMenu, InPanel, LogSheet, MemoSheet, MODE, dayLabel, hm, logRef } from './components/Sheets'
 import { AccountSheet, GroupSheet } from './components/Cloud'
+import { IcBook, IcDown, IcHistory, IcLeft, IcMarker, IcRight, IcUser, IcUsers } from './components/Icons'
 
 type SheetKind = null | 'books' | 'log' | 'collect' | 'group' | 'account' | { memo: HLItem } | { dict: HLItem }
 type LeftTab = 'books' | 'log' | 'group' | 'account'
-const LEFT_TABS: { k: LeftTab; i: string; t: string }[] = [{ k: 'books', i: '📖', t: '성경' }, { k: 'log', i: '🗓', t: '기록' }, { k: 'group', i: '👥', t: '그룹' }, { k: 'account', i: '👤', t: '내 정보' }]
+const LEFT_TABS: { k: LeftTab; i: () => React.ReactNode; t: string }[] = [{ k: 'books', i: () => <IcBook />, t: '성경' }, { k: 'log', i: () => <IcHistory />, t: '기록' }, { k: 'group', i: () => <IcUsers />, t: '그룹' }, { k: 'account', i: () => <IcUser />, t: '내 정보' }]
+const PAGE_TITLE: Record<string, string> = { books: '성경 목록', log: '기록', collect: '모아보기', group: '그룹', account: '내 정보' }
 const lsGet = (k: string, d: string) => { try { return localStorage.getItem(k) ?? d } catch { return d } }
 const lsSet = (k: string, v: string) => { try { localStorage.setItem(k, v) } catch { /* */ } }
 type Review = { log: LogItem; kind: 'read' | 'pilsa'; set: Set<number>; since: number }
@@ -31,6 +33,7 @@ export default function App() {
   const [wide, setWide] = useState(() => matchMedia('(min-width:1100px)').matches)
   const scrollTo = useRef<number | null>(null)
   const pendingMenu = useRef<HLItem | null>(null)
+  const [pickBook, setPickBook] = useState<number | undefined>(undefined)
   const [pc, setPc] = useState(-1)   // 필사에서 지금 쓰는 형광펜 (-1 = 없음)
   // PC: 왼쪽 = 성경 목록·기록·그룹·내 정보 (아이콘 막대 + 펼침 패널), 오른쪽 = 모아보기
   const [left, setLeftState] = useState<LeftTab | null>(() => (lsGet('md.left', '') || null) as LeftTab | null)
@@ -40,7 +43,7 @@ export default function App() {
   /** open a sheet on phones; on PC the same screen opens in the right panel */
   const open = (k: SheetKind) => {
     if (wide && k === 'collect') { setSideOpen(true); setSheet(null) }
-    else if (wide && (k === 'log' || k === 'group' || k === 'account' || k === 'books')) { setLeft(left === k ? null : k); setSheet(null) }
+    else if (wide && (k === 'log' || k === 'group' || k === 'account' || k === 'books')) { setLeft(left === k && k !== 'books' ? null : k); setSheet(null) }
     else setSheet(k)
   }
   const toastT = useRef<number>(0)
@@ -151,6 +154,7 @@ export default function App() {
 
   if (!ch) return <div className="loading">말씀동행</div>
   const listening = mode === 'listen'
+  const page = !wide && typeof sheet === 'string' && sheet in PAGE_TITLE
   const showRead = mode === 'read' || (listening && withRead)
   const prev = prevChapter(ch.b, ch.c), next = nextChapter(ch.b, ch.c)
   const dur = au.current.duration || tm?.d || 0
@@ -171,10 +175,15 @@ export default function App() {
   }
 
   return (<div className={'app' + (listening ? ' listening' : '') + (wide ? (sideOpen ? ' side-open' : ' side-folded') + (left ? ' left-open' : ' left-rail') : '')} style={fs}>
-    <header><div className="bar">
-      <button className="title" onClick={() => open('books')}>{ch.name} {ch.c}{unit(ch.b)} <span>▾</span></button>
-      <button className="pill icon" aria-label="이전 장" disabled={!prev} onClick={() => prev && go(prev[0], prev[1])}>‹</button>
-      <button className="pill icon" aria-label="다음 장" disabled={!next} onClick={() => next && go(next[0], next[1])}>›</button>
+    {!page && <header><div className="bar">
+      <div className="booksel" role="group" aria-label="책과 장 고르기">
+        <button className="bk" onClick={() => { setPickBook(undefined); open('books') }}><IcBook size={18} /><b>{ch.name}</b><IcDown /></button>
+        <button className="cp" onClick={() => { setPickBook(ch.b); open('books') }}>{ch.c}{unit(ch.b)}<IcDown /></button>
+      </div>
+      <div className="pn">
+        <button aria-label="이전 장" disabled={!prev} onClick={() => prev && go(prev[0], prev[1])}><IcLeft />이전</button>
+        <button aria-label="다음 장" disabled={!next} onClick={() => next && go(next[0], next[1])}>다음<IcRight /></button>
+      </div>
     </div><div className="bar bar2">
       <div className="seg" role="tablist" aria-label="모드">
         {(['read', 'listen', 'pilsa'] as Mode[]).map(m => <button key={m} role="tab" aria-selected={mode === m} onClick={() => setMode(m)}>{MODE[m].tab}</button>)}
@@ -183,29 +192,33 @@ export default function App() {
         aria-label={mode === 'pilsa' ? '필사 형광펜 바꾸기 (Tab)' : '기본 형광펜 바꾸기'} title={mode === 'pilsa' ? 'Tab으로도 바꿀 수 있어요' : '꾹 눌러 칠할 때 쓰는 색'}>
         <span className="dot" style={penKey ? { background: `var(--dot-${penKey})` } : undefined} />{penKey ? pal(penKey).name : '형광펜 없음'}{hasTab && <kbd>Tab</kbd>}
       </button>}
-    </div></header>
+    </div></header>}
 
-    {showRead && <main>
+    {!page && showRead && <main>
       {reviewHere?.kind === 'read' && reviewBar}
       <ReadView ch={ch} ver={ver} playing={playing} listening={listening} activeId={menuH?.id || null}
         review={reviewHere ? { set: reviewHere.set, mode: reviewHere.log.mode } : null}
         onTapHL={h => setMenuH(cur => cur?.id === h.id ? null : h)} onTapMemo={h => setSheet({ memo: h })} onSeekVerse={i => { seekVerse(i); if (au.current.paused) au.current.play().catch(() => {}) }}
         onSeen={vi => track('read', ch.b, ch.c, vi, reviewHere?.kind === 'read' ? reviewHere.log.id : undefined)} trackReading={mode === 'read'}
-        toast={toast} onCloseMenu={() => setMenuH(null)} />
-      <div className="chnav">
-        {prev ? <button className="btn ghost" onClick={() => go(prev[0], prev[1])}>‹ {prev[0] === ch.b ? '' : BOOKS[prev[0] - 1].name + ' '}{prev[1]}{unit(prev[0])}</button> : <span />}
-        {next ? <button className="btn ghost" onClick={() => { if (listening) autoplay.current = !au.current.paused; go(next[0], next[1]) }}>{next[0] === ch.b ? '' : BOOKS[next[0] - 1].name + ' '}{next[1]}{unit(next[0])} ›</button> : <span />}
+        toast={toast} onCloseMenu={() => setMenuH(null)}
+        onSwipe={d => { const t = d === 'next' ? next : prev; if (t) { go(t[0], t[1]); toast(`${BOOKS[t[0] - 1].name} ${t[1]}${unit(t[0])}`) } }} />
+      <div className="endcard">
+        <div className="endtitle">{ch.name} {ch.c}{unit(ch.b)} 끝</div>
+        {next && <button className="nextbtn" onClick={() => { if (listening) autoplay.current = !au.current.paused; go(next[0], next[1]) }}>
+          <span><small>다음 {unit(next[0]) === '편' ? '편' : '장'}</small>{BOOKS[next[0] - 1].name} {next[1]}{unit(next[0])}</span><IcRight size={22} /></button>}
+        {prev && <button className="prevbtn" onClick={() => go(prev[0], prev[1])}><IcLeft size={16} />이전: {BOOKS[prev[0] - 1].name} {prev[1]}{unit(prev[0])}</button>}
+        <p className="hint2">본문을 옆으로 밀어도 장을 넘길 수 있어요</p>
       </div>
     </main>}
 
-    {listening && !withRead && <main><div className="lcard">
+    {!page && listening && !withRead && <main><div className="lcard">
       <div className="lref">{ch.name} {ch.c}{unit(ch.b)}</div>
       <div className="lnum">{playing < 0 ? '장 안내' : `${ch.verses[playing][0]}절`}</div>
       <p className="ltext">{playing < 0 ? `${ch.name} ${ch.c}${unit(ch.b)}` : ch.verses[playing][2]}</p>
       {playing + 1 < ch.verses.length && <p className="lnext">다음 {ch.verses[playing + 1][0]}절 · {ch.verses[playing + 1][2]}</p>}
     </div></main>}
 
-    {mode === 'pilsa' && <main>
+    {!page && mode === 'pilsa' && <main>
       {reviewHere?.kind === 'pilsa' && reviewBar}
       <PilsaView key={`${ch.b}:${ch.c}:${reviewHere?.since || 0}`} ch={ch} ver={ver} review={reviewHere?.kind === 'pilsa' ? { set: reviewHere.set, since: reviewHere.since, mode: reviewHere.log.mode } : null}
         onVerseDone={vi => track('pilsa', ch.b, ch.c, vi, reviewHere?.kind === 'pilsa' ? reviewHere.log.id : undefined)} onTapHL={h => setMenuH(h)} toast={toast} pcKey={pcKey} onCycle={cyclePen}
@@ -231,21 +244,32 @@ export default function App() {
       </div>
     </div></div>}
 
+    {page && <main className="page">
+      <h1 className="ptitle">{PAGE_TITLE[sheet as string]}</h1>
+      <InPanel.Provider value={true}>
+        {sheet === 'books' && <BookPicker key={pickBook ?? 0} cur={pos} startBook={pickBook} onClose={() => setSheet(null)} onPick={(b, c) => go(b, c)} />}
+        {sheet === 'log' && <LogSheet onClose={() => setSheet(null)} onOpen={l => startReview(l, 'read')} />}
+        {sheet === 'collect' && <CollectPanel onGo={goFlash} ver={ver} toast={toast} />}
+        {sheet === 'group' && <GroupSheet onClose={() => setSheet(null)} toast={toast} openAccount={() => setSheet('account')} />}
+        {sheet === 'account' && <AccountSheet onClose={() => setSheet(null)} toast={toast} />}
+      </InPanel.Provider>
+    </main>}
+
     {!wide && <nav className="tabbar" aria-label="메뉴">
-      <button aria-current={!sheet} onClick={() => setSheet(null)}><span>📖</span>성경</button>
-      <button aria-current={sheet === 'log'} onClick={() => setSheet('log')}><span>🗓</span>기록</button>
-      <button aria-current={sheet === 'collect'} onClick={() => setSheet('collect')}><span>🖍</span>모아보기</button>
-      <button aria-current={sheet === 'group'} onClick={() => setSheet('group')}><span>👥</span>그룹</button>
-      <button aria-current={sheet === 'account'} onClick={() => setSheet('account')}><span>👤</span>내 정보</button>
+      <button aria-current={!page} onClick={() => setSheet(null)}><IcBook />성경</button>
+      <button aria-current={sheet === 'log'} onClick={() => setSheet('log')}><IcHistory />기록</button>
+      <button aria-current={sheet === 'collect'} onClick={() => setSheet('collect')}><IcMarker />모아보기</button>
+      <button aria-current={sheet === 'group'} onClick={() => setSheet('group')}><IcUsers />그룹</button>
+      <button aria-current={sheet === 'account'} onClick={() => setSheet('account')}><IcUser />내 정보</button>
     </nav>}
 
     {wide && <nav id="rail" aria-label="메뉴">
-      {LEFT_TABS.map(x => <button key={x.k} aria-pressed={left === x.k} title={x.t} onClick={() => setLeft(left === x.k ? null : x.k)}><span>{x.i}</span>{x.t}</button>)}
+      {LEFT_TABS.map(x => <button key={x.k} aria-pressed={left === x.k} title={x.t} onClick={() => setLeft(left === x.k ? null : x.k)}><span>{x.i()}</span>{x.t}</button>)}
     </nav>}
     {wide && left && <aside id="left" aria-label={LEFT_TABS.find(x => x.k === left)!.t}>
       <button className="lclose" aria-label="닫기" title="닫기" onClick={() => setLeft(null)}>«</button>
       <div className="sbody"><InPanel.Provider value={true}>
-        {left === 'books' && <BookPicker cur={pos} onClose={() => {}} onPick={(b, c) => go(b, c)} />}
+        {left === 'books' && <BookPicker key={pickBook ?? 0} cur={pos} startBook={pickBook} onClose={() => {}} onPick={(b, c) => go(b, c)} />}
         {left === 'log' && <LogSheet onClose={() => {}} onOpen={l => startReview(l, 'read')} />}
         {left === 'group' && <GroupSheet onClose={() => {}} toast={toast} openAccount={() => setLeft('account')} />}
         {left === 'account' && <AccountSheet onClose={() => {}} toast={toast} />}
@@ -259,11 +283,6 @@ export default function App() {
       </> : <button className="ropen" title="모아보기 펼치기" onClick={() => setSideOpen(true)}><span>🖍</span>모아보기</button>}
     </aside>}
     {menuH && <HLMenu key={menuH.id} h={menuH} toast={toast} onClose={() => setMenuH(null)} onDict={() => { setSheet({ dict: menuH }); setMenuH(null) }} onMemo={() => { setSheet({ memo: menuH }); setMenuH(null) }} />}
-    {sheet === 'books' && <BookPicker cur={pos} onClose={() => setSheet(null)} onPick={(b, c) => go(b, c)} />}
-    {sheet === 'log' && <LogSheet onClose={() => setSheet(null)} onOpen={l => startReview(l, 'read')} />}
-    {sheet === 'collect' && <Sheet onClose={() => setSheet(null)}><CollectPanel onGo={goFlash} ver={ver} toast={toast} /></Sheet>}
-    {sheet === 'group' && <GroupSheet onClose={() => setSheet(null)} toast={toast} openAccount={() => open('account')} />}
-    {sheet === 'account' && <AccountSheet onClose={() => setSheet(null)} toast={toast} />}
     {sheet && typeof sheet === 'object' && 'memo' in sheet && <MemoSheet ch={ch} h={sheet.memo} toast={toast} onClose={() => setSheet(null)} />}
     {sheet && typeof sheet === 'object' && 'dict' in sheet && <DictSheet ch={ch} h={sheet.dict} onClose={() => setSheet(null)} onGo={goFlash} />}
     {toastMsg && <div className="toast" role="status">{toastMsg}</div>}

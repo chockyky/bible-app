@@ -123,7 +123,7 @@ function GroupDetail({ g, me, onBack, onClose, toast }: { g: Group; me: string; 
     <div className="sub">이번 주</div>
     <div className="wk">{members.map(m => { const mine = (feed || []).filter(f => f.user_id === m.user_id && f.data.start >= week)
       const ch = (mode: string) => new Set(mine.filter(f => f.data.mode === mode).map(f => `${f.data.b}:${f.data.c}`)).size
-      return <div key={m.user_id} className="wkr"><b>{nameOf(m.user_id)}</b><span>📖 {ch('read')}장</span><span>🎧 {ch('listen')}장</span><span>✍️ {ch('pilsa')}장</span></div> })}</div>
+      return <div key={m.user_id} className="wkr"><b>{nameOf(m.user_id)}</b><span>읽음 {ch('read')}장</span><span>들음 {ch('listen')}장</span><span>필사 {ch('pilsa')}장</span></div> })}</div>
     {feed === null ? <p className="empty">불러오는 중…</p> : !feed.length ? <p className="empty">최근 2주 동안의 기록이 아직 없어요. 읽거나 듣거나 필사하면 여기에 자동으로 올라와요.</p> :
       [...byDay.entries()].map(([d, people]) => (<div key={d}><div className="lg-day">{d}</div>
         {[...people.entries()].map(([u, fs]) => (<div key={u} className="feed"><b>{nameOf(u)}</b>

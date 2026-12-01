@@ -187,7 +187,7 @@ export function FontSize() {
     <div className="chips">{[17, 19, 21, 23].map(v => <button key={v} className="chip" aria-pressed={z === v} onClick={() => { saveSettings({ fontSize: v }); setZ(v) }}>{v === 17 ? '작게' : v === 19 ? '보통' : v === 21 ? '크게' : '아주 크게'}</button>)}</div></>)
 }
 
-export const MODE = { read: { k: '읽음', p: '읽은', i: '📖', tab: '읽기' }, listen: { k: '들음', p: '들은', i: '🎧', tab: '듣기' }, pilsa: { k: '필사', p: '필사한', i: '✍️', tab: '필사' } } as const
+export const MODE = { read: { k: '읽음', p: '읽은', i: '', tab: '읽기' }, listen: { k: '들음', p: '들은', i: '', tab: '듣기' }, pilsa: { k: '필사', p: '필사한', i: '', tab: '필사' } } as const
 export const hm = (t: number) => { const d = new Date(t), h = d.getHours(); return `${h < 12 ? '오전' : '오후'} ${h % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}` }
 export function dayLabel(t: number) {
   const d = new Date(t), a = new Date(); a.setHours(0, 0, 0, 0)
@@ -203,7 +203,7 @@ export function LogSheet({ onClose, onOpen }: { onClose: () => void; onOpen: (l:
   return (<Sheet onClose={onClose}>
     <h2>기록</h2>
     <div className="chips"><button className="chip" aria-pressed={!f} onClick={() => setF(null)}>전체</button>
-      {(Object.keys(MODE) as (keyof typeof MODE)[]).map(k => <button key={k} className="chip" aria-pressed={f === k} onClick={() => setF(k)}>{MODE[k].i} {MODE[k].k}</button>)}</div>
+      {(Object.keys(MODE) as (keyof typeof MODE)[]).map(k => <button key={k} className="chip" aria-pressed={f === k} onClick={() => setF(k)}><span className="dot" style={{ background: `var(--m-${k})` }} />{MODE[k].k}</button>)}</div>
     {!list.length && <p className="empty">아직 기록이 없어요. 읽거나 듣거나 필사하면 여기에 자동으로 쌓여요. 기록을 누르면 그때 한 부분이 칠해지고, 다시 읽거나 필사로 확인할 수 있어요.</p>}
     {list.slice(0, 200).map(l => {
       const dl = dayLabel(l.start), head = dl !== day ? <div className="lg-day">{dl}</div> : null; day = dl
@@ -218,8 +218,8 @@ export function LogSheet({ onClose, onOpen }: { onClose: () => void; onOpen: (l:
 }
 
 /** Book → chapter picker. Chapters show what you've done there. */
-export function BookPicker({ cur, onClose, onPick }: { cur: { b: number; c: number }; onClose: () => void; onPick: (b: number, c: number) => void }) {
-  const [b, setB] = useState<number | null>(null)
+export function BookPicker({ cur, onClose, onPick, startBook }: { cur: { b: number; c: number }; onClose: () => void; onPick: (b: number, c: number) => void; startBook?: number }) {
+  const [b, setB] = useState<number | null>(startBook ?? null)
   const done = new Map<string, Set<string>>()
   logs().forEach(l => { const k = `${l.b}:${l.c}`; if (!done.has(k)) done.set(k, new Set()); done.get(k)!.add(l.mode) })
   if (b) {
