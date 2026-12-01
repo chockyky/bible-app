@@ -1,0 +1,45 @@
+// 사용법 배우기: 직접 해 보면서 넘어가는 안내 카드
+import { useEffect, useState } from 'react'
+import type { TutEvent } from '../lib/tut'
+
+type Step = { t: string; d: string; wait?: TutEvent }
+const STEPS: Step[] = [
+  { t: '말씀동행 사용법', d: '직접 해 보면서 배워요. 2분이면 돼요. 아래 안내대로 따라 해 보세요.' },
+  { t: '형광펜 칠하기', d: '본문 글자를 꾹 누른 채 옆으로 끌어 보세요. (PC는 마우스로 끌기) 손을 떼면 형광펜이 칠해져요.', wait: 'hl:paint' },
+  { t: '칠한 곳 누르기', d: '방금 칠한 곳을 한 번 눌러 보세요. 사전 · 컬러 · 메모 · 삭제 메뉴가 떠요.', wait: 'menu:open' },
+  { t: '사전 보기', d: '메뉴에서 사전을 눌러 보세요. 옛말 풀이, 인명·지명, 각주를 볼 수 있어요. 다 보면 창을 닫아요.', wait: 'dict:open' },
+  { t: '색 바꾸기', d: '칠한 곳을 다시 누르고 컬러를 눌러 다른 색으로 바꿔 보세요. 중요한 곳·모르는 곳을 색으로 나눠요.', wait: 'hl:color' },
+  { t: '메모 남기기', d: '칠한 곳을 누르고 메모를 눌러 한 줄 적고 저장해 보세요. 메모는 그 절 아래에 보여요.', wait: 'hl:memo' },
+  { t: '지우기', d: '칠한 곳을 누르고 삭제를 눌러 보세요. 칠한 것과 메모가 지워져요.', wait: 'hl:delete' },
+  { t: '글자 크기', d: '위쪽 "가가" 버튼을 눌러 글자 크기를 바꿔 보세요. 휴대폰은 본문을 두 손가락으로 벌려도 돼요.', wait: 'font:change' },
+  { t: '듣기', d: '위쪽 "듣기"를 눌러 보세요. 재생하면 지금 읽는 절이 표시되고, 끝나면 다음 장으로 이어져요.', wait: 'mode:listen' },
+  { t: '필사', d: '"필사"를 눌러 보세요. 흐린 원문 위에 그대로 덧써요. Tab(또는 위쪽 형광펜 버튼)으로 색을 바꾸며 쓸 수 있어요.', wait: 'mode:pilsa' },
+  { t: '그룹', d: '아래(PC는 왼쪽) "그룹"을 눌러 보세요. 새 그룹을 만들거나 받은 초대 코드로 참여해요. 함께 읽은 기록이 하루 단위로 공유돼요.', wait: 'page:group' },
+  { t: '다 배웠어요!', d: '읽음·들음·필사는 "기록"에 자동으로 쌓여요. 내 정보 → 사용법 배우기에서 언제든 다시 볼 수 있어요.' },
+]
+
+export default function Tutorial({ onClose, sheetOpen }: { onClose: () => void; sheetOpen: boolean }) {
+  const [i, setI] = useState(0)
+  const [done, setDone] = useState(false)
+  const step = STEPS[i]
+  useEffect(() => {
+    setDone(false)
+    if (!step.wait) return
+    const f = (e: Event) => { if ((e as CustomEvent).detail === step.wait) setDone(true) }
+    addEventListener('md-tut', f); return () => removeEventListener('md-tut', f)
+  }, [i])
+  useEffect(() => { if (done) { const t = setTimeout(() => setI(n => Math.min(n + 1, STEPS.length - 1)), 900); return () => clearTimeout(t) } }, [done])
+  const last = i === STEPS.length - 1
+  const finish = () => { try { localStorage.setItem('md.tutDone', '1') } catch { /* */ } onClose() }
+  return (
+    <div className={'tut' + (sheetOpen ? ' top' : '')} role="dialog" aria-label="사용법 배우기">
+      <div className="tuthead"><span className="tutn">{i + 1} / {STEPS.length}</span><button className="linkbtn" onClick={finish}>그만하기</button></div>
+      <b>{done ? '잘했어요! ✓' : step.t}</b>
+      <p>{step.d}</p>
+      <div className="tutbar"><i style={{ width: `${(i + (done ? 1 : 0)) / (STEPS.length - 1) * 100}%` }} /></div>
+      <div className="row" style={{ marginTop: 8 }}>
+        {!step.wait || last ? <button className="btn" onClick={() => last ? finish() : setI(i + 1)}>{i === 0 ? '시작하기' : last ? '끝내기' : '다음'}</button>
+          : <button className="btn ghost" onClick={() => setI(i + 1)}>건너뛰기</button>}
+      </div>
+    </div>)
+}

@@ -8,8 +8,8 @@ const KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
 export const sb = URL_ && KEY ? createClient(URL_, KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } }) : null
 export const cloudReady = !!sb
 
-type State = { session: Session | null; status: 'off' | 'syncing' | 'ok' | 'error'; lastSync: number }
-let st: State = { session: null, status: 'off', lastSync: 0 }
+type State = { session: Session | null; status: 'off' | 'syncing' | 'ok' | 'error'; lastSync: number; ready: boolean }
+let st: State = { session: null, status: 'off', lastSync: 0, ready: !URL_ || !KEY }
 const ls = new Set<() => void>()
 const emit = (p: Partial<State>) => { st = { ...st, ...p }; ls.forEach(l => l()) }
 export const syncSubscribe = (l: () => void) => { ls.add(l); return () => { ls.delete(l) } }
@@ -58,7 +58,7 @@ export async function initSync() {
   if (!sb) return
   setDirtyHook(soon)
   const { data } = await sb.auth.getSession()
-  emit({ session: data.session, status: data.session ? 'ok' : 'off' })
+  emit({ session: data.session, status: data.session ? 'ok' : 'off', ready: true })
   sb.auth.onAuthStateChange((_e, session) => { const was = st.session?.user.id; emit({ session, status: session ? st.status : 'off' }); if (session && session.user.id !== was) syncNow() })
   if (data.session) syncNow()
   addEventListener('online', syncNow)

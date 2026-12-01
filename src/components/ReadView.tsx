@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Chapter } from '../lib/bible'
 import { chapterHLs, hlText, pal, paint, settings, type HLItem } from '../lib/model'
+import { tut } from '../lib/tut'
 
 type Props = {
   ch: Chapter; ver: number; playing: number; listening: boolean; activeId: string | null
@@ -55,7 +56,7 @@ export default function ReadView(p: Props) {
       if (!g.drag && !g.mouse && Math.abs(dx) > 70 && Math.abs(dy) < 45 && Date.now() - g.t0 < 700 && pr.current.onSwipe) { pr.current.onSwipe(dx < 0 ? 'next' : 'prev'); g = null; return }
       if (g.drag) {
         const cur = tmpRef.current; setTmp(null)
-        if (cur) { const s = settings(); paint(ch.b, ch.c, cur.s, cur.e, s.lastColor); pr.current.toast(`${pal(s.lastColor).name}${josa(pal(s.lastColor).name)} 칠했어요`) }
+        if (cur) { const s = settings(); paint(ch.b, ch.c, cur.s, cur.e, s.lastColor); tut('hl:paint'); pr.current.toast(`${pal(s.lastColor).name}${josa(pal(s.lastColor).name)} 칠했어요`) }
       } else if (!g.moved && Date.now() - g.t0 < LONG) {
         const t = document.elementFromPoint(x, y) as HTMLElement | null
         const m = t?.closest?.('.hl[data-h],.memo[data-h]') as HTMLElement | null

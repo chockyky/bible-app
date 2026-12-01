@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { saveSettings } from '../lib/model'
+import { tut } from '../lib/tut'
 
 export const FS_MIN = 15, FS_MAX = 28
 const label = (z: number) => z <= 16 ? '작게' : z <= 19 ? '보통' : z <= 22 ? '크게' : z <= 25 ? '아주 크게' : '가장 크게'
@@ -16,7 +17,7 @@ export function FontButton({ size, onLive }: { size: number; onLive: (z: number 
     const down = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false) }
     document.addEventListener('pointerdown', down); return () => document.removeEventListener('pointerdown', down)
   }, [open])
-  const set = (v: number) => { const n = clamp(v); setZ(n); saveSettings({ fontSize: n }) }
+  const set = (v: number) => { const n = clamp(v); setZ(n); saveSettings({ fontSize: n }); tut('font:change') }
   return (
     <div className="fontctl" ref={ref}>
       <button className="pill fbtn" aria-label="글자 크기" aria-expanded={open} onClick={() => setOpen(!open)}><span className="ga-s">가</span><span className="ga-l">가</span></button>
@@ -48,7 +49,7 @@ export function usePinchFont(size: number, onLive: (z: number | null) => void, e
       const n = clamp(st.current.z * dist(e.touches) / st.current.d)
       if (n !== live.current) { live.current = n; onLive(n) }
     }
-    const te = (e: TouchEvent) => { if (st.current && e.touches.length < 2) { st.current = null; onLive(null); if (live.current !== size) saveSettings({ fontSize: live.current }) } }
+    const te = (e: TouchEvent) => { if (st.current && e.touches.length < 2) { st.current = null; onLive(null); if (live.current !== size) { saveSettings({ fontSize: live.current }); tut('font:change') } } }
     const gs = (e: Event) => e.preventDefault()  // iOS: stop the page from zooming
     document.addEventListener('touchstart', ts, { passive: true }); document.addEventListener('touchmove', tm, { passive: false })
     document.addEventListener('touchend', te); document.addEventListener('touchcancel', te)

@@ -6,7 +6,11 @@ import { endLive, logs, markReviewed, pal, saveSettings, settings, track, type H
 import ReadView from './components/ReadView'
 import PilsaView from './components/PilsaView'
 import { BookPicker, CollectPanel, DictSheet, HLMenu, InPanel, LogSheet, MemoSheet, MODE, dayLabel, hm, logRef } from './components/Sheets'
-import { AccountSheet, GroupSheet } from './components/Cloud'
+import { AccountSheet, GroupSheet, useSync } from './components/Cloud'
+import { AuthScreen, InstallScreen, isMobile, isStandalone } from './components/Gate'
+import Tutorial from './components/Tutorial'
+import { tut } from './lib/tut'
+import { cloudReady } from './lib/sync'
 import { FontButton, usePinchFont } from './components/FontControl'
 import { IcBook, IcDown, IcHistory, IcLeft, IcMarker, IcRight, IcUser, IcUsers } from './components/Icons'
 
@@ -34,6 +38,8 @@ export default function App() {
   const [wide, setWide] = useState(() => matchMedia('(min-width:1100px)').matches)
   const scrollTo = useRef<number | null>(null)
   const pendingMenu = useRef<HLItem | null>(null)
+  useEffect(() => { if (menuH) tut('menu:open') }, [menuH])
+  useEffect(() => { if (sheet && typeof sheet === 'object' && 'dict' in sheet) tut('dict:open') }, [sheet])
   const [pickBook, setPickBook] = useState<number | undefined>(undefined)
   const [pc, setPc] = useState(-1)   // 필사에서 지금 쓰는 형광펜 (-1 = 없음)
   // PC: 왼쪽 = 성경 목록·기록·그룹·내 정보 (아이콘 막대 + 펼침 패널), 오른쪽 = 모아보기
@@ -60,6 +66,13 @@ export default function App() {
   }, [pageOpen])
   // 아래로 읽어 내려가면 위쪽 영역을 숨기고, 조금이라도 위로 올리면 다시 보여줌
   const [hideHead, setHideHead] = useState(false)
+  // 처음 화면: 휴대폰은 설치 → 로그인 → 사용법. PC는 로그인 → 사용법
+  const auth = useSync()
+  const [browse, setBrowseState] = useState(() => { try { return sessionStorage.getItem('md.browse') === '1' } catch { return false } })
+  const setBrowse = () => { try { sessionStorage.setItem('md.browse', '1') } catch { /* */ } setBrowseState(true) }
+  const [tutOn, setTutOn] = useState(false)
+  const startTutorial = () => { setSheet(null); setLeft(null); setModeState('read'); saveSettings({ mode: 'read' }); setTutOn(true); window.scrollTo(0, 0) }
+  const gate = cloudReady && auth.ready && !auth.session && !browse ? (isMobile && !isStandalone() ? 'install' : 'auth') : null
   useEffect(() => {
     let last = scrollY, acc = 0
     const f = () => {
@@ -105,7 +118,7 @@ export default function App() {
   }
   const go = useCallback((b: number, c: number, v?: number) => { setSheet(null); setMenuH(null); scrollTo.current = v ?? null; if (b === pos.b && c === pos.c) { if (v !== undefined) document.getElementById('v' + v)?.scrollIntoView({ block: 'center', behavior: 'smooth' }) } else setPos({ b, c }) }, [pos])
 
-  const setMode = (m: Mode) => { setMenuH(null); setModeState(m); saveSettings({ mode: m }); endLive(); if (m !== 'listen') au.current.pause(); if (review && !((m === 'read' && review.kind === 'read') || (m === 'pilsa' && review.kind === 'pilsa'))) setReview(null) }
+  const setMode = (m: Mode) => { if (m === 'listen') tut('mode:listen'); if (m === 'pilsa') tut('mode:pilsa'); setMenuH(null); setModeState(m); saveSettings({ mode: m }); endLive(); if (m !== 'listen') au.current.pause(); if (review && !((m === 'read' && review.kind === 'read') || (m === 'pilsa' && review.kind === 'pilsa'))) setReview(null) }
 
   // ---------- audio ----------
   const au = useRef<HTMLAudioElement>(new Audio())
@@ -277,7 +290,7 @@ export default function App() {
         {sheet === 'log' && <LogSheet onClose={() => setSheet(null)} onOpen={l => startReview(l, 'read')} />}
         {sheet === 'collect' && <CollectPanel onGo={goFlash} ver={ver} toast={toast} />}
         {sheet === 'group' && <GroupSheet onClose={() => setSheet(null)} toast={toast} openAccount={() => setSheet('account')} />}
-        {sheet === 'account' && <AccountSheet onClose={() => setSheet(null)} toast={toast} />}
+        {sheet === 'account' && <AccountSheet onClose={() => setSheet(null)} toast={toast} onTutorial={startTutorial} />}
       </InPanel.Provider>
     </main>}
 
@@ -293,24 +306,27 @@ export default function App() {
       {LEFT_TABS.map(x => <button key={x.k} aria-pressed={left === x.k} title={x.t} onClick={() => setLeft(left === x.k ? null : x.k)}><span>{x.i()}</span>{x.t}</button>)}
     </nav>}
     {wide && left && <aside id="left" aria-label={LEFT_TABS.find(x => x.k === left)!.t}>
-      <button className="lclose" aria-label="닫기" title="닫기" onClick={() => setLeft(null)}>«</button>
+      <div className="pbar"><b>{LEFT_TABS.find(x => x.k === left)!.t === '성경' ? '성경 목록' : LEFT_TABS.find(x => x.k === left)!.t}</b><button className="fold" aria-label="패널 접기" title="접기" onClick={() => setLeft(null)}>«</button></div>
       <div className="sbody"><InPanel.Provider value={true}>
         {left === 'books' && <BookPicker key={pickBook ?? 0} cur={pos} startBook={pickBook} onClose={() => {}} onPick={(b, c) => go(b, c)} />}
         {left === 'log' && <LogSheet onClose={() => {}} onOpen={l => startReview(l, 'read')} />}
         {left === 'group' && <GroupSheet onClose={() => {}} toast={toast} openAccount={() => setLeft('account')} />}
-        {left === 'account' && <AccountSheet onClose={() => {}} toast={toast} />}
+        {left === 'account' && <AccountSheet onClose={() => {}} toast={toast} onTutorial={startTutorial} />}
       </InPanel.Provider></div>
     </aside>}
 
     {wide && <aside id="side" className={sideOpen ? '' : 'folded'}>
       {sideOpen ? <>
-        <button className="rclose" aria-label="모아보기 접기" title="접기" onClick={() => setSideOpen(false)}>»</button>
+        <div className="pbar"><b>모아보기</b><button className="fold" aria-label="모아보기 접기" title="접기" onClick={() => setSideOpen(false)}>»</button></div>
         <div className="sbody"><InPanel.Provider value={true}><CollectPanel onGo={goFlash} ver={ver} toast={toast} /></InPanel.Provider></div>
       </> : <button className="ropen" title="모아보기 펼치기" onClick={() => setSideOpen(true)}><IcMarker size={26} />모아보기</button>}
     </aside>}
     {menuH && <HLMenu key={menuH.id} h={menuH} toast={toast} onClose={() => setMenuH(null)} onDict={() => { setSheet({ dict: menuH }); setMenuH(null) }} onMemo={() => { setSheet({ memo: menuH }); setMenuH(null) }} />}
     {sheet && typeof sheet === 'object' && 'memo' in sheet && <MemoSheet ch={ch} h={sheet.memo} toast={toast} onClose={() => setSheet(null)} />}
     {sheet && typeof sheet === 'object' && 'dict' in sheet && <DictSheet ch={ch} h={sheet.dict} onClose={() => setSheet(null)} onGo={goFlash} />}
+    {tutOn && !gate && <Tutorial sheetOpen={!!(sheet && typeof sheet === 'object')} onClose={() => setTutOn(false)} />}
+    {gate === 'install' && <InstallScreen toast={toast} onBrowse={setBrowse} />}
+    {gate === 'auth' && <AuthScreen toast={toast} onBrowse={setBrowse} onDone={() => { let done = false; try { done = localStorage.getItem('md.tutDone') === '1' } catch { /* */ } if (!done) setTimeout(startTutorial, 300) }} />}
     {toastMsg && <div className="toast" role="status">{toastMsg}</div>}
   </div>)
 }

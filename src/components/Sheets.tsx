@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState
 import { BOOKS, bookName, loadBook, makeChapter, unit, type Chapter } from '../lib/bible'
 import { allHLs, deleteHL, deleteLog, hlText, logs, pal, saveSettings, settings, updateHL, type HLItem, type LogItem } from '../lib/model'
 import { DICT } from '../data/dict'
+import { tut } from '../lib/tut'
 
 /** On PC the same screens render inside the right-hand panel instead of a bottom sheet. */
 export const InPanel = createContext(false)
@@ -40,13 +41,13 @@ export function HLMenu({ h, onClose, onDict, onMemo, toast }: { h: HLItem; onClo
   return (
     <div id="menu" ref={ref} className={colors ? 'colors' : ''}>
       {colors ? palette.map(pp => (
-        <button key={pp.key} onClick={() => { updateHL(h, { color: pp.key }); saveSettings({ lastColor: pp.key }); onClose(); toast(`${pp.name}(으)로 바꿨어요`.replace('(으)로', josaRo(pp.name))) }}>
+        <button key={pp.key} onClick={() => { tut('hl:color'); updateHL(h, { color: pp.key }); saveSettings({ lastColor: pp.key }); onClose(); toast(`${pp.name}(으)로 바꿨어요`.replace('(으)로', josaRo(pp.name))) }}>
           <span className={'swatch' + (pp.key === h.color ? ' sel' : '')} style={{ background: `var(--dot-${pp.key})` }} />{pp.name}
         </button>)) : (<>
           <button onClick={onDict}>{ICON.dict}사전</button>
           <button onClick={() => setColors(true)}><span className="swatch" style={{ background: `var(--dot-${h.color})` }} />컬러</button>
           <button onClick={onMemo}>{ICON.memo}메모</button>
-          <button onClick={() => { deleteHL(h.id); onClose(); toast('형광펜을 지웠어요') }}>{ICON.del}삭제</button>
+          <button onClick={() => { tut('hl:delete'); deleteHL(h.id); onClose(); toast('형광펜을 지웠어요') }}>{ICON.del}삭제</button>
         </>)}
     </div>)
 }
@@ -71,7 +72,7 @@ export function MemoSheet({ ch, h, onClose, toast }: { ch: Chapter; h: HLItem; o
     <label htmlFor="memoBox" className="sub" style={{ display: 'block', marginTop: 0 }}>무슨 의미인지 적어 보세요</label>
     <textarea id="memoBox" autoFocus value={v} onChange={e => setV(e.target.value)} placeholder="예: 말 한마디도 하나님 앞에서 책임이 있다" />
     <div className="row"><button className="btn ghost" onClick={onClose}>취소</button>
-      <button className="btn" onClick={() => { updateHL(h, { memo: v.trim() }); onClose(); toast(v.trim() ? '메모를 저장했어요' : '메모를 지웠어요') }}>저장</button></div>
+      <button className="btn" onClick={() => { tut('hl:memo'); updateHL(h, { memo: v.trim() }); onClose(); toast(v.trim() ? '메모를 저장했어요' : '메모를 지웠어요') }}>저장</button></div>
   </Sheet>)
 }
 
@@ -127,6 +128,17 @@ export function PaletteEditor({ onDone }: { onDone: () => void }) {
   </div>)
 }
 
+/** small drop-down: a button that opens a list underneath */
+export function Pop({ label, aria, children, right = true }: { label: React.ReactNode; aria: string; children: (close: () => void) => React.ReactNode; right?: boolean }) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => { if (!open) return; const d = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false) }; document.addEventListener('pointerdown', d); return () => document.removeEventListener('pointerdown', d) }, [open])
+  return (<div className="pop" ref={ref}>
+    <button className="chip popbtn" aria-label={aria} aria-expanded={open} onClick={() => setOpen(!open)}>{label}</button>
+    {open && <div className={'popmenu' + (right ? ' r' : '')} role="menu">{children(() => setOpen(false))}</div>}
+  </div>)
+}
+
 /** 모아보기 — every highlight across the Bible. Tapping a card opens 사전·컬러·메모·삭제 right inside the card. */
 export function CollectPanel({ onGo, ver, toast }: { onGo: (b: number, c: number, v: number) => void; ver: number; toast: (m: string) => void }) {
   const [f, setF] = useState<string | null>(null)
@@ -147,10 +159,18 @@ export function CollectPanel({ onGo, ver, toast }: { onGo: (b: number, c: number
   const palette = settings().palette, all = allHLs()
   const toggle = (h: HLItem) => { if (openId === h.id) { setOpenId(null); setAct(null) } else { setOpenId(h.id); setAct(null); setMemo(h.memo || '') } }
   return (<>
-    <div className="ph"><h2>모아보기</h2><button className="chip" aria-pressed={edit} onClick={() => setEdit(!edit)}>✎ 형광펜 편집</button></div>
+    <div className="ph"><h2>모아보기</h2>
+      {!edit && <div className="phr">
+        <Pop aria="색으로 골라 보기" label={<>{f ? <><span className="dot" style={{ background: `var(--dot-${f})` }} />{pal(f).name}</> : '전체'} <small>{f ? all.filter(h => h.color === f).length : all.length}</small> ▾</>}>
+          {close => <>
+            <button role="menuitem" aria-checked={!f} onClick={() => { setF(null); close() }}>전체<small>{all.length}</small></button>
+            {palette.map(p => <button key={p.key} role="menuitem" aria-checked={f === p.key} onClick={() => { setF(p.key); close() }}><span className="dot" style={{ background: `var(--dot-${p.key})` }} />{p.name}<small>{all.filter(h => h.color === p.key).length}</small></button>)}
+          </>}
+        </Pop>
+        <Pop aria="모아보기 메뉴" label="⋯">{close => <button role="menuitem" onClick={() => { setEdit(true); close() }}>✎ 형광펜 종류 편집</button>}</Pop>
+      </div>}
+    </div>
     {edit ? <div className="card"><PaletteEditor onDone={() => setEdit(false)} /></div> : <>
-      <div className="chips"><button className="chip" aria-pressed={!f} onClick={() => setF(null)}>전체 {all.length}</button>
-        {palette.map(p => <button key={p.key} className="chip" aria-pressed={f === p.key} onClick={() => setF(p.key)}><span className="dot" style={{ background: `var(--dot-${p.key})` }} />{p.name} {all.filter(h => h.color === p.key).length}</button>)}</div>
       {list.length ? <div className="cards">{list.slice(0, 300).map(h => { const ch = chs[`${h.b}:${h.c}`]; if (!ch) return null
         let v = ch.offs.length - 1; while (v > 0 && ch.offs[v] > h.s) v--
         const isOpen = openId === h.id
@@ -165,14 +185,14 @@ export function CollectPanel({ onGo, ver, toast }: { onGo: (b: number, c: number
               <button aria-pressed={act === 'dict'} onClick={() => setAct(act === 'dict' ? null : 'dict')}>{ICON.dict}사전</button>
               <button aria-pressed={act === 'color'} onClick={() => setAct(act === 'color' ? null : 'color')}><span className="swatch" style={{ background: `var(--dot-${h.color})` }} />컬러</button>
               <button aria-pressed={act === 'memo'} onClick={() => setAct(act === 'memo' ? null : 'memo')}>{ICON.memo}메모</button>
-              <button onClick={() => { deleteHL(h.id); setOpenId(null); toast('형광펜을 지웠어요') }}>{ICON.del}삭제</button>
+              <button onClick={() => { tut('hl:delete'); deleteHL(h.id); setOpenId(null); toast('형광펜을 지웠어요') }}>{ICON.del}삭제</button>
               <button onClick={() => onGo(h.b, h.c, v)}>{ICON.go}본문</button>
             </div>
             {act === 'dict' && <div className="actbody"><DictBody ch={ch} h={h} onGo={onGo} quote={false} /></div>}
-            {act === 'color' && <div className="actbody chips">{palette.map(pp => <button key={pp.key} className="chip" aria-pressed={pp.key === h.color} onClick={() => { updateHL(h, { color: pp.key }); setAct(null); toast(`${pp.name}${josaRo(pp.name)} 바꿨어요`) }}><span className="dot" style={{ background: `var(--dot-${pp.key})` }} />{pp.name}</button>)}</div>}
+            {act === 'color' && <div className="actbody chips">{palette.map(pp => <button key={pp.key} className="chip" aria-pressed={pp.key === h.color} onClick={() => { tut('hl:color'); updateHL(h, { color: pp.key }); setAct(null); toast(`${pp.name}${josaRo(pp.name)} 바꿨어요`) }}><span className="dot" style={{ background: `var(--dot-${pp.key})` }} />{pp.name}</button>)}</div>}
             {act === 'memo' && <div className="actbody">
               <textarea autoFocus value={memo} onChange={e => setMemo(e.target.value)} placeholder="무슨 의미인지 적어 보세요" style={{ minHeight: 90 }} />
-              <div className="row"><button className="btn ghost" onClick={() => setAct(null)}>취소</button><button className="btn" onClick={() => { updateHL(h, { memo: memo.trim() }); setAct(null); toast(memo.trim() ? '메모를 저장했어요' : '메모를 지웠어요') }}>저장</button></div>
+              <div className="row"><button className="btn ghost" onClick={() => setAct(null)}>취소</button><button className="btn" onClick={() => { tut('hl:memo'); updateHL(h, { memo: memo.trim() }); setAct(null); toast(memo.trim() ? '메모를 저장했어요' : '메모를 지웠어요') }}>저장</button></div>
             </div>}
           </div>}
         </div>) })}</div>
