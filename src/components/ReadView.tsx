@@ -100,7 +100,8 @@ export default function ReadView(p: Props) {
   const nextOpen = (v: number[], from: number) => { for (let k = from + 1; k < ch.verses.length; k++) if (!v.includes(k)) return k; return -1 }
   const follow = (vi: number) => requestAnimationFrame(() => {
     const el = document.getElementById('v' + vi); if (!el) return
-    const r = el.getBoundingClientRect(); if (r.bottom > innerHeight * 0.8 || r.top < 80) el.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    // 체크하면 다음 읽을 절이 화면 위쪽 3분의 1쯤에 오도록 자동으로 내려가요
+    const r = el.getBoundingClientRect(); window.scrollTo({ top: Math.max(0, scrollY + r.top - innerHeight * 0.3), behavior: 'smooth' })
   })
   function check(vi: number) {
     const r = getRD(ch.b, ch.c); const v = [...r.v, vi]
