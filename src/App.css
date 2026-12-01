@@ -411,11 +411,3 @@ kbd{font:500 11px var(--ui);color:var(--muted);border:1px solid var(--line);bord
 header{transition:transform .22s ease}
 header.hid{transform:translateY(calc(-100% - env(safe-area-inset-top,0px)));box-shadow:none}
 @media (prefers-reduced-motion:reduce){header{transition:none}}
-
-/* 옆으로 밀어 모드 바꿀 때 살짝 미끄러지듯 */
-@media (prefers-reduced-motion:no-preference){
-  .app.slide-next main{animation:slideL .28s ease-out}
-  .app.slide-prev main{animation:slideR .28s ease-out}
-  @keyframes slideL{from{transform:translateX(36px);opacity:.4}}
-  @keyframes slideR{from{transform:translateX(-36px);opacity:.4}}
-}

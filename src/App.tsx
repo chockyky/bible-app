@@ -51,7 +51,6 @@ export default function App() {
   const [liveFs, setLiveFs] = useState<number | null>(null)   // 글자 크기를 바꾸는 동안의 임시 크기
   // 아래로 읽어 내려가면 위쪽 영역을 숨기고, 조금이라도 위로 올리면 다시 보여줌
   const [hideHead, setHideHead] = useState(false)
-  const [slide, setSlide] = useState<null | 'next' | 'prev'>(null)
   useEffect(() => {
     let last = scrollY, acc = 0
     const f = () => {
@@ -64,16 +63,6 @@ export default function App() {
   }, [])
   const toast = useCallback((m: string) => { setToast(m); clearTimeout(toastT.current); toastT.current = window.setTimeout(() => setToast(null), 1800) }, [])
   usePinchFont(settings().fontSize, setLiveFs, true)
-  const swipeRef = useRef<(d: 'next' | 'prev') => void>(() => {})
-  useEffect(() => {
-    let st: { x: number; y: number; t: number } | null = null
-    const ok = (e: TouchEvent) => { const t = e.target as HTMLElement; return !t.closest('#text,#player,.tabbar,header,input,.sheet,#menu,.fpop') }
-    const ts = (e: TouchEvent) => { st = e.touches.length === 1 && ok(e) ? { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() } : null }
-    const te = (e: TouchEvent) => { if (!st) return; const t = e.changedTouches[0], dx = t.clientX - st.x, dy = t.clientY - st.y
-      if (Math.abs(dx) > 70 && Math.abs(dy) < 45 && Date.now() - st.t < 700) swipeRef.current(dx < 0 ? 'next' : 'prev'); st = null }
-    document.addEventListener('touchstart', ts, { passive: true }); document.addEventListener('touchend', te, { passive: true })
-    return () => { document.removeEventListener('touchstart', ts); document.removeEventListener('touchend', te) }
-  }, [])
   useEffect(() => { const q = matchMedia('(min-width:1100px)'); const f = () => setWide(q.matches); q.addEventListener('change', f); return () => q.removeEventListener('change', f) }, [])
 
   // load chapter text + audio timings
@@ -180,14 +169,6 @@ export default function App() {
 
   if (!ch) return <div className="loading">말씀동행</div>
   const listening = mode === 'listen'
-  const ORDER: Mode[] = ['read', 'listen', 'pilsa']
-  swipeRef.current = (d: 'next' | 'prev') => { if (!page && (mode === 'pilsa' || (mode === 'listen' && !withRead))) swipeMode(d) }
-  function swipeMode(d: 'next' | 'prev') {
-    const i = ORDER.indexOf(mode) + (d === 'next' ? 1 : -1)
-    if (i < 0 || i >= ORDER.length) return
-    setSlide(d); setMode(ORDER[i]); toast(MODE[ORDER[i]].tab)
-    setTimeout(() => setSlide(null), 320)
-  }
   const page = !wide && typeof sheet === 'string' && sheet in PAGE_TITLE
   const showRead = mode === 'read' || (listening && withRead)
   const prev = prevChapter(ch.b, ch.c), next = nextChapter(ch.b, ch.c)
@@ -208,7 +189,7 @@ export default function App() {
     }
   }
 
-  return (<div className={'app' + (slide ? ' slide-' + slide : '') + (listening ? ' listening' : '') + (wide ? (sideOpen ? ' side-open' : ' side-folded') + (left ? ' left-open' : ' left-rail') : '')} style={fs}>
+  return (<div className={'app' + (listening ? ' listening' : '') + (wide ? (sideOpen ? ' side-open' : ' side-folded') + (left ? ' left-open' : ' left-rail') : '')} style={fs}>
     {!page && <header className={hideHead && !menuH ? 'hid' : ''}><div className="bar">
       <div className="booksel" role="group" aria-label="책과 장 고르기">
         <button className="bk" onClick={() => { setPickBook(undefined); open('books') }}><IcBook size={18} /><b>{ch.name}</b><IcDown /></button>
@@ -236,13 +217,13 @@ export default function App() {
         onTapHL={h => setMenuH(cur => cur?.id === h.id ? null : h)} onTapMemo={h => setSheet({ memo: h })} onSeekVerse={i => { seekVerse(i); if (au.current.paused) au.current.play().catch(() => {}) }}
         onSeen={vi => track('read', ch.b, ch.c, vi, reviewHere?.kind === 'read' ? reviewHere.log.id : undefined)} trackReading={mode === 'read'}
         toast={toast} onCloseMenu={() => setMenuH(null)}
-        onSwipe={d => swipeMode(d)} />
+        onSwipe={d => { const t = d === 'next' ? next : prev; if (t) { go(t[0], t[1]); toast(`${BOOKS[t[0] - 1].name} ${t[1]}${unit(t[0])}`) } }} />
       <div className="endcard">
         <div className="endtitle">{ch.name} {ch.c}{unit(ch.b)} 끝</div>
         {next && <button className="nextbtn" onClick={() => { if (listening) autoplay.current = !au.current.paused; go(next[0], next[1]) }}>
           <span><small>다음 {unit(next[0]) === '편' ? '편' : '장'}</small>{BOOKS[next[0] - 1].name} {next[1]}{unit(next[0])}</span><IcRight size={22} /></button>}
         {prev && <button className="prevbtn" onClick={() => go(prev[0], prev[1])}><IcLeft size={16} />이전: {BOOKS[prev[0] - 1].name} {prev[1]}{unit(prev[0])}</button>}
-        <p className="hint2">본문을 옆으로 밀면 읽기 · 듣기 · 필사로 넘어가요</p>
+        <p className="hint2">본문을 옆으로 밀어도 장을 넘길 수 있어요</p>
       </div>
     </main>}
 
