@@ -142,7 +142,7 @@ export function GroupSheet({ onClose, toast, openAccount }: { onClose: () => voi
   if (open) return <GroupDetail g={open} me={me} onBack={() => { setOpen(null); load() }} onClose={onClose} toast={toast} />
   const create = async (e: React.FormEvent) => { e.preventDefault(); if (!name.trim()) return
     const { data, error } = await sb!.rpc('create_group', { group_name: name.trim() }); if (error) { toast('그룹을 만들지 못했어요'); return }
-    setName(''); setForm(null); toast('그룹을 만들었어요 · 멤버 관리에서 지인을 초대해요'); await load(); setOpen(data) }
+    setName(''); setForm(null); toast('그룹을 만들었어요 · 멤버 관리에서 초대해요'); await load(); setOpen(data) }
   const join = async (e: React.FormEvent) => { e.preventDefault(); if (!code.trim()) return
     const { data, error } = await sb!.rpc('join_group', { invite: code.trim() }); if (error) { toast('그 코드의 그룹을 찾지 못했어요'); return }
     setCode(''); setForm(null); toast(`'${data.name}'에 들어갔어요`); await load(); setOpen(data) }
@@ -210,7 +210,7 @@ function GroupDetail({ g, me, onBack, onClose, toast }: { g: Group; me: string; 
     {manage && <div className="card mgmt">
       <div className="sub" style={{ marginTop: 0 }}>멤버 {members.length}명</div>
       <ul className="mlist2">{members.map(m => <li key={m.user_id}>{nameOf(m.user_id)}{m.user_id === g.owner && <span className="badge2">만든 사람</span>}</li>)}</ul>
-      {!invite ? <button className="btn" onClick={() => setInvite(true)}>지인 초대하기</button>
+      {!invite ? <button className="btn" onClick={() => setInvite(true)}>초대하기</button>
         : <div className="invite"><span className="ref">이 코드를 받은 사람이 <b>그룹 → 초대 코드로 참여하기</b>에 넣으면 들어와요</span>
           <div className="code">{g.code}</div><button className="btn" onClick={share}>초대 문구 보내기</button></div>}
       <div className="profout">{leave
