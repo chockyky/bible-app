@@ -78,33 +78,48 @@ export function MemoSheet({ ch, h, onClose, toast }: { ch: Chapter; h: HLItem; o
 
 let namesP: Promise<Record<string, [string, number, number[][]]>> | null = null
 const loadNames = () => (namesP ||= fetch(`${import.meta.env.BASE_URL}names.json`).then(r => r.json()))
-// 인물 설명 (이름 → [영어 이름, 설명])
-let peopleP: Promise<Record<string, [string, string]>> | null = null
-const loadPeople = () => (peopleP ||= fetch(`${import.meta.env.BASE_URL}people.json`).then(r => r.json()).catch(() => ({})))
+// 인물·지명 설명 (이름 → [[인물|지명, 영어 이름, 설명], …]) 과 성경 용어·옛말 설명
+type Desc = Record<string, [string, string, string][]>
+type Term = { w: string; c: string; en: string; d: string; n: number }
+let descP: Promise<Desc> | null = null, termsP: Promise<Term[]> | null = null
+const loadDesc = () => (descP ||= fetch(`${import.meta.env.BASE_URL}names-desc.json`).then(r => r.json()).catch(() => ({})))
+const loadTerms = () => (termsP ||= fetch(`${import.meta.env.BASE_URL}terms.json`).then(r => r.json()).catch(() => []))
+const JOSA = /^(이|가|을|를|의|과|와|은|는|에|에서|으로|로|도|만|이라|이요|이니)?$/
+/** 칠한 글 안에 용어가 있나 (한 글자 말은 그 말만 칠했을 때만: 종·점·홀처럼 다른 낱말 속에 흔히 들어 있어서) */
+const hasTerm = (txt: string, w: string) => w.length > 1 ? txt.includes(w) : txt.trim().startsWith(w) && JOSA.test(txt.trim().slice(1))
 /** 사전 내용: 옛말·성경 용어, 인명·지명, 이 절의 다른 단어, 개역한글 각주 */
 export function DictBody({ ch, h, onGo, quote = true }: { ch: Chapter; h: HLItem; onGo: (b: number, c: number, v: number) => void; quote?: boolean }) {
   const [names, setNames] = useState<Record<string, [string, number, number[][]]> | null>(null)
-  const [people, setPeople] = useState<Record<string, [string, string]>>({})
-  useEffect(() => { loadNames().then(setNames); loadPeople().then(setPeople) }, [])
+  const [desc, setDesc] = useState<Desc>({})
+  const [terms, setTerms] = useState<Term[]>([])
+  useEffect(() => { loadNames().then(setNames); loadDesc().then(setDesc); loadTerms().then(setTerms) }, [])
   const txt = hlText(ch, h)
   let a = ch.offs.length - 1; while (a > 0 && ch.offs[a] > h.s) a--
   let b = ch.offs.length - 1; while (b > 0 && ch.offs[b] > h.e) b--
   const vtxt = ch.verses.slice(a, b + 1).map(v => v[2]).join(' ')
-  const hit = DICT.filter(d => d.k.some(k => txt.includes(k)))
-  const near = DICT.filter(d => !hit.includes(d) && d.k.some(k => vtxt.includes(k)))
+  // 용어: 길게 맞는 말부터, 같은 말이 앱에 직접 쓴 풀이(DICT)에도 있으면 하나만
+  const tHit = terms.filter(t => hasTerm(txt, t.w)).sort((x, y) => y.w.length - x.w.length).slice(0, 8)
+  const tw = new Set(tHit.map(t => t.w))
+  const hit = DICT.filter(d => !tw.has(d.w) && d.k.some(k => txt.includes(k)))
+  // 이 절의 다른 단어: 너무 흔한 말(저희·가로되 등)은 빼고 몇 개만
+  const tNear = terms.filter(t => !tw.has(t.w) && t.w.length > 1 && t.n < 700 && vtxt.includes(t.w)).sort((x, y) => y.w.length - x.w.length).slice(0, 6)
+  const nw = new Set([...tw, ...tNear.map(t => t.w)])
+  const near = DICT.filter(d => !hit.includes(d) && !nw.has(d.w) && d.k.some(k => vtxt.includes(k))).slice(0, 4)
+  const termCard = (t: Term) => <div className="dict" key={'t' + t.w}><h3>{t.w}{t.en && <em className="en">{t.en}</em>}<span>{t.c}</span></h3><p className="pdesc">{t.d}</p></div>
   const nm = names ? Object.keys(names).filter(w => w.length > 1 && txt.includes(w)).sort((x, y) => y.length - x.length).slice(0, 6) : []
   const notes = [...new Set(ch.verses.slice(a, b + 1).flatMap(v => v[3]))]
   return (<>
     {quote && <div className="quote" style={{ ['--c' as any]: `var(--hl-${h.color})` }}>{txt}</div>}
+    {tHit.map(termCard)}
     {hit.map(d => <div className="dict" key={d.w}><h3>{d.w}</h3><p>{d.d}</p></div>)}
     {nm.map(w => { const [t, n, refs] = names![w]; return (
-      <div className="dict" key={w}><h3>{w}{people[w]?.[0] && <em className="en">{people[w][0]}</em>}<span>{t} · 성경에 {n}번</span></h3>
-        {people[w] && <p className="pdesc">{people[w][1]}</p>}
+      <div className="dict" key={w}><h3>{w}{desc[w]?.[0]?.[1] && <em className="en">{desc[w][0][1]}</em>}<span>{t} · 성경에 {n}번</span></h3>
+        {(desc[w] || []).map(([k, , d], i) => <p className="pdesc" key={i}>{desc[w].length > 1 && <b className="dk">{k}</b>}{d}</p>)}
         <div className="chips" style={{ marginTop: 6 }}>{refs.slice(0, 12).map(([rb, rc, rv], i) =>
           <button key={i} className="chip" onClick={() => onGo(rb, rc, rv - 1)}>{BOOKS[rb - 1].short} {rc}:{rv}</button>)}</div></div>) })}
-    {nm.some(w => people[w]) && <p className="src">인물 설명: GODpia 성경사전(㈜아가페출판사)을 참고해 새로 요약</p>}
-    {!hit.length && !nm.length && <p className="empty">칠한 부분에서 사전에 있는 단어를 찾지 못했어요.</p>}
-    {near.length > 0 && <><div className="sub">이 절의 다른 단어</div>{near.map(d => <div className="dict" key={d.w}><h3>{d.w}</h3><p>{d.d}</p></div>)}</>}
+    {(nm.some(w => desc[w]) || tHit.length > 0) && <p className="src">설명: GODpia 성경사전(㈜아가페출판사)을 참고해 새로 요약</p>}
+    {!hit.length && !tHit.length && !nm.length && <p className="empty">칠한 부분에서 사전에 있는 단어를 찾지 못했어요.</p>}
+    {(near.length > 0 || tNear.length > 0) && <><div className="sub">이 절의 다른 단어</div>{tNear.map(termCard)}{near.map(d => <div className="dict" key={d.w}><h3>{d.w}</h3><p>{d.d}</p></div>)}</>}
     {notes.length > 0 && <><div className="sub">개역한글 각주</div>{notes.map(n => <div className="dict" key={n}><p>{n}</p></div>)}</>}
   </>)
 }

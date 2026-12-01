@@ -570,3 +570,4 @@ header{padding-top:16px}
 .dict h3 .en{font:italic 400 12px var(--ui);color:var(--muted);margin-left:6px}
 .dict .pdesc{margin:6px 0 4px;line-height:1.7}
 .src{font:11px var(--ui);color:var(--muted);margin:8px 0 0}
+.dict .dk{font:700 11px var(--ui);color:var(--accent);margin-right:6px}
