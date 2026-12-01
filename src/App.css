@@ -333,3 +333,19 @@ kbd{font:500 11px var(--ui);color:var(--muted);border:1px solid var(--line);bord
 @media (max-width:420px){ .booksel button{font-size:15px;padding:8px 8px} .pn button{padding:8px 8px 8px 6px;font-size:13px} }
 .lg .mk::before,.fd .mk::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--mc);margin-right:5px;vertical-align:1px}
 .wkr span{display:inline-flex;align-items:center;gap:4px}
+
+/* 글자 크기 */
+.fontctl{position:relative;margin-left:auto}
+.bar2 .fontctl + .pill.pen{margin-left:8px}
+.fbtn{gap:1px;padding:5px 10px;align-items:baseline}
+.fbtn .ga-s{font-size:12px;font-weight:600}
+.fbtn .ga-l{font-size:17px;font-weight:700}
+.fpop{position:absolute;right:0;top:calc(100% + 8px);z-index:30;width:min(320px,calc(100vw - 32px));background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:14px}
+.fhead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+.fhead span{font:500 13px var(--ui);color:var(--muted);font-variant-numeric:tabular-nums}
+.frow{display:flex;align-items:center;gap:10px}
+.frow button{flex:none;width:48px;height:44px;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:12px;font:700 13px var(--ui);display:flex;align-items:center;justify-content:center;gap:1px;cursor:pointer}
+.frow button:disabled{opacity:.35}
+.frow input{flex:1;accent-color:var(--accent);min-width:0}
+.fsample{font-family:var(--read);line-height:1.8;margin:12px 0 4px;word-break:keep-all}
+.fhint{font:500 12px var(--ui);color:var(--muted);margin:0}

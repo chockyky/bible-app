@@ -72,8 +72,8 @@ export default function ReadView(p: Props) {
       if (dy) { scrollBy(0, dy); move(g.x, g.y) }
       requestAnimationFrame(auto)
     }
-    const ts = (e: TouchEvent) => { lastTouch = Date.now(); const t = e.touches[0]; start(t.clientX, t.clientY, true) }
-    const tm = (e: TouchEvent) => { const t = e.touches[0]; if (g?.drag) e.preventDefault(); move(t.clientX, t.clientY) }
+    const ts = (e: TouchEvent) => { lastTouch = Date.now(); if (e.touches.length > 1) { if (g) clearTimeout(g.timer); setTmp(null); setLoupe(null); g = null; return } const t = e.touches[0]; start(t.clientX, t.clientY, true) }
+    const tm = (e: TouchEvent) => { if (e.touches.length > 1) return; const t = e.touches[0]; if (g?.drag) e.preventDefault(); move(t.clientX, t.clientY) }
     const te = (e: TouchEvent) => { lastTouch = Date.now(); const t = e.changedTouches[0]; if (g && (g.drag || !g.moved)) e.preventDefault(); end(t.clientX, t.clientY) }
     const tc = () => { if (g) clearTimeout(g.timer); setTmp(null); setLoupe(null); g = null }
     const md = (e: MouseEvent) => { if (Date.now() - lastTouch < 800 || e.button !== 0) return; start(e.clientX, e.clientY, false) }

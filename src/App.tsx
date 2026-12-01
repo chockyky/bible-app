@@ -7,6 +7,7 @@ import ReadView from './components/ReadView'
 import PilsaView from './components/PilsaView'
 import { BookPicker, CollectPanel, DictSheet, HLMenu, InPanel, LogSheet, MemoSheet, MODE, dayLabel, hm, logRef } from './components/Sheets'
 import { AccountSheet, GroupSheet } from './components/Cloud'
+import { FontButton, usePinchFont } from './components/FontControl'
 import { IcBook, IcDown, IcHistory, IcLeft, IcMarker, IcRight, IcUser, IcUsers } from './components/Icons'
 
 type SheetKind = null | 'books' | 'log' | 'collect' | 'group' | 'account' | { memo: HLItem } | { dict: HLItem }
@@ -47,7 +48,9 @@ export default function App() {
     else setSheet(k)
   }
   const toastT = useRef<number>(0)
+  const [liveFs, setLiveFs] = useState<number | null>(null)   // 글자 크기를 바꾸는 동안의 임시 크기
   const toast = useCallback((m: string) => { setToast(m); clearTimeout(toastT.current); toastT.current = window.setTimeout(() => setToast(null), 1800) }, [])
+  usePinchFont(settings().fontSize, setLiveFs, true)
   useEffect(() => { const q = matchMedia('(min-width:1100px)'); const f = () => setWide(q.matches); q.addEventListener('change', f); return () => q.removeEventListener('change', f) }, [])
 
   // load chapter text + audio timings
@@ -158,7 +161,7 @@ export default function App() {
   const showRead = mode === 'read' || (listening && withRead)
   const prev = prevChapter(ch.b, ch.c), next = nextChapter(ch.b, ch.c)
   const dur = au.current.duration || tm?.d || 0
-  const fs = { ['--fs' as any]: s.fontSize + 'px' }
+  const fs = { ['--fs' as any]: (liveFs ?? s.fontSize) + 'px' }
   const palette = s.palette
   const pcKey = pc < 0 ? null : palette[pc]?.key ?? null
   const penKey = mode === 'pilsa' ? pcKey : s.lastColor
@@ -188,6 +191,7 @@ export default function App() {
       <div className="seg" role="tablist" aria-label="모드">
         {(['read', 'listen', 'pilsa'] as Mode[]).map(m => <button key={m} role="tab" aria-selected={mode === m} onClick={() => setMode(m)}>{MODE[m].tab}</button>)}
       </div>
+      <FontButton size={s.fontSize} onLive={setLiveFs} />
       {mode === 'pilsa' && <button className="pill pen" data-none={mode === 'pilsa' && !pcKey ? '1' : '0'} onPointerDown={e => e.preventDefault()} onMouseDown={e => e.preventDefault()} onClick={() => cyclePen(1)}
         aria-label={mode === 'pilsa' ? '필사 형광펜 바꾸기 (Tab)' : '기본 형광펜 바꾸기'} title={mode === 'pilsa' ? 'Tab으로도 바꿀 수 있어요' : '꾹 눌러 칠할 때 쓰는 색'}>
         <span className="dot" style={penKey ? { background: `var(--dot-${penKey})` } : undefined} />{penKey ? pal(penKey).name : '형광펜 없음'}{hasTab && <kbd>Tab</kbd>}
