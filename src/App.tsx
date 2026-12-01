@@ -49,6 +49,18 @@ export default function App() {
   }
   const toastT = useRef<number>(0)
   const [liveFs, setLiveFs] = useState<number | null>(null)   // 글자 크기를 바꾸는 동안의 임시 크기
+  // 아래로 읽어 내려가면 위쪽 영역을 숨기고, 조금이라도 위로 올리면 다시 보여줌
+  const [hideHead, setHideHead] = useState(false)
+  useEffect(() => {
+    let last = scrollY, acc = 0
+    const f = () => {
+      const y = scrollY, d = y - last; last = y
+      if (y < 60) { acc = 0; setHideHead(false); return }
+      acc = (acc > 0) === (d > 0) ? acc + d : d
+      if (acc > 24) setHideHead(true); else if (acc < -12) setHideHead(false)
+    }
+    addEventListener('scroll', f, { passive: true }); return () => removeEventListener('scroll', f)
+  }, [])
   const toast = useCallback((m: string) => { setToast(m); clearTimeout(toastT.current); toastT.current = window.setTimeout(() => setToast(null), 1800) }, [])
   usePinchFont(settings().fontSize, setLiveFs, true)
   useEffect(() => { const q = matchMedia('(min-width:1100px)'); const f = () => setWide(q.matches); q.addEventListener('change', f); return () => q.removeEventListener('change', f) }, [])
@@ -178,7 +190,7 @@ export default function App() {
   }
 
   return (<div className={'app' + (listening ? ' listening' : '') + (wide ? (sideOpen ? ' side-open' : ' side-folded') + (left ? ' left-open' : ' left-rail') : '')} style={fs}>
-    {!page && <header><div className="bar">
+    {!page && <header className={hideHead && !menuH ? 'hid' : ''}><div className="bar">
       <div className="booksel" role="group" aria-label="책과 장 고르기">
         <button className="bk" onClick={() => { setPickBook(undefined); open('books') }}><IcBook size={18} /><b>{ch.name}</b><IcDown /></button>
         <button className="cp" onClick={() => { setPickBook(ch.b); open('books') }}>{ch.c}{unit(ch.b)}<IcDown /></button>
