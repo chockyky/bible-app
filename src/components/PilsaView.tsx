@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Chapter } from '../lib/bible'
 import { align, isJamo, isPunct, isSp, type Aligned } from '../lib/align'
+import { isNoVerse, nextReal } from '../lib/bible'
 import { chapterHLs, getPS, paint, savePS, type HLItem, type PS } from '../lib/model'
 
 type Props = {
@@ -14,8 +15,8 @@ export default function PilsaView(p: Props) {
   const n = ch.verses.length
   const firstOpen = () => {
     if (p.review) { const k = [...p.review.set].sort((a, b) => a - b).find(v => !doneSince(v)); return k ?? [...p.review.set][0] }
-    for (let v = 0; v < n; v++) if (!getPS(ch.b, ch.c, v).done) return v
-    return n - 1
+    for (let v = 0; v < n; v++) if (!isNoVerse(ch, v) && !getPS(ch.b, ch.c, v).done) return v
+    return Math.max(0, nextReal(ch, n, -1))
   }
   const doneSince = (v: number) => { const r = getPS(ch.b, ch.c, v); return r.done && (!p.review || (r.at || 0) >= p.review.since) }
   const [cur, setCur] = useState(firstOpen)
@@ -54,7 +55,7 @@ export default function PilsaView(p: Props) {
     })
   }
   const o = ch.chars[cur]
-  const A = useMemo(() => align(o, rec.t, !showErr), [o, rec.t, showErr])
+  const A = useMemo(() => align(o, rec.t, true), [o, rec.t])   // 쓴 데까지만 맞춰 봐요 (안 쓴 뒷부분은 빨갛게 하지 않음)
   const allRight = (t: string) => { const a = align(o, t, false); return a.dist === 0 && t.trim() !== '' }
 
   function update(nw: string) {
@@ -99,7 +100,8 @@ export default function PilsaView(p: Props) {
       if (nx !== undefined) go(nx); else setRec(done)
       return
     }
-    if (cur < n - 1) go(cur + 1); else { setRec(done); p.onChapterDone() }
+    const nx = nextReal(ch, cur)   // "(없음)" 절은 건너뛰어요
+    if (nx >= 0) go(nx); else { setRec(done); p.onChapterDone() }
   }
 
   /** 커서를 놓을 곳: 첫 번째로 틀린 글자 바로 앞, 또는 빠진 글자가 들어갈 자리 */
@@ -136,7 +138,9 @@ export default function PilsaView(p: Props) {
   const caret = <span className="caret" key="caret" />
   const typed = (i: number, extra = '') => {
     const c = rec.c[i], w = A.wrong[i] && (showErr ? !(composing && i === t.length - 1) : !pending(i))
-    return [i === sel && focus ? caret : null, <span key={'t' + i} className={'tc' + extra + (w ? ' x' : '') + (c ? ' h' : '')} style={c ? { ['--c' as any]: `var(--hl-${c})` } : undefined}>{t[i]}</span>]
+    // 틀린 글자는 그 자리에 들어가야 할 본문 글자를 빨갛게 보여 줘요 (더 쓴 글자는 빨간 줄)
+    const show = w && !extra && A.map[i] >= 0 ? o[A.map[i]] : t[i]
+    return [i === sel && focus ? caret : null, <span key={'t' + i} className={'tc' + extra + (w ? (extra ? ' xtra' : ' fix') : '') + (c ? ' h' : '')} style={c ? { ['--c' as any]: `var(--hl-${c})` } : undefined}>{show}</span>]
   }
   const nodes: any[] = [...(ins[-1] || []).map(i => typed(i, ' ins'))]
   for (let k = 0; k < o.length; k++) {
@@ -146,18 +150,20 @@ export default function PilsaView(p: Props) {
       const c = L >= 0 && N >= 0 && rec.c[L] && rec.c[L] === rec.c[N] ? rec.c[L] : null
       nodes.push(c ? <span key={'s' + k} className="tc h" style={{ ['--c' as any]: `var(--hl-${c})` }}> </span> : ' ')
     } else if (atK[k] >= 0) nodes.push(typed(atK[k]))
-    else nodes.push(<span key={'g' + k} className={'g' + ((showErr || k < A.upto) && t.length && !isPunct(o[k]) ? ' miss' : '')}>{o[k]}</span>)
+    else nodes.push(<span key={'g' + k} className={k < A.upto && t.length && !isPunct(o[k]) ? 'fix' : 'g'}>{o[k]}</span>)
     ;(ins[k] || []).forEach(i => nodes.push(typed(i, ' ins')))
   }
   if (caretK !== null && caretK >= o.length) nodes.push(caret)
   const pend = t.length && A.wrong[t.length - 1] && pending(t.length - 1) ? 1 : 0
   const errs = Math.max(0, A.dist - pend)
-  const doneCount = ch.verses.reduce((k, _v, v) => k + (getPS(ch.b, ch.c, v).done ? 1 : 0), 0)
+  const real = ch.verses.reduce((k, _v, v) => k + (isNoVerse(ch, v) ? 0 : 1), 0)
+  const doneCount = ch.verses.reduce((k, _v, v) => k + (!isNoVerse(ch, v) && getPS(ch.b, ch.c, v).done ? 1 : 0), 0)
 
   // other verses: done ones show what was typed (with shared highlight colors, tappable); others show the text
   const hls = useMemo(() => chapterHLs(ch.b, ch.c), [ch, p.ver])
   const hlAt = (q: number) => hls.find(h => h.s <= q && q <= h.e) || null
   const verseRow = (v: number) => {
+    if (isNoVerse(ch, v)) return <div key={v} className="pv nov" data-v={v}><div className="n">{ch.verses[v][0]}</div><div className="ty">(없음) <small>{ch.verses[v][3][0] || ''}</small></div></div>
     const r = getPS(ch.b, ch.c, v), rc = p.review?.set.has(v)
     const st = rc ? { ['--mc' as any]: `var(--m-${p.review!.mode})` } : undefined
     const body: any[] = []
@@ -175,11 +181,11 @@ export default function PilsaView(p: Props) {
   const onListClick = (e: React.MouseEvent) => {
     const m = (e.target as HTMLElement).closest('.hl[data-h]') as HTMLElement | null
     if (m) { const h = hls.find(h => h.id === m.dataset.h); if (h) { p.onTapHL(h); return } }
-    const r = (e.target as HTMLElement).closest('.pv') as HTMLElement | null; if (r) go(+r.dataset.v!)
+    const r = (e.target as HTMLElement).closest('.pv') as HTMLElement | null; if (r && !isNoVerse(ch, +r.dataset.v!)) go(+r.dataset.v!)
   }
 
   return (<>
-    <div className="prog"><span>{doneCount} / {n}절</span><div className="track"><div className="bar-fill" style={{ width: (doneCount / n * 100) + '%' }} /></div></div>
+    <div className="prog"><span>{doneCount} / {real}절</span><div className="track"><div className="bar-fill" style={{ width: (doneCount / real * 100) + '%' }} /></div></div>
     <div onClick={onListClick}>{before}</div>
     <section className={'cur' + (focus ? ' focus' : '')} ref={card}>
       <div className="note" onClick={() => { inp.current?.focus({ preventScroll: true }); const L = inp.current!.value.length; inp.current!.setSelectionRange(L, L); setSel(L) }}>
@@ -210,7 +216,7 @@ export default function PilsaView(p: Props) {
           if (e.key === 'Tab') { e.preventDefault(); p.onCycle(e.shiftKey ? -1 : 1) }
           else if (e.key === 'Backspace' && !composing && !e.nativeEvent.isComposing && (e.target as HTMLTextAreaElement).selectionStart === 0 && (e.target as HTMLTextAreaElement).selectionEnd === 0) {
             // 맨 앞에서 지우면 앞 절로 돌아가 이어서 고쳐요
-            const prevV = p.review ? [...p.review.set].sort((a, b) => b - a).find(k => k < cur) : (cur > 0 ? cur - 1 : undefined)
+            const prevV = p.review ? [...p.review.set].sort((a, b) => b - a).find(k => k < cur) : (nextReal(ch, cur, -1) >= 0 ? nextReal(ch, cur, -1) : undefined)
             if (prevV !== undefined) { e.preventDefault(); go(prevV) }
           }
           else if (e.key === 'Enter') { if (e.nativeEvent.isComposing || e.keyCode === 229 || composingRef.current) wantEnter.current = true; else { e.preventDefault(); finish(false) } }

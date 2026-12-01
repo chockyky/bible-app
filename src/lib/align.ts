@@ -16,7 +16,7 @@ export function align(o: string[], t: string, live: boolean): Aligned {
   for (let i = 1; i <= n; i++) for (let j = 1; j <= m; j++)
     D[i][j] = Math.min(D[i - 1][j - 1] + (eq(i - 1, j - 1) ? 0 : 1), D[i - 1][j] + 1, D[i][j - 1] + skip(j - 1))
   let j = m
-  if (live) { let b = 0; for (let k = 0; k <= m; k++) if (D[n][k] <= D[n][b]) b = k; j = b }
+  if (live) { let b = 0; for (let k = 0; k <= m; k++) if (D[n][k] < D[n][b]) b = k; j = b }
   const dist = D[n][j], map = new Array(t.length).fill(-1), wrong = new Array(t.length).fill(false)
   ti.forEach(k => { wrong[k] = true })
   const upto = j ? oi[j - 1] + 1 : 0

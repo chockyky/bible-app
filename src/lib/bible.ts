@@ -38,3 +38,7 @@ export function prevChapter(b: number, c: number): [number, number] | null {
   if (c > 1) return [b, c - 1]
   return b > 1 ? [b - 1, BOOKS[b - 2].chapters] : null
 }
+/** 개역한글에서 본문이 "(없음)"인 절 (어떤 사본에만 있는 절). 필사·낭독·체크는 건너뛰어요. */
+export const isNoVerse = (ch: Chapter, v: number) => ch.verses[v]?.[2].trim() === '(없음)'
+/** v 다음(또는 앞)에 있는 실제 절, 없으면 -1 */
+export function nextReal(ch: Chapter, v: number, d = 1) { for (let k = v + d; k >= 0 && k < ch.verses.length; k += d) if (!isNoVerse(ch, k)) return k; return -1 }

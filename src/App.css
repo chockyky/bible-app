@@ -545,4 +545,28 @@ header{padding-top:16px}
 .rcno{padding:18px;line-height:1.7}
 @media (max-width:420px){.seg button{padding:6px 11px}}
 .seg button{white-space:nowrap}
-@media (max-width:400px){.seg button{padding:6px 9px}.pill.pen .pname{display:none}}
+@media (max-width:400px){.seg button{padding:6px 9px}.pill.pen .penname{display:none}}
+.lines .fix{color:var(--verse);font-weight:700}
+.lines .xtra{color:var(--verse);text-decoration:line-through;opacity:.7}
+.pv.nov,.v.nov .t{color:var(--muted)}
+.pv.nov small,.v.nov small{font:12px var(--ui);color:var(--muted);display:block;line-height:1.5}
+.v.nov small{grid-column:2}
+.rdbar{position:relative}
+.sw{display:inline-flex;align-items:center;gap:8px;font:600 14px var(--ui);color:var(--fg);cursor:pointer;user-select:none}
+.sw input{position:absolute;opacity:0;width:1px;height:1px}
+.swk{width:40px;height:24px;border-radius:999px;background:var(--line);position:relative;transition:background .2s;flex:none}
+.swk::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
+.sw input:checked + .swk{background:var(--accent)}
+.sw input:checked + .swk::after{transform:translateX(16px)}
+.sw input:focus-visible + .swk{outline:2px solid var(--accent);outline-offset:2px}
+.rdbar .rdn{margin-left:auto}
+.scpop{position:absolute;top:100%;left:0;right:0;z-index:6;margin-top:6px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:14px;display:grid;gap:10px;color:var(--fg)}
+.scpop .sub{margin:2px 0 0}
+.scrow{display:flex;align-items:center;gap:10px;font:13px var(--ui);color:var(--muted)}
+.scrow input{flex:1}
+.scpop .row{display:flex;justify-content:flex-end}
+.scguide{position:fixed;left:0;right:0;height:0;border-top:2px dashed #e0a800;z-index:50;pointer-events:none}
+.scguide span{position:absolute;right:12px;top:-26px;font:600 12px var(--ui);background:#e0a800;color:#fff;padding:3px 8px;border-radius:6px}
+.dict h3 .en{font:italic 400 12px var(--ui);color:var(--muted);margin-left:6px}
+.dict .pdesc{margin:6px 0 4px;line-height:1.7}
+.src{font:11px var(--ui);color:var(--muted);margin:8px 0 0}

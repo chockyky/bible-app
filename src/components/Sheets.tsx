@@ -78,10 +78,14 @@ export function MemoSheet({ ch, h, onClose, toast }: { ch: Chapter; h: HLItem; o
 
 let namesP: Promise<Record<string, [string, number, number[][]]>> | null = null
 const loadNames = () => (namesP ||= fetch(`${import.meta.env.BASE_URL}names.json`).then(r => r.json()))
+// 인물 설명 (이름 → [영어 이름, 설명])
+let peopleP: Promise<Record<string, [string, string]>> | null = null
+const loadPeople = () => (peopleP ||= fetch(`${import.meta.env.BASE_URL}people.json`).then(r => r.json()).catch(() => ({})))
 /** 사전 내용: 옛말·성경 용어, 인명·지명, 이 절의 다른 단어, 개역한글 각주 */
 export function DictBody({ ch, h, onGo, quote = true }: { ch: Chapter; h: HLItem; onGo: (b: number, c: number, v: number) => void; quote?: boolean }) {
   const [names, setNames] = useState<Record<string, [string, number, number[][]]> | null>(null)
-  useEffect(() => { loadNames().then(setNames) }, [])
+  const [people, setPeople] = useState<Record<string, [string, string]>>({})
+  useEffect(() => { loadNames().then(setNames); loadPeople().then(setPeople) }, [])
   const txt = hlText(ch, h)
   let a = ch.offs.length - 1; while (a > 0 && ch.offs[a] > h.s) a--
   let b = ch.offs.length - 1; while (b > 0 && ch.offs[b] > h.e) b--
@@ -94,9 +98,11 @@ export function DictBody({ ch, h, onGo, quote = true }: { ch: Chapter; h: HLItem
     {quote && <div className="quote" style={{ ['--c' as any]: `var(--hl-${h.color})` }}>{txt}</div>}
     {hit.map(d => <div className="dict" key={d.w}><h3>{d.w}</h3><p>{d.d}</p></div>)}
     {nm.map(w => { const [t, n, refs] = names![w]; return (
-      <div className="dict" key={w}><h3>{w}<span>{t} · 성경에 {n}번</span></h3>
+      <div className="dict" key={w}><h3>{w}{people[w]?.[0] && <em className="en">{people[w][0]}</em>}<span>{t} · 성경에 {n}번</span></h3>
+        {people[w] && <p className="pdesc">{people[w][1]}</p>}
         <div className="chips" style={{ marginTop: 6 }}>{refs.slice(0, 12).map(([rb, rc, rv], i) =>
           <button key={i} className="chip" onClick={() => onGo(rb, rc, rv - 1)}>{BOOKS[rb - 1].short} {rc}:{rv}</button>)}</div></div>) })}
+    {nm.some(w => people[w]) && <p className="src">인물 설명: GODpia 성경사전(㈜아가페출판사)을 참고해 새로 요약</p>}
     {!hit.length && !nm.length && <p className="empty">칠한 부분에서 사전에 있는 단어를 찾지 못했어요.</p>}
     {near.length > 0 && <><div className="sub">이 절의 다른 단어</div>{near.map(d => <div className="dict" key={d.w}><h3>{d.w}</h3><p>{d.d}</p></div>)}</>}
     {notes.length > 0 && <><div className="sub">개역한글 각주</div>{notes.map(n => <div className="dict" key={n}><p>{n}</p></div>)}</>}

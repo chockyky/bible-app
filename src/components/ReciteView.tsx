@@ -1,7 +1,7 @@
 // 낭독: 소리 내어 읽으면 음성 인식으로 듣고, 본문과 웬만큼 비슷하면 본문 글자 그대로 채워 줘요(오타 없음).
 // 너무 다르게 들리면 아무것도 채우지 않아요. 한 절을 다 읽으면 다음 절로 넘어가요.
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { Chapter } from '../lib/bible'
+import { isNoVerse, nextReal, type Chapter } from '../lib/bible'
 import { getRC, saveRC } from '../lib/model'
 
 type Props = { ch: Chapter; ver: number; toast: (m: string) => void; onVerseDone: (vi: number) => void; onChapterDone: () => void }
@@ -54,7 +54,7 @@ export default function ReciteView(p: Props) {
   const { ch } = p
   const n = ch.verses.length
   const rc = useMemo(() => getRC(ch.b, ch.c), [ch, p.ver])
-  const firstOpen = () => { const r = getRC(ch.b, ch.c); for (let v = 0; v < n; v++) if (!r.v.includes(v)) return v; return 0 }
+  const firstOpen = () => { const r = getRC(ch.b, ch.c); for (let v = 0; v < n; v++) if (!isNoVerse(ch, v) && !r.v.includes(v)) return v; return Math.max(0, nextReal(ch, -1)) }
   const [cur, setCur] = useState(firstOpen)
   const [got, setGot] = useState(0)          // 지금 절에서 채워진 글자 수 (한글 기준)
   const [on, setOn] = useState(false)
@@ -82,8 +82,9 @@ export default function ReciteView(p: Props) {
       if (r.done) {
         const done = getRC(ch.b, ch.c); saveRC(ch.b, ch.c, { v: [...done.v, v] }); p.onVerseDone(v)
         s.anchor += r.used
-        if (v >= n - 1) { s.got = o.length; setGot(o.length); stop(); p.onChapterDone(); return }
-        s.cur = v + 1; s.got = 0; setCur(v + 1); setGot(0)
+        const nx = nextReal(ch, v)   // "(없음)" 절은 건너뛰어요
+        if (nx < 0) { s.got = o.length; setGot(o.length); stop(); p.onChapterDone(); return }
+        s.cur = nx; s.got = 0; setCur(nx); setGot(0)
         requestAnimationFrame(() => card.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }))
         continue   // 이어서 읽은 말이 있으면 다음 절에도 채워요
       }
@@ -113,9 +114,11 @@ export default function ReciteView(p: Props) {
   function stop() { const s = S.current; s.on = false; try { s.rec?.stop() } catch { /* */ } setOn(false) }
   useEffect(() => () => { const s = S.current; s.on = false; try { s.rec?.abort() } catch { /* */ } }, [])
 
-  const doneCount = rc.v.length
+  const real = ch.verses.reduce((k, _v, v) => k + (isNoVerse(ch, v) ? 0 : 1), 0)
+  const doneCount = rc.v.filter(v => !isNoVerse(ch, v)).length
   const shown = got ? P.idx[got - 1] + 1 : 0   // 원래 글자 기준 어디까지 보여 줄지
   const row = (v: number) => {
+    if (isNoVerse(ch, v)) return <div key={v} className="pv nov"><div className="n">{ch.verses[v][0]}</div><div className="ty">(없음) <small>{ch.verses[v][3][0] || ''}</small></div></div>
     const d = rc.v.includes(v)
     return <div key={v} className={'pv' + (d ? '' : ' todo')} data-v={v} onClick={() => { goVerse(v) }}><div className="n">{ch.verses[v][0]}</div><div className="ty">{ch.verses[v][2]}</div></div>
   }
@@ -124,7 +127,7 @@ export default function ReciteView(p: Props) {
     <p>음성 인식이 되는 <b>크롬</b>(안드로이드·PC)이나 아이폰 <b>Safari</b>에서 열어 주세요. 홈 화면에 추가한 앱에서 안 되면 Safari로 열어 보세요.</p>
   </div>)
   return (<>
-    <div className="prog"><span>{doneCount} / {n}절</span><div className="track"><div className="bar-fill" style={{ width: (doneCount / n * 100) + '%', background: 'var(--m-recite)' }} /></div></div>
+    <div className="prog"><span>{doneCount} / {real}절</span><div className="track"><div className="bar-fill" style={{ width: (doneCount / real * 100) + '%', background: 'var(--m-recite)' }} /></div></div>
     <div>{ch.verses.map((_, v) => v < cur ? row(v) : null)}</div>
     <section className={'cur rc' + (on ? ' focus' : '')} ref={card}>
       <div className="note"><span className="n">{ch.verses[cur][0]}</span>
@@ -136,7 +139,7 @@ export default function ReciteView(p: Props) {
           <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" /></svg>
           <span>{on ? '멈추기' : '낭독 시작'}</span>
         </button>
-        <button className="btn ghost sm" disabled={cur >= n - 1} onClick={() => goVerse(cur + 1)}>건너뛰기</button>
+        <button className="btn ghost sm" disabled={nextReal(ch, cur) < 0} onClick={() => goVerse(nextReal(ch, cur))}>건너뛰기</button>
       </div>
     </section>
     <div>{ch.verses.map((_, v) => v > cur ? row(v) : null)}</div>

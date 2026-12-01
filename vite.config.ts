@@ -23,6 +23,7 @@ export default defineConfig({
         navigateFallback: '/index.html',
         runtimeCaching: [
           { urlPattern: /\/(bible|timings)\/\d+\.json$|\/names\.json$/, handler: 'CacheFirst', options: { cacheName: 'bible-text', expiration: { maxEntries: 200 } } },
+          { urlPattern: /\/people\.json$/, handler: 'StaleWhileRevalidate', options: { cacheName: 'dict' } },
           { urlPattern: /^https:\/\/fonts\.(googleapis|gstatic)\.com\//, handler: 'StaleWhileRevalidate', options: { cacheName: 'fonts' } },
         ],
       },

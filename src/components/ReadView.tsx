@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Chapter } from '../lib/bible'
-import { chapterHLs, getRD, hlText, pal, paint, saveRD, saveSettings, settings, type HLItem, type Settings } from '../lib/model'
+import { chapterHLs, getRD, hlText, pal, paint, saveRD, saveSettings, settings, type HLItem } from '../lib/model'
+import { isNoVerse } from '../lib/bible'
 import { tut } from '../lib/tut'
 
 type Props = {
@@ -12,7 +13,6 @@ type Props = {
   checking: boolean   // 읽기: 절마다 읽음 체크
 }
 const LONG = 380, SLOP = 8
-const SCROLLS: [Settings['checkScroll'], string, string][] = [['finger', '손가락', '누른 자리로 옮겨요'], ['top', '위쪽', '화면 위쪽으로 옮겨요'], ['center', '가운데', '화면 가운데로 옮겨요'], ['off', '안 함', '옮기지 않아요']]
 
 export default function ReadView(p: Props) {
   const { ch } = p
@@ -65,7 +65,7 @@ export default function ReadView(p: Props) {
         const n = t?.closest?.('.n') as HTMLElement | null
         if (m) { const h = chapterHLs(ch.b, ch.c).find(h => h.id === m.dataset.h); if (h) (m.classList.contains('memo') ? pr.current.onTapMemo : pr.current.onTapHL)(h) }
         else if (n && pr.current.listening) pr.current.onSeekVerse(+n.dataset.i!)
-        else if (pr.current.checking) {
+        else if (pr.current.checking && settings().checkRead) {
           const ck = t?.closest?.('.ck') as HTMLElement | null, vEl = t?.closest?.('.v') as HTMLElement | null
           if (ck) toggleRef.current.toggleCheck(+ck.dataset.vi!, y); else if (vEl) toggleRef.current.tapVerse(+vEl.dataset.vi!, y)
         }
@@ -98,12 +98,13 @@ export default function ReadView(p: Props) {
 
   // ---------- 읽기 체크 ----------
   const rd = useMemo(() => getRD(ch.b, ch.c), [ch, p.ver])
-  const nextOpen = (v: number[], from: number) => { for (let k = from + 1; k < ch.verses.length; k++) if (!v.includes(k)) return k; return -1 }
+  const ckOn = p.checking && settings().checkRead
+  const nextOpen = (v: number[], from: number) => { for (let k = from + 1; k < ch.verses.length; k++) if (!v.includes(k) && !isNoVerse(ch, k)) return k; return -1 }
   // 체크하면 다음 읽을 절을 설정한 자리로 옮겨요 (손가락 위치 = 방금 누른 높이에 다음 절 첫 줄이 오게)
   const follow = (vi: number, y?: number) => requestAnimationFrame(() => {
-    const el = document.getElementById('v' + vi), how = settings().checkScroll; if (!el || how === 'off') return
+    const el = document.getElementById('v' + vi), s = settings(); if (!el || !s.autoScroll) return
     const r = el.getBoundingClientRect(), line = parseFloat(getComputedStyle(el).lineHeight) || 36
-    const want = how === 'finger' && y !== undefined ? y - line / 2 : how === 'center' ? innerHeight * 0.45 : innerHeight * 0.3
+    const want = s.scrollAt < 0 ? (y ?? innerHeight * 0.4) - line / 2 : innerHeight * s.scrollAt
     window.scrollTo({ top: Math.max(0, scrollY + r.top - want), behavior: 'smooth' })
   })
   function check(vi: number, y?: number) {
@@ -111,11 +112,12 @@ export default function ReadView(p: Props) {
     const cur = nextOpen(v, vi)   // 체크한 절 다음부터 이어서 읽어요
     saveRD(ch.b, ch.c, { v, cur }); pr.current.onSeen(vi)
     if (cur >= 0) follow(cur, y)
-    if (v.length >= ch.verses.length && !r.v.includes(vi)) pr.current.toast('이 장을 다 읽었어요')
+    if (ch.verses.every((_, k) => v.includes(k) || isNoVerse(ch, k)) && !r.v.includes(vi)) pr.current.toast('이 장을 다 읽었어요')
   }
   const uncheck = (vi: number) => { const r = getRD(ch.b, ch.c); saveRD(ch.b, ch.c, { v: r.v.filter(x => x !== vi), cur: vi }) }
   /** 본문을 누르면: 처음엔 '지금 읽는 곳', 한 번 더 누르면 읽음, 읽은 절을 누르면 다시 읽을 곳으로 */
   function tapVerse(vi: number, y?: number) {
+    if (isNoVerse(ch, vi)) return
     const r = getRD(ch.b, ch.c)
     if (r.v.includes(vi)) uncheck(vi); else if (r.cur === vi) check(vi, y); else saveRD(ch.b, ch.c, { ...r, cur: vi })
   }
@@ -162,22 +164,15 @@ export default function ReadView(p: Props) {
   }, [loupe, tmp])
 
   return (
-    <div id="text" ref={root} className={p.checking ? 'checking' : ''}>
-      {p.checking && <div className="rdbar">
-        <span className="rdn"><b>{rd.v.length}</b> / {ch.verses.length}절 읽음</span>
-        <span className="rdhint" />
-        <button className="btn ghost sm" title="체크하면 다음 절을 어디로 옮길지" onClick={() => { const i = SCROLLS.findIndex(x => x[0] === settings().checkScroll); const nx = SCROLLS[(i + 1) % SCROLLS.length]; saveSettings({ checkScroll: nx[0] }); p.toast(`체크하면 다음 절을 ${nx[2]}`) }}>
-          이동: {(SCROLLS.find(x => x[0] === settings().checkScroll) || SCROLLS[0])[1]}</button>
-        <button className="btn ghost sm" onClick={() => { const all = ch.verses.map((_, i) => i); const was = new Set(rd.v); saveRD(ch.b, ch.c, { v: all, cur: -1 }); all.forEach(i => { if (!was.has(i)) p.onSeen(i) }); p.toast('모두 읽음으로 표시했어요') }}>전체 체크</button>
-        <button className="btn ghost sm" disabled={!rd.v.length && rd.cur < 0} onClick={() => { saveRD(ch.b, ch.c, { v: [], cur: -1 }); p.toast('체크를 모두 풀었어요') }}>전체 해제</button>
-      </div>}
+    <div id="text" ref={root} className={ckOn ? 'checking' : ''}>
+      {p.checking && <CheckBar on={ckOn} done={rd.v.filter(v => !isNoVerse(ch, v)).length} total={ch.verses.filter((_, v) => !isNoVerse(ch, v)).length} />}
       {loupe && <div className="loupe" ref={loupeRef} aria-hidden="true"><div className="loupe-in" /></div>}
       {ch.verses.map((v, vi) => {
         const base = ch.offs[vi], cs = ch.chars[vi]
         const memos = hls.filter(h => h.memo && h.e >= base && h.e < base + cs.length)
         const rec = p.review?.set.has(vi)
         return (
-          <div key={vi} id={'v' + vi} data-vi={vi} className={'v' + (p.playing === vi && p.listening ? ' playing' : '') + (rec ? ' rec' : '') + (p.checking && rd.v.includes(vi) ? ' done' : '') + (p.checking && rd.cur === vi ? ' now' : '')}
+          <div key={vi} id={'v' + vi} data-vi={vi} className={'v' + (p.playing === vi && p.listening ? ' playing' : '') + (rec ? ' rec' : '') + (ckOn && rd.v.includes(vi) ? ' done' : '') + (ckOn && rd.cur === vi ? ' now' : '') + (isNoVerse(ch, vi) ? ' nov' : '')}
             style={rec ? { ['--mc' as any]: `var(--m-${p.review!.mode})` } : undefined}>
             <div className="n" data-i={vi}>{v[0] === v[1] ? v[0] : `${v[0]}-${v[1]}`}</div>
             <div className="t">
@@ -190,7 +185,8 @@ export default function ReadView(p: Props) {
                 return <span key={j} data-p={k} data-h={h === 'tmp' ? undefined : h.id} className={cls} style={{ ['--c' as any]: `var(--hl-${color})` }}>{c}</span>
               })}
             </div>
-            {p.checking && <button className="ck" data-vi={vi} aria-label={`${v[0]}절 ${rd.v.includes(vi) ? '읽음 취소' : '읽음'}`} aria-pressed={rd.v.includes(vi)}>
+            {isNoVerse(ch, vi) && v[3][0] && <small>{v[3][0]}</small>}
+            {ckOn && !isNoVerse(ch, vi) && <button className="ck" data-vi={vi} aria-label={`${v[0]}절 ${rd.v.includes(vi) ? '읽음 취소' : '읽음'}`} aria-pressed={rd.v.includes(vi)}>
               <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></button>}
             {memos.map(h => {
               const tx = hlText(ch, h)
@@ -201,3 +197,35 @@ export default function ReadView(p: Props) {
     </div>)
 }
 export function josa(w: string) { const c = w.charCodeAt(w.length - 1) - 0xac00; if (c < 0 || c > 11171) return '(으)로'; const j = c % 28; return j === 0 || j === 8 ? '로' : '으로' }
+
+/** 읽기 위쪽 줄: 체크하면서 읽기 켜기/끄기, 켜면 자동 스크롤 설정 */
+function CheckBar({ on, done, total }: { on: boolean; done: number; total: number }) {
+  const [open, setOpen] = useState(false)
+  const [guide, setGuide] = useState<number | null>(null)   // 높이를 고르는 동안 화면에 보여 주는 선
+  const s = settings()
+  const pct = s.scrollAt < 0 ? 40 : Math.round(s.scrollAt * 100)
+  return (<div className="rdbar">
+    <label className="sw"><input type="checkbox" checked={on} onChange={e => { saveSettings({ checkRead: e.target.checked }); if (!e.target.checked) setOpen(false) }} /><span className="swk" />체크하면서 읽기</label>
+    {on && <span className="rdn"><b>{done}</b> / {total}절</span>}
+    {on && <button className="btn ghost sm" aria-expanded={open} onClick={() => setOpen(!open)}>자동 스크롤 {s.autoScroll ? '켜짐' : '꺼짐'} ▾</button>}
+    {on && open && <div className="scpop">
+      <label className="sw"><input type="checkbox" checked={s.autoScroll} onChange={e => saveSettings({ autoScroll: e.target.checked })} /><span className="swk" />체크하면 다음 절로 자동 스크롤</label>
+      {s.autoScroll && <>
+        <div className="sub">다음 절이 올 자리</div>
+        <div className="chips">
+          <button className="chip" aria-pressed={s.scrollAt < 0} onClick={() => saveSettings({ scrollAt: -1 })}>체크한 손가락 자리</button>
+          <button className="chip" aria-pressed={s.scrollAt >= 0} onClick={() => saveSettings({ scrollAt: pct / 100 })}>내가 정한 높이</button>
+        </div>
+        {s.scrollAt >= 0 && <div className="scrow">
+          <span>위</span>
+          <input type="range" min={5} max={85} step={1} value={pct} aria-label="다음 절이 올 높이"
+            onChange={e => { const v = +e.target.value; setGuide(v); saveSettings({ scrollAt: v / 100 }) }}
+            onPointerUp={() => setGuide(null)} onTouchEnd={() => setGuide(null)} onBlur={() => setGuide(null)} />
+          <span>아래</span>
+        </div>}
+      </>}
+      <div className="row"><button className="btn sm" onClick={() => setOpen(false)}>닫기</button></div>
+    </div>}
+    {guide !== null && <div className="scguide" style={{ top: guide + '%' }}><span>여기에 다음 절이 와요</span></div>}
+  </div>)
+}

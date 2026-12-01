@@ -229,7 +229,7 @@ export default function App() {
       <FontButton size={s.fontSize} onLive={setLiveFs} />
       {mode === 'pilsa' && <button className="pill pen" data-none={mode === 'pilsa' && !pcKey ? '1' : '0'} onPointerDown={e => e.preventDefault()} onMouseDown={e => e.preventDefault()} onClick={() => cyclePen(1)}
         aria-label={mode === 'pilsa' ? '필사 형광펜 바꾸기 (Tab)' : '기본 형광펜 바꾸기'} title={mode === 'pilsa' ? 'Tab으로도 바꿀 수 있어요' : '꾹 눌러 칠할 때 쓰는 색'}>
-        <span className="dot" style={penKey ? { background: `var(--dot-${penKey})` } : undefined} /><span className="pname">{penKey ? pal(penKey).name : '형광펜 없음'}</span>{hasTab && <kbd>Tab</kbd>}
+        <span className="dot" style={penKey ? { background: `var(--dot-${penKey})` } : undefined} /><span className="penname">{penKey ? pal(penKey).name : '형광펜 없음'}</span>{hasTab && <kbd>Tab</kbd>}
       </button>}
     </div></header>}
 
