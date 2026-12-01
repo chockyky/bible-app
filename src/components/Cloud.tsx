@@ -24,10 +24,10 @@ export function AccountSheet({ onClose, toast }: { onClose: () => void; toast: (
   const [tab, setTab] = useState<'login' | 'join'>('login')
   const [email, setEmail] = useState(''), [pw, setPw] = useState(''), [pw2, setPw2] = useState(''), [busy, setBusy] = useState(false)
   const [name, setName] = useState(''), [church, setChurch] = useState(HOME_CHURCH)
-  const [nick, setNick] = useState(''), [myChurch, setMyChurch] = useState(''), [editChurch, setEditChurch] = useState(false)
+  const [nick, setNick] = useState(''), [hasName, setHasName] = useState(true), [myChurch, setMyChurch] = useState(''), [editChurch, setEditChurch] = useState(false)
   useEffect(() => {
     if (!st.session || !sb) return
-    sb.from('profiles').select('nickname').eq('id', st.session.user.id).maybeSingle().then(({ data }) => setNick(data?.nickname || st.session?.user.user_metadata?.name || ''))
+    sb.from('profiles').select('nickname').eq('id', st.session.user.id).maybeSingle().then(({ data }) => { const n = data?.nickname || st.session?.user.user_metadata?.name || ''; setNick(n); setHasName(!!n) })
     setMyChurch(st.session.user.user_metadata?.church || '')
   }, [st.session])
   if (!cloudReady) return (<Sheet onClose={onClose}><h2>내 정보</h2>
@@ -58,7 +58,7 @@ export function AccountSheet({ onClose, toast }: { onClose: () => void; toast: (
         <label className="sub">교회</label>
         <ChurchPick value={church} onChange={setChurch} />
         <label className="sub" htmlFor="nm">이름</label>
-        <input id="nm" className="field" required maxLength={20} autoComplete="name" value={name} onChange={e => setName(e.target.value)} placeholder="그룹에서 보일 이름" />
+        <input id="nm" className="field" required maxLength={20} autoComplete="name" value={name} onChange={e => setName(e.target.value)} placeholder="예: 홍길동" />
         <label className="sub" htmlFor="em2">이메일</label>
         <input id="em2" className="field" type="email" required autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="name@example.com" />
         <label className="sub" htmlFor="pw2a">비밀번호 (6자 이상)</label>
@@ -75,8 +75,9 @@ export function AccountSheet({ onClose, toast }: { onClose: () => void; toast: (
     <h2>내 정보</h2>
     <div className="card authform">
       <div className="ref" style={{ margin: 0 }}>{st.session.user.email}</div>
-      <label className="sub" htmlFor="nk">이름 (그룹에서 보여요)</label>
-      <div style={{ display: 'flex', gap: 8 }}><input id="nk" className="field" value={nick} maxLength={20} onChange={e => setNick(e.target.value)} placeholder="예: 은혜" /><button className="btn" onClick={saveNick}>저장</button></div>
+      <label className="sub" htmlFor="nk">이름</label>
+      {hasName ? <div className="churchrow"><span>{nick}</span></div>
+        : <div style={{ display: 'flex', gap: 8 }}><input id="nk" className="field" value={nick} maxLength={20} onChange={e => setNick(e.target.value)} placeholder="이름을 입력해 주세요" /><button className="btn" onClick={async () => { await saveNick(); setHasName(!!nick.trim()) }}>저장</button></div>}
       <label className="sub">교회</label>
       {editChurch ? <>
         <ChurchPick value={myChurch} onChange={setMyChurch} />
