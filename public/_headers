@@ -1,0 +1,4 @@
+/bible/*
+  Cache-Control: public, max-age=86400
+/timings/*
+  Cache-Control: public, max-age=86400
