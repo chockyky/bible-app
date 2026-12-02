@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Chapter } from '../lib/bible'
-import { isPunct } from '../lib/align'
-import { WHY, firstWrong, isPaste, judge, lockAt, overlay, respace } from '../lib/typing'
+import { WHY, firstWrong, isPart, isPunct, isPaste, judge, lockAt, overlay, respace } from '../lib/typing'
 import { isNoVerse, nextReal } from '../lib/bible'
 import { chapterHLs, getPS, paint, savePS, type HLItem, type PS } from '../lib/model'
 
@@ -174,7 +173,8 @@ export default function PilsaView(p: Props) {
       const L = rec.c[k - 1], N = rec.c[k + 1], hc = L && L === N ? L : null
       nodes.push(hc || at ? <span key={k} className={'sp' + (hc ? ' tc h' : '') + at} style={hc ? { ['--c' as any]: `var(--hl-${hc})` } : undefined}> </span> : ' '); continue
     }
-    const pend = composing && k === sel - 1, good = x === a, c = rec.c[k]
+    const pend = (composing && k === sel - 1) || (isPart(x) && k >= t.length - 2),   // 만드는 중인 글자(천지인 낱자·점)는 틀림으로 세지 않아요
+      good = x === a, c = rec.c[k]
     if (!good && !pend) errs++
     // 틀리면 위쪽에 정답 글자를 늘 보여 줘요 (조합 중인 글자도)
     nodes.push(<span key={k} className={'tc' + (good ? ' ok' : pend ? ' pend' : ' bad' + (showErr ? ' bg' : '')) + (c ? ' h' : '') + at} style={c ? { ['--c' as any]: `var(--hl-${c})` } : undefined}>
@@ -213,6 +213,10 @@ export default function PilsaView(p: Props) {
     <div className="prog"><span>{doneCount} / {real}절</span><div className="track"><div className="bar-fill" style={{ width: (doneCount / real * 100) + '%' }} /></div></div>
     <div onClick={onListClick}>{before}</div>
     <section className={'cur' + (focus ? ' focus' : '')} ref={card}>
+      <div className="tools top">
+        {hint ? <span className="stat hint" role="status">{hint}</span> : <span className="stat">{t.replace(/\s/g, '').length}/{o.filter(c => c !== ' ').length}자{errs ? ` · 틀림 ${errs}` : ''}</span>}
+        <button className="btn" onPointerDown={e => e.preventDefault()} onMouseDown={e => e.preventDefault()} onClick={() => finish(false)}>다음 절</button>
+      </div>
       <div className="note" onClick={() => { inp.current?.focus({ preventScroll: true }); const L = inp.current!.value.length; inp.current!.setSelectionRange(L, L); setSel(L) }}>
         <span className="n">{ch.verses[cur][0]}</span><div className="lines">{nodes}</div>
       </div>
@@ -250,10 +254,6 @@ export default function PilsaView(p: Props) {
           if (e.key === 'Tab') { e.preventDefault(); p.onCycle(e.shiftKey ? -1 : 1) }
           else if (e.key === 'Enter') { if (e.nativeEvent.isComposing || e.keyCode === 229 || composingRef.current) wantEnter.current = true; else { e.preventDefault(); finish(false) } }
         }} />
-      <div className="tools">
-        {hint ? <span className="stat hint" role="status">{hint}</span> : <span className="stat">{t.replace(/\s/g, '').length}/{o.filter(c => c !== ' ').length}자{errs ? ` · 틀림 ${errs}` : ''}</span>}
-        <button className="btn" onPointerDown={e => e.preventDefault()} onMouseDown={e => e.preventDefault()} onClick={() => finish(false)}>다음 절</button>
-      </div>
     </section>
     <div onClick={onListClick}>{after}</div>
   </>)

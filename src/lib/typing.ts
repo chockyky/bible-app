@@ -4,7 +4,10 @@
 // - 공백 자리에 글자, 글자 자리에 공백은 거부. 입력 한 번에 3글자 이상 들어오면 거부(붙여넣기 막기, isPaste).
 // - 문장부호(, ( ) 「 」 등)는 자판에서 치기 어려워서 그 자리에 오면 저절로 채워요.
 // - 글자를 조합하는 중(천지인 등)에는 판단하지 않고, 조합이 끝난 순간에만 판단해요.
-import { isPunct } from './align'
+// 성경 본문에 실제로 나오는 문장부호만 (천지인 자판이 잠깐 넣는 ·, : 같은 점은 부호가 아니에요)
+export const isPunct = (c: string) => /[,()\[\]…―「」!]/.test(c)
+/** 아직 다 안 된 글자: 낱자(ㅇ, ㅏ)나 천지인 점(·, ‥, :) — 다음 획에서 바뀌어요 */
+export const isPart = (c: string) => /[ㄱ-ㆎ·‥ㆍᆢ:∙•]/.test(c)
 
 export type Judge =
   | { kind: 'ok'; value: string; caret: number }          // 받아들임
@@ -89,11 +92,12 @@ export function judge(ok: string, v: string, ans: string, caret = v.length): Jud
   if (out.length > ans.length) return { kind: 'reject', ...back, why: 'long' }
   for (let j = Math.min(a, lock); j < out.length; j++) {
     const sp = out[j] === ' ', asp = ans[j] === ' '
+    if (asp && !sp && isPart(out[j]) && j >= out.length - 2) continue   // 천지인: 글자를 만드는 중 잠깐 넘친 것
     if (sp !== asp) return { kind: 'reject', ...back, why: sp ? 'notEnd' : 'needSpace' }                                  // 공백 자리에 글자 / 글자 자리에 공백
     if (sp && j >= a && out.slice(0, j) !== ans.slice(0, j)) return { kind: 'reject', ...back, why: 'typo' }   // 오타가 남은 어절은 확정 안 됨
   }
   // 끝에 글자를 더한 뒤 바로 이어지는 문장부호는 미리 채워 둬요 (예: "땅이" 다음 ",")
-  if (atEnd && ins !== '' && out.slice(lockOf(out)) === ans.slice(lockOf(out), out.length)) { out += punctRun(ans, out.length); at2 = out.length }
+  if (atEnd && ins !== '' && !isPart(out[out.length - 1] || '') && out.slice(lockOf(out)) === ans.slice(lockOf(out), out.length)) { out += punctRun(ans, out.length); at2 = out.length }
   return { kind: 'ok', value: out, caret: Math.min(at2, out.length) }
 }
 
