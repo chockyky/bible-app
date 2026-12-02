@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Chapter } from '../lib/bible'
 import { isPunct } from '../lib/align'
-import { firstWrong, isPaste, judge, lockAt, respace } from '../lib/typing'
+import { firstWrong, isPaste, judge, lockAt, overlay, respace } from '../lib/typing'
 import { isNoVerse, nextReal } from '../lib/bible'
 import { chapterHLs, getPS, paint, savePS, type HLItem, type PS } from '../lib/model'
 
@@ -84,8 +84,8 @@ export default function PilsaView(p: Props) {
   /** 조합이 끝난 순간(또는 조합 없이 친 순간) 규칙대로 판단 */
   function settle(el: HTMLTextAreaElement) {
     if (composingRef.current) return
-    const raw = el.value, enter = /\n/.test(raw)
-    const j = judge(okRef.current, raw.replace(/\n/g, ''), ans)
+    const raw = el.value, enter = /\n/.test(raw), nl = (raw.slice(0, el.selectionStart).match(/\n/g) || []).length
+    const j = judge(okRef.current, raw.replace(/\n/g, ''), ans, el.selectionStart - nl)
     if (j.kind !== 'ok' || j.value !== raw) { el.value = j.value; try { el.setSelectionRange(j.caret, j.caret) } catch { /* */ } }
     seenLen.current = el.value.length
     if (j.kind === 'reject') nope()
@@ -155,7 +155,7 @@ export default function PilsaView(p: Props) {
       const L = rec.c[k - 1], N = rec.c[k + 1]
       nodes.push(L && L === N ? <span key={k} className="tc h" style={{ ['--c' as any]: `var(--hl-${L})` }}> </span> : ' '); continue
     }
-    const pend = composing && k === t.length - 1, good = x === a, c = rec.c[k]
+    const pend = composing && k === sel - 1, good = x === a, c = rec.c[k]
     if (!good && !pend) errs++
     nodes.push(<span key={k} className={'tc' + (pend ? ' pend' : good ? ' ok' : ' bad' + (showErr ? ' bg' : '')) + (c ? ' h' : '')} style={c ? { ['--c' as any]: `var(--hl-${c})` } : undefined}>
       {x}{!good && !pend && a && a !== ' ' && <i className="tip" aria-hidden="true">{a}</i>}</span>)
@@ -216,7 +216,9 @@ export default function PilsaView(p: Props) {
           }
           if (busy) {   // 조합 중: 판단하지 않고 보여 주기만
             if (el.value.includes('\n')) wantEnter.current = true
-            update(el.value.replace(/\n/g, ''), false); setSel(el.selectionStart)
+            // 가운데에서 조합 중인 글자도 밀지 않고 그 자리에 겹쳐 보여 줘요
+            const nl = (el.value.slice(0, el.selectionStart).match(/\n/g) || []).length
+            update(overlay(okRef.current, el.value.replace(/\n/g, ''), el.selectionStart - nl), false); setSel(el.selectionStart - nl)
           } else settle(el)
         }}
         onKeyDown={e => {

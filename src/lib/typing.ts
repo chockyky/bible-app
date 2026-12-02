@@ -26,37 +26,63 @@ export function firstWrong(v: string, ans: string) { for (let k = 0; k < v.lengt
 /** 정답에서 지금 자리부터 이어지는 문장부호 (공백 앞까지) */
 function punctRun(ans: string, k: number) { let s = ''; while (k < ans.length && isPunct(ans[k])) s += ans[k++]; return s }
 
-/** 직전 확정값(ok)에서 새 값(v)으로 바뀐 것을 판단 */
-export function judge(ok: string, v: string, ans: string): Judge {
-  if (v === ok) return { kind: 'ok', value: ok, caret: ok.length }
+/** 커서 자리(caret, 넣은 글자 바로 뒤)로 보아 v가 ok에 글자를 끼워 넣은 것이면 그 자리, 아니면 -1 */
+function insertedAt(ok: string, v: string, caret: number) {
+  const grow = v.length - ok.length, at = caret - grow
+  return grow > 0 && at >= 0 && v.slice(0, at) === ok.slice(0, at) && v.slice(caret) === ok.slice(at) ? at : -1
+}
+/** 가운데에 끼워 넣은 글자는 밀어내지 않고 그 자리 글자를 바꿔요(덮어쓰기). 조합 중 화면 표시에도 써요 */
+export function overlay(ok: string, v: string, caret: number) {
+  const at = insertedAt(ok, v, caret)
+  if (at < 0 || at >= ok.length) return v
+  const ins = v.slice(at, caret)
+  return ok.slice(0, at) + ins + ok.slice(at + ins.length)
+}
+
+/** 직전 확정값(ok)에서 새 값(v)으로 바뀐 것을 판단. caret = 입력 뒤 커서 자리 */
+export function judge(ok: string, v: string, ans: string, caret = v.length): Judge {
+  if (v === ok) return { kind: 'ok', value: ok, caret: Math.min(caret, ok.length) }
   const back = { value: ok, caret: ok.length }
-  // 바뀐 구간: 앞에서 같은 길이 a, 뒤에서 같은 길이 s
-  let a = 0; while (a < ok.length && a < v.length && ok[a] === v[a]) a++
-  let s = 0; while (s < ok.length - a && s < v.length - a && ok[ok.length - 1 - s] === v[v.length - 1 - s]) s++
-  const ins = v.slice(a, v.length - s), del = ok.slice(a, ok.length - s)
   const lock = lockAt(ok, ans)
-  const atEnd = s === 0
+  let a: number, ins: string, del: string, atEnd: boolean, out: string, at2: number
 
-  // 가운데서 스페이스: 값은 그대로, 커서만 쓴 데 끝으로
-  if (!atEnd && del === '' && /^\s+$/.test(ins)) return { kind: 'jump', ...back }
-  // 확정된 어절은 건드릴 수 없어요
-  if (a < lock) return { kind: 'reject', ...back }
-
-  let out: string
-  if (atEnd && ins === '' && del !== '') {
-    // 끝에서 지우기: 저절로 채운 부호만 지웠으면 그 앞 글자까지 같이 지워요
-    out = v
-    if (/^[^\s]+$/.test(del) && [...del].every(isPunct) && out.length > lock) out = out.slice(0, -1)
-  } else if (atEnd) {
-    // 끝에 덧붙이기: 사용자가 건너뛴 문장부호는 저절로 넣어요
-    out = v.slice(0, a)
-    for (const x of ins) {
-      const run = punctRun(ans, out.length)
-      if (run && !run.startsWith(x)) out += run
-      else if (isPunct(x) && ans[out.length] === ' ' && isPunct(out[out.length - 1] || '')) continue   // 부호를 한 번 더 친 것은 무시
-      out += x
-    }
-  } else out = v   // 지금 어절 안에서 고치기(바꾸기·넣기·지우기)
+  const at = insertedAt(ok, v, caret)
+  if (at >= 0 && at < ok.length) {
+    // 가운데에 글자를 쳤어요
+    ins = v.slice(at, caret)
+    if (/^\s+$/.test(ins)) return { kind: 'jump', ...back }          // 가운데서 스페이스: 커서만 쓴 데 끝으로
+    if (at < lock) return { kind: 'reject', ...back }                 // 확정된 어절은 못 건드려요
+    const letters = ins.replace(/\s+$/, '')                          // 글자 + 스페이스를 빨리 친 경우
+    if (/\s/.test(letters)) return { kind: 'reject', ...back }
+    out = ok.slice(0, at) + letters + ok.slice(at + letters.length)   // 덮어쓰기
+    a = at; del = ''; atEnd = false
+    at2 = ins.length > letters.length ? out.length : at + letters.length
+  } else {
+    // 앞에서 같은 길이 a, 뒤에서 같은 길이 s
+    a = 0; while (a < ok.length && a < v.length && ok[a] === v[a]) a++
+    let s = 0; while (s < ok.length - a && s < v.length - a && ok[ok.length - 1 - s] === v[v.length - 1 - s]) s++
+    ins = v.slice(a, v.length - s); del = ok.slice(a, ok.length - s); atEnd = s === 0
+    if (!atEnd && del === '' && /^\s+$/.test(ins)) return { kind: 'jump', ...back }
+    if (a < lock) return { kind: 'reject', ...back }
+    if (atEnd && ins === '') {
+      // 끝에서 지우기: 저절로 채운 부호만 지웠으면 그 앞 글자까지 같이 지워요
+      out = v
+      if ([...del].every(isPunct) && out.length > lock) out = out.slice(0, -1)
+    } else if (atEnd) {
+      // 끝에 덧붙이기: 사용자가 건너뛴 문장부호는 저절로 넣어요
+      out = v.slice(0, a)
+      for (const x of ins) {
+        const run = punctRun(ans, out.length)
+        if (run && !run.startsWith(x)) out += run
+        else if (isPunct(x) && ans[out.length] === ' ' && isPunct(out[out.length - 1] || '')) continue   // 부호를 한 번 더 친 것은 무시
+        out += x
+      }
+    } else if (ins.length >= del.length && ins.length > 0) {
+      // 가운데 글자를 골라서 바꿨어요 (선택한 글자를 바꿔 치기): 남는 글자도 밀지 않고 덮어써요
+      out = ok.slice(0, a) + ins + ok.slice(a + ins.length)
+    } else return { kind: 'reject', ...back }   // 가운데서 지우기는 막고 커서를 끝으로 (GODpia와 같이)
+    at2 = atEnd ? out.length : a + ins.length
+  }
 
   if (out.length > ans.length) return { kind: 'reject', ...back }
   for (let j = Math.min(a, lock); j < out.length; j++) {
@@ -65,8 +91,8 @@ export function judge(ok: string, v: string, ans: string): Judge {
     if (sp && j >= a && out.slice(0, j) !== ans.slice(0, j)) return { kind: 'reject', ...back }   // 오타가 남은 어절은 확정 안 됨
   }
   // 끝에 글자를 더한 뒤 바로 이어지는 문장부호는 미리 채워 둬요 (예: "땅이" 다음 ",")
-  if (atEnd && ins !== '' && out.slice(lockOf(out)) === ans.slice(lockOf(out), out.length)) out += punctRun(ans, out.length)
-  return { kind: 'ok', value: out, caret: atEnd ? out.length : a + ins.length }
+  if (atEnd && ins !== '' && out.slice(lockOf(out)) === ans.slice(lockOf(out), out.length)) { out += punctRun(ans, out.length); at2 = out.length }
+  return { kind: 'ok', value: out, caret: Math.min(at2, out.length) }
 }
 
 /** 예전 방식(띄어쓰기 없이 저장)으로 쓰던 글을 새 방식으로 옮겨요 */
