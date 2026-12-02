@@ -79,11 +79,13 @@ export default function ReadView(p: Props) {
       if (dy) { scrollBy(0, dy); move(g.x, g.y) }
       requestAnimationFrame(auto)
     }
-    const ts = (e: TouchEvent) => { lastTouch = Date.now(); if (e.touches.length > 1) { if (g) clearTimeout(g.timer); setTmp(null); setLoupe(null); g = null; return } const t = e.touches[0]; start(t.clientX, t.clientY, true) }
+    // 위쪽 줄(체크하면서 읽기·자동 스크롤)의 버튼은 본문 터치로 가로채지 않아요
+    const ui = (e: Event) => !!(e.target as Element | null)?.closest?.('.rdbar')
+    const ts = (e: TouchEvent) => { lastTouch = Date.now(); if (ui(e)) { g = null; return } if (e.touches.length > 1) { if (g) clearTimeout(g.timer); setTmp(null); setLoupe(null); g = null; return } const t = e.touches[0]; start(t.clientX, t.clientY, true) }
     const tm = (e: TouchEvent) => { if (e.touches.length > 1) return; const t = e.touches[0]; if (g?.drag) e.preventDefault(); move(t.clientX, t.clientY) }
     const te = (e: TouchEvent) => { lastTouch = Date.now(); const t = e.changedTouches[0]; if (g && (g.drag || !g.moved)) e.preventDefault(); end(t.clientX, t.clientY) }
     const tc = () => { if (g) clearTimeout(g.timer); setTmp(null); setLoupe(null); g = null }
-    const md = (e: MouseEvent) => { if (Date.now() - lastTouch < 800 || e.button !== 0) return; start(e.clientX, e.clientY, false) }
+    const md = (e: MouseEvent) => { if (Date.now() - lastTouch < 800 || e.button !== 0 || ui(e)) return; start(e.clientX, e.clientY, false) }
     const mm = (e: MouseEvent) => { if (Date.now() - lastTouch < 800) return; move(e.clientX, e.clientY) }
     const mu = (e: MouseEvent) => { if (Date.now() - lastTouch < 800) return; end(e.clientX, e.clientY) }
     const cm = (e: Event) => e.preventDefault()

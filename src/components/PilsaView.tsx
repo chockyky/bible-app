@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Chapter } from '../lib/bible'
-import { WHY, firstWrong, isPart, isPunct, isPaste, judge, lockAt, overlay, respace } from '../lib/typing'
+import { WHY, firstWrong, isPart, isPunct, isPaste, judge, overlay, respace } from '../lib/typing'
 import { isNoVerse, nextReal } from '../lib/bible'
 import { chapterHLs, getPS, paint, savePS, type HLItem, type PS } from '../lib/model'
 
@@ -48,7 +48,7 @@ export default function PilsaView(p: Props) {
   }
   useEffect(() => { const v = firstOpen(); go(v, false) }, [ch, p.review?.since])
   function go(v: number, scroll = true) {
-    flush(); setShowErr(false); setCur(v); const r = fresh(v); setRec(r); recRef.current = r; okRef.current = r.t; seenLen.current = r.t.length
+    flush(); setShowErr(false); setGhost(null); setCur(v); const r = fresh(v); setRec(r); recRef.current = r; okRef.current = r.t; seenLen.current = r.t.length
     if (inp.current) { inp.current.value = r.t; try { inp.current.setSelectionRange(r.t.length, r.t.length) } catch { /* */ } }
     setSel(r.t.length)
     requestAnimationFrame(() => {
@@ -62,6 +62,7 @@ export default function PilsaView(p: Props) {
   const seenLen = useRef(rec.t.length)   // 직전 입력 때 길이 (붙여넣기 판단)
   const carry = useRef('')               // 앞 절 끝에서 넘쳐 이 절로 옮길 글자
   const [hint, setHint] = useState('')   // 입력을 막았을 때 짧은 안내
+  const [ghost, setGhost] = useState<{ at: number; tail: string } | null>(null)   // Enter로 지운 뒷부분 (다시 칠 때까지 흐리게)
   const hintT = useRef(0)
   const say = (m: string) => { setHint(m); clearTimeout(hintT.current); hintT.current = window.setTimeout(() => setHint(''), 1800) }
   // 다음 절로 넘어온 뒤, 넘친 글자를 이 절 입력으로 넣고 판단해요 (조합이 끝난 뒤라 안전)
@@ -118,7 +119,14 @@ export default function PilsaView(p: Props) {
     if (!r.t) return
     if (r.t !== ans) {
       const k = firstWrong(r.t, ans)
-      if (k >= 0) { setShowErr(true); place(k, k + 1) }   // 첫 오타를 빨갛게 칠해 선택
+      if (k >= 0) {
+        // 첫 오타부터 뒤는 지우고 커서를 그 자리에 둬요 (늘 끝에서만 치게 해서 어떤 자판이든 안정적으로)
+        // 지운 글자는 다시 칠 때까지 흐리게 보여 주고, 틀린 글자는 빨간 바탕 + 위쪽 정답으로 표시
+        const el = inp.current, keep = r.t.slice(0, k)
+        setGhost({ at: k, tail: r.t.slice(k) }); setShowErr(true)
+        okRef.current = keep; if (el) { el.value = keep; seenLen.current = keep.length }
+        update(keep); place(keep.length); return
+      }
       else { setShowErr(false); place(r.t.length) }        // 오타 없이 덜 썼으면 쓴 데 끝으로
       flush(); savePS(ch.b, ch.c, cur, r)
       return
@@ -168,6 +176,12 @@ export default function PilsaView(p: Props) {
   const total = Math.max(o.length, t.length)
   for (let k = 0; k < total; k++) {
     const a = o[k], x = t[k], at = k === caretAt ? ' atc' : ''
+    if (x === undefined && ghost && k >= ghost.at && k < ghost.at + ghost.tail.length) {
+      const gx = ghost.tail[k - ghost.at], first = k === ghost.at
+      if (first && gx !== a) errs++
+      nodes.push(gx === ' ' ? ' ' : <span key={k} className={(first && gx !== a ? 'tc bad bg' : 'ghost') + at}>{gx}{first && gx !== a && a && a !== ' ' && <i className="tip" aria-hidden="true">{a}</i>}</span>)
+      continue
+    }
     if (x === undefined) { nodes.push(a === ' ' ? (at ? <span key={k} className="sp atc"> </span> : ' ') : <span key={k} className={'g' + at}>{a}</span>); continue }
     if (x === ' ' && a === ' ') {
       const L = rec.c[k - 1], N = rec.c[k + 1], hc = L && L === N ? L : null
@@ -230,13 +244,15 @@ export default function PilsaView(p: Props) {
         }}
         onCompositionEnd={e => { setComposing(false); const el = e.target as HTMLTextAreaElement; setTimeout(() => settle(el)) }}
         onSelect={e => {
-          // 확정된 어절 앞으로는 커서가 못 가요
-          const el = e.target as HTMLTextAreaElement, lock = lockAt(okRef.current, ans)
-          if (!composingRef.current && el.selectionStart < lock) { try { el.setSelectionRange(el.value.length, el.value.length) } catch { /* */ } setSel(el.value.length) }
+          // 가운데서 고치지 않고 늘 끝에서 쳐요 (Enter를 누르면 틀린 곳부터 지워져요)
+          const el = e.target as HTMLTextAreaElement
+          if (!composingRef.current && el.selectionStart !== el.value.length) {   // 커서는 늘 끝에
+            try { el.setSelectionRange(el.value.length, el.value.length) } catch { /* */ } setSel(el.value.length) }
           else setSel(el.selectionStart)
         }}
         onInput={e => {
           const el = e.target as HTMLTextAreaElement, ne = e.nativeEvent as InputEvent
+          if (ghost) setGhost(null)
           const busy = ne.isComposing || composingRef.current, grew = el.value.length - seenLen.current
           seenLen.current = el.value.length
           if (isPaste(ne.inputType, grew, busy)) {   // 붙여넣기 막기

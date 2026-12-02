@@ -610,3 +610,4 @@ header{padding-top:16px}
 /* 필사: 글자 수·다음 절은 카드 위쪽에 (휴대폰 자판 위 줄에 가리지 않게) */
 .tools.top{margin:0 0 6px}
 .tools.top .btn{padding:6px 14px;min-height:36px}
+.lines .ghost{color:color-mix(in srgb,var(--verse) 45%,transparent);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--verse) 40%,transparent)}
