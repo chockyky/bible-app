@@ -77,9 +77,15 @@ export function judge(ok: string, v: string, ans: string, caret = v.length): Jud
       // 끝에 덧붙이기: 사용자가 건너뛴 문장부호는 저절로 넣어요
       out = v.slice(0, a)
       for (const x of ins) {
+        // 직접 친 문장부호: 그 자리 부호와 같으면 받고, 아니면(저절로 채운 부호를 또 친 것 등) 무시
+        if (/[.,!?()\[\]…―「」'";]/.test(x) && ans[out.length] !== x) continue
         const run = punctRun(ans, out.length)
-        if (run && !run.startsWith(x)) out += run
-        else if (isPunct(x) && ans[out.length] === ' ' && isPunct(out[out.length - 1] || '')) continue   // 부호를 한 번 더 친 것은 무시
+        if (run && !run.startsWith(x)) {
+          const alone = out.endsWith(' ')                     // " … "처럼 부호만 있는 어절이면 뒤 띄어쓰기도 같이
+          out += run
+          if (alone && ans[out.length] === ' ' && x !== ' ') out += ' '
+        }
+        else if (ans[out.length] === ' ' && x !== ' ' && /(^| )[,()\[\]…―「」!]+$/.test(out)) out += ' '   // 이미 채운 " … " 뒤
         out += x
       }
     } else if (ins.length >= del.length && ins.length > 0) {

@@ -48,7 +48,7 @@ export default function PilsaView(p: Props) {
   }
   useEffect(() => { const v = firstOpen(); go(v, false) }, [ch, p.review?.since])
   function go(v: number, scroll = true) {
-    flush(); setShowErr(false); setGhost(null); setCur(v); const r = fresh(v); setRec(r); recRef.current = r; okRef.current = r.t; seenLen.current = r.t.length
+    flush(); setShowErr(false); fixRef.current = null; setFix(null); setCur(v); const r = fresh(v); setRec(r); recRef.current = r; okRef.current = r.t; seenLen.current = r.t.length
     if (inp.current) { inp.current.value = r.t; try { inp.current.setSelectionRange(r.t.length, r.t.length) } catch { /* */ } }
     setSel(r.t.length)
     requestAnimationFrame(() => {
@@ -62,7 +62,9 @@ export default function PilsaView(p: Props) {
   const seenLen = useRef(rec.t.length)   // 직전 입력 때 길이 (붙여넣기 판단)
   const carry = useRef('')               // 앞 절 끝에서 넘쳐 이 절로 옮길 글자
   const [hint, setHint] = useState('')   // 입력을 막았을 때 짧은 안내
-  const [ghost, setGhost] = useState<{ at: number; tail: string } | null>(null)   // Enter로 지운 뒷부분 (다시 칠 때까지 흐리게)
+  // 고치기: Enter(또는 틀린 글자 클릭)로 고를 글자를 정하면, 치는 글자는 입력칸에 따로 받아서 그 자리만 바꿔요
+  const fixRef = useRef<number | null>(null)
+  const [fix, setFix] = useState<{ k: number; s: string } | null>(null)
   const hintT = useRef(0)
   const say = (m: string) => { setHint(m); clearTimeout(hintT.current); hintT.current = window.setTimeout(() => setHint(''), 1800) }
   // 다음 절로 넘어온 뒤, 넘친 글자를 이 절 입력으로 넣고 판단해요 (조합이 끝난 뒤라 안전)
@@ -94,7 +96,7 @@ export default function PilsaView(p: Props) {
     // 절 끝을 넘어 이어 친 글자: 이 절은 끝내고, 넘친 글자는 다음 절로 옮겨요
     const flat = raw.replace(/\n/g, '')
     if (flat.length > ans.length && flat.startsWith(ans)) {
-      carry.current = flat.slice(ans.length).replace(/^\s+/, '')
+      carry.current = flat.slice(ans.length).replace(/^[\s.,!?()\[\]…―「」'";]+/, '')   // 절 끝에서 더 친 쉼표 등은 버려요
       el.value = ans; seenLen.current = ans.length; okRef.current = ans
       if (ans !== recRef.current.t) update(ans)
       finish(true); return
@@ -119,14 +121,7 @@ export default function PilsaView(p: Props) {
     if (!r.t) return
     if (r.t !== ans) {
       const k = firstWrong(r.t, ans)
-      if (k >= 0) {
-        // 첫 오타부터 뒤는 지우고 커서를 그 자리에 둬요 (늘 끝에서만 치게 해서 어떤 자판이든 안정적으로)
-        // 지운 글자는 다시 칠 때까지 흐리게 보여 주고, 틀린 글자는 빨간 바탕 + 위쪽 정답으로 표시
-        const el = inp.current, keep = r.t.slice(0, k)
-        setGhost({ at: k, tail: r.t.slice(k) }); setShowErr(true)
-        okRef.current = keep; if (el) { el.value = keep; seenLen.current = keep.length }
-        update(keep); place(keep.length); return
-      }
+      if (k >= 0) { flush(); savePS(ch.b, ch.c, cur, r); enterFix(k); return }   // 첫 오타를 골라 고치기
       else { setShowErr(false); place(r.t.length) }        // 오타 없이 덜 썼으면 쓴 데 끝으로
       flush(); savePS(ch.b, ch.c, cur, r)
       return
@@ -154,6 +149,48 @@ export default function PilsaView(p: Props) {
     if (nx >= 0) go(nx); else { setRec(done); p.onChapterDone() }
   }
 
+  /** k번째 글자 고치기 시작: 입력칸은 비워서 새로 치는 글자만 받아요 */
+  function enterFix(k: number) {
+    const el = inp.current
+    fixRef.current = k; setFix({ k, s: '' }); setShowErr(true)
+    if (el) { el.value = ''; seenLen.current = 0; try { el.focus({ preventScroll: true }) } catch { /* */ } }
+  }
+  /** 고치기를 끝내고 끝으로: 더 친 글자(rest)는 끝에 이어 붙여 평소처럼 판단 */
+  function exitFix(rest: string) {
+    const el = inp.current, t = recRef.current.t
+    fixRef.current = null; setFix(null); setShowErr(false)
+    if (!el) return
+    el.value = t + rest; seenLen.current = el.value.length
+    try { el.setSelectionRange(el.value.length, el.value.length) } catch { /* */ } setSel(el.value.length)
+    if (rest) settle(el)
+    else if (wantEnter.current) { wantEnter.current = false; finish(false) }
+    else if (t === ans) finish(true)
+  }
+  /** 고치는 중 친 글자 판단: 한 글자가 다 되면 그 자리를 바꾸고, 남은 오타로 가거나 끝으로 */
+  function processFix(raw: string, final: boolean) {
+    const k = fixRef.current; if (k === null) return
+    const sc = raw.replace(/\n/g, '')
+    const el = inp.current
+    if (!sc) { if (wantEnter.current) { wantEnter.current = false } return }
+    if (/^\s/.test(sc)) { exitFix(sc); return }              // 띄어쓰기: 고치기를 그만두고 끝에서 이어서
+    const c0 = sc[0], t = recRef.current.t
+    const whole = c0 >= '가' && c0 <= '힣'
+    if (isPart(c0)) { setFix({ k, s: sc }); return }        // 아직 글자를 만드는 중
+    if (whole && !(sc.length >= 2 || final || c0 === ans[k] || wantEnter.current)) { setFix({ k, s: sc }); return }
+    // 그 자리 한 글자만 바꿔요
+    const nt = t.slice(0, k) + c0 + t.slice(k + 1), rest = sc.slice(1)
+    okRef.current = nt; update(nt)
+    const nx = firstWrong(nt, ans)
+    if (nx >= 0) {                                             // 아직 틀린 글자가 있으면 다음 오타로
+      wantEnter.current = false
+      fixRef.current = nx; setFix({ k: nx, s: '' })
+      if (el) { el.value = rest; seenLen.current = rest.length }
+      if (rest) processFix(rest, final)
+      return
+    }
+    exitFix(rest)                                              // 다 고쳤으면 끝으로
+  }
+
   const posRef = useRef([-1, -1])
   // 숨은 입력칸을 커서 자리에 두어 자판·조합 창이 제자리에 뜨게, 줄이 바뀌면 화면도 따라가요
   useLayoutEffect(() => {
@@ -168,31 +205,29 @@ export default function PilsaView(p: Props) {
   })
 
   // 정답 글자 위에 친 글자를 자리마다 겹쳐 그려요
-  const t = rec.t
+  const fk = fix ? fix.k : -1, fs = fix ? fix.s : ''
+  // 고치는 중: 만드는 중인 획(ㅇ·, ㅇ: 등)은 고르는 자리에 한데 모아 보여 줘요
+  const fsHead = fix && fs && isPart(fs[0]) ? fs : ''
+  const t = fix ? rec.t.slice(0, fk) + (fsHead ? '\u0001' : fs[0] ?? rec.t[fk] ?? '') + rec.t.slice(fk + 1) + (fsHead ? '' : fs.slice(1)) : rec.t
   // 커서는 다음에 칠 글자의 왼쪽에 그려요 (어절이 다음 줄로 넘어가면 커서도 같이 넘어가요)
-  const caretAt = focus ? sel : t.length
+  const caretAt = fix ? (fs.length <= 1 ? fk : t.length) : focus ? sel : t.length
   const nodes: React.ReactNode[] = []
   let errs = 0
   const total = Math.max(o.length, t.length)
   for (let k = 0; k < total; k++) {
     const a = o[k], x = t[k], at = k === caretAt ? ' atc' : ''
-    if (x === undefined && ghost && k >= ghost.at && k < ghost.at + ghost.tail.length) {
-      const gx = ghost.tail[k - ghost.at], first = k === ghost.at
-      if (first && gx !== a) errs++
-      nodes.push(gx === ' ' ? ' ' : <span key={k} className={(first && gx !== a ? 'tc bad bg' : 'ghost') + at}>{gx}{first && gx !== a && a && a !== ' ' && <i className="tip" aria-hidden="true">{a}</i>}</span>)
-      continue
-    }
     if (x === undefined) { nodes.push(a === ' ' ? (at ? <span key={k} className="sp atc"> </span> : ' ') : <span key={k} className={'g' + at}>{a}</span>); continue }
     if (x === ' ' && a === ' ') {
       const L = rec.c[k - 1], N = rec.c[k + 1], hc = L && L === N ? L : null
       nodes.push(hc || at ? <span key={k} className={'sp' + (hc ? ' tc h' : '') + at} style={hc ? { ['--c' as any]: `var(--hl-${hc})` } : undefined}> </span> : ' '); continue
     }
-    const pend = (composing && k === sel - 1) || (isPart(x) && k >= t.length - 2),   // 만드는 중인 글자(천지인 낱자·점)는 틀림으로 세지 않아요
-      good = x === a, c = rec.c[k]
+    const fixing = k === fk, picked = fixing && !fs   // 고르는 중인 글자 (빨간 바탕)
+    const pend = (fixing && !!fs) || (fix && k >= rec.t.length) || (composing && k === sel - 1) || (isPart(x) && k >= t.length - 2),   // 만드는 중인 글자(천지인 낱자·점)는 틀림으로 세지 않아요
+      good = x === a && !picked, c = rec.c[k]
     if (!good && !pend) errs++
     // 틀리면 위쪽에 정답 글자를 늘 보여 줘요 (조합 중인 글자도)
-    nodes.push(<span key={k} className={'tc' + (good ? ' ok' : pend ? ' pend' : ' bad' + (showErr ? ' bg' : '')) + (c ? ' h' : '') + at} style={c ? { ['--c' as any]: `var(--hl-${c})` } : undefined}>
-      {x}{!good && a && a !== ' ' && <i className="tip" aria-hidden="true">{a}</i>}</span>)
+    nodes.push(<span key={k} data-k={k} className={'tc' + (good ? ' ok' : pend ? ' pend' + (fixing ? ' fixing' : '') : ' bad' + (showErr || picked ? ' bg' : '') + (picked ? ' pick' : '')) + (c ? ' h' : '') + at} style={c ? { ['--c' as any]: `var(--hl-${c})` } : undefined}>
+      {x === '\u0001' ? fsHead : x}{(!good || fixing) && a && a !== ' ' && x !== a && <i className="tip" aria-hidden="true">{a}</i>}</span>)
   }
   if (caretAt >= total) nodes.push(<span className="caret" key="caret" />)
   const real = ch.verses.reduce((k, _v, v) => k + (isNoVerse(ch, v) ? 0 : 1), 0)
@@ -229,9 +264,14 @@ export default function PilsaView(p: Props) {
     <section className={'cur' + (focus ? ' focus' : '')} ref={card}>
       <div className="tools top">
         {hint ? <span className="stat hint" role="status">{hint}</span> : <span className="stat">{t.replace(/\s/g, '').length}/{o.filter(c => c !== ' ').length}자{errs ? ` · 틀림 ${errs}` : ''}</span>}
-        <button className="btn" onPointerDown={e => e.preventDefault()} onMouseDown={e => e.preventDefault()} onClick={() => finish(false)}>다음 절</button>
+        <button className="btn" onPointerDown={e => e.preventDefault()} onMouseDown={e => e.preventDefault()} onClick={() => { if (fixRef.current !== null) { wantEnter.current = true; processFix(inp.current?.value || '', true) } else finish(false) }}>다음 절</button>
       </div>
-      <div className="note" onClick={() => { inp.current?.focus({ preventScroll: true }); const L = inp.current!.value.length; inp.current!.setSelectionRange(L, L); setSel(L) }}>
+      <div className="note" onClick={e => {
+        // 틀린 글자를 누르면 그 글자 고치기 (Enter와 같아요), 아니면 끝에서 이어 쓰기
+        const b = (e.target as HTMLElement).closest('.tc.bad') as HTMLElement | null
+        if (b && b.dataset.k) { enterFix(+b.dataset.k); return }
+        inp.current?.focus({ preventScroll: true }); const L = inp.current!.value.length; inp.current!.setSelectionRange(L, L); setSel(L)
+      }}>
         <span className="n">{ch.verses[cur][0]}</span><div className="lines">{nodes}</div>
       </div>
       <textarea ref={inp} id="pIn" rows={1} autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} aria-label="필사 입력"
@@ -242,7 +282,7 @@ export default function PilsaView(p: Props) {
           if (!composingRef.current && v !== okRef.current) { const j = judge(okRef.current, v, ans, Math.min(el.selectionStart, v.length)); if (j.kind === 'ok' && j.value === v) okRef.current = v }
           setComposing(true)
         }}
-        onCompositionEnd={e => { setComposing(false); const el = e.target as HTMLTextAreaElement; setTimeout(() => settle(el)) }}
+        onCompositionEnd={e => { setComposing(false); const el = e.target as HTMLTextAreaElement; setTimeout(() => { if (composingRef.current) return; if (fixRef.current !== null) processFix(el.value, true); else settle(el) }) }}
         onSelect={e => {
           // 가운데서 고치지 않고 늘 끝에서 쳐요 (Enter를 누르면 틀린 곳부터 지워져요)
           const el = e.target as HTMLTextAreaElement
@@ -252,10 +292,16 @@ export default function PilsaView(p: Props) {
         }}
         onInput={e => {
           const el = e.target as HTMLTextAreaElement, ne = e.nativeEvent as InputEvent
-          if (ghost) setGhost(null)
           const busy = ne.isComposing || composingRef.current, grew = el.value.length - seenLen.current
           seenLen.current = el.value.length
-          if (isPaste(ne.inputType, grew, busy)) {   // 붙여넣기 막기
+          if (fixRef.current !== null) {   // 고치는 중: 친 글자는 그 자리에만
+            if (el.value.includes('\n')) wantEnter.current = true
+            if (busy) setFix({ k: fixRef.current, s: el.value.replace(/\n/g, '') }); else processFix(el.value, false)
+            return
+          }
+          // 붙여넣기 막기 (자판의 추천 단어처럼 여러 글자가 한 번에 들어와도 원문과 맞으면 받아요)
+          const flatV = el.value.replace(/\n/g, '')
+          if (isPaste(ne.inputType, grew, busy) && (/^insertFrom(Paste|Drop)/.test(ne.inputType || '') || !ans.startsWith(flatV.replace(/\s+$/, '')))) {
             el.value = okRef.current; seenLen.current = el.value.length; try { el.setSelectionRange(el.value.length, el.value.length) } catch { /* */ }
             update(okRef.current); say('붙여넣기는 안 돼요'); return
           }
@@ -268,6 +314,11 @@ export default function PilsaView(p: Props) {
         }}
         onKeyDown={e => {
           if (e.key === 'Tab') { e.preventDefault(); p.onCycle(e.shiftKey ? -1 : 1) }
+          else if (fixRef.current !== null && !composingRef.current && !e.nativeEvent.isComposing && e.keyCode !== 229 && (e.key === 'Enter' || (e.key === 'Backspace' && !(e.target as HTMLTextAreaElement).value))) {
+            e.preventDefault()
+            if (e.key === 'Enter') { wantEnter.current = true; processFix((e.target as HTMLTextAreaElement).value, true) }
+            else exitFix('')   // 고칠 글자 없이 지우기: 고치기를 그만두고 끝으로
+          }
           else if (e.key === 'Enter') { if (e.nativeEvent.isComposing || e.keyCode === 229 || composingRef.current) wantEnter.current = true; else { e.preventDefault(); finish(false) } }
         }} />
     </section>

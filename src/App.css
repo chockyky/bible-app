@@ -612,3 +612,5 @@ header{padding-top:16px}
 .tools.top .btn{padding:6px 14px;min-height:36px}
 .lines .ghost{color:color-mix(in srgb,var(--verse) 45%,transparent);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--verse) 40%,transparent)}
 .appver{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:18px 2px 4px;font:12px var(--ui);color:var(--muted)}
+.lines .tc.fixing{background:color-mix(in srgb,var(--accent) 14%,transparent);border-radius:3px}
+.lines .tc.bad.pick{outline:2px solid var(--verse);outline-offset:1px;border-radius:3px}
