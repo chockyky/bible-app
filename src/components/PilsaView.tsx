@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Chapter } from '../lib/bible'
 import { isPunct } from '../lib/align'
-import { firstWrong, isPaste, judge, lockAt, overlay, respace } from '../lib/typing'
+import { WHY, firstWrong, isPaste, judge, lockAt, overlay, respace } from '../lib/typing'
 import { isNoVerse, nextReal } from '../lib/bible'
 import { chapterHLs, getPS, paint, savePS, type HLItem, type PS } from '../lib/model'
 
@@ -61,6 +61,16 @@ export default function PilsaView(p: Props) {
   const ans = ch.verses[cur][2]   // 정답 (띄어쓰기·문장부호 포함)
   const okRef = useRef(rec.t)     // 마지막으로 받아들인 값 (조합 중인 글자는 빼고)
   const seenLen = useRef(rec.t.length)   // 직전 입력 때 길이 (붙여넣기 판단)
+  const carry = useRef('')               // 앞 절 끝에서 넘쳐 이 절로 옮길 글자
+  const [hint, setHint] = useState('')   // 입력을 막았을 때 짧은 안내
+  const hintT = useRef(0)
+  const say = (m: string) => { setHint(m); clearTimeout(hintT.current); hintT.current = window.setTimeout(() => setHint(''), 1800) }
+  // 다음 절로 넘어온 뒤, 넘친 글자를 이 절 입력으로 넣고 판단해요 (조합이 끝난 뒤라 안전)
+  useEffect(() => {
+    const c = carry.current, el = inp.current; if (!c || !el) return
+    carry.current = ''; el.value = okRef.current + c; try { el.setSelectionRange(el.value.length, el.value.length) } catch { /* */ }
+    seenLen.current = el.value.length; settle(el)
+  }, [cur])
 
   /** 글자별 형광펜 색을 바뀐 부분만 새로 매겨요 */
   function update(nw: string, save = true) {
@@ -81,6 +91,14 @@ export default function PilsaView(p: Props) {
   function settle(el: HTMLTextAreaElement) {
     if (composingRef.current) return
     const raw = el.value, enter = /\n/.test(raw), nl = (raw.slice(0, el.selectionStart).match(/\n/g) || []).length
+    // 절 끝을 넘어 이어 친 글자: 이 절은 끝내고, 넘친 글자는 다음 절로 옮겨요
+    const flat = raw.replace(/\n/g, '')
+    if (flat.length > ans.length && flat.startsWith(ans)) {
+      carry.current = flat.slice(ans.length).replace(/^\s+/, '')
+      el.value = ans; seenLen.current = ans.length; okRef.current = ans
+      if (ans !== recRef.current.t) update(ans)
+      finish(true); return
+    }
     let j = judge(okRef.current, raw.replace(/\n/g, ''), ans, el.selectionStart - nl)
     if (j.kind === 'reject') {
       // 거부할 때는 방금 친 것(스페이스 등)만 빼고, 그 전에 화면에 있던 글은 그대로 둬요
@@ -89,6 +107,7 @@ export default function PilsaView(p: Props) {
     }
     if (j.kind !== 'ok' || j.value !== raw) { el.value = j.value; try { el.setSelectionRange(j.caret, j.caret) } catch { /* */ } }
     seenLen.current = el.value.length
+    if (j.kind === 'reject' && j.why) say(WHY[j.why])
     okRef.current = j.value
     if (j.value !== recRef.current.t) update(j.value)
     setSel(j.caret)
@@ -218,7 +237,7 @@ export default function PilsaView(p: Props) {
           seenLen.current = el.value.length
           if (isPaste(ne.inputType, grew, busy)) {   // 붙여넣기 막기
             el.value = okRef.current; seenLen.current = el.value.length; try { el.setSelectionRange(el.value.length, el.value.length) } catch { /* */ }
-            update(okRef.current); return
+            update(okRef.current); say('붙여넣기는 안 돼요'); return
           }
           if (busy) {   // 조합 중: 판단하지 않고 보여 주기만
             if (el.value.includes('\n')) wantEnter.current = true
@@ -232,7 +251,7 @@ export default function PilsaView(p: Props) {
           else if (e.key === 'Enter') { if (e.nativeEvent.isComposing || e.keyCode === 229 || composingRef.current) wantEnter.current = true; else { e.preventDefault(); finish(false) } }
         }} />
       <div className="tools">
-        <span className="stat">{t.replace(/\s/g, '').length}/{o.filter(c => c !== ' ').length}자{errs ? ` · 틀림 ${errs}` : ''}</span>
+        {hint ? <span className="stat hint" role="status">{hint}</span> : <span className="stat">{t.replace(/\s/g, '').length}/{o.filter(c => c !== ' ').length}자{errs ? ` · 틀림 ${errs}` : ''}</span>}
         <button className="btn" onPointerDown={e => e.preventDefault()} onMouseDown={e => e.preventDefault()} onClick={() => finish(false)}>다음 절</button>
       </div>
     </section>

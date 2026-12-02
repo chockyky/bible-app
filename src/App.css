@@ -603,3 +603,5 @@ header{padding-top:16px}
 .lines .atc{position:relative}
 .lines .atc::before{content:"";position:absolute;left:-1px;top:.18em;width:2px;height:1.2em;background:var(--fg);animation:blink 1s steps(1) infinite;pointer-events:none}
 .cur:not(.focus) .lines .atc::before{opacity:.35;animation:none}
+.lines .tc{position:relative}
+.stat.hint{color:var(--verse);font-weight:600}

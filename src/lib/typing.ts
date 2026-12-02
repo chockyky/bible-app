@@ -8,9 +8,11 @@ import { isPunct } from './align'
 
 export type Judge =
   | { kind: 'ok'; value: string; caret: number }          // 받아들임
-  | { kind: 'reject'; value: string; caret: number }      // 거부: 직전 값으로 되돌림 (+진동)
+  | { kind: 'reject'; value: string; caret: number; why?: Why }      // 거부: 직전 값으로 되돌림
   | { kind: 'jump'; value: string; caret: number }        // 가운데서 스페이스: 커서만 앞으로
 
+export type Why = 'locked' | 'typo' | 'needSpace' | 'notEnd' | 'long' | 'midDelete'
+export const WHY: Record<Why, string> = { locked: '앞 어절은 이미 확정됐어요', typo: '틀린 글자를 고쳐야 넘어가요', needSpace: '여기서 띄어 써요', notEnd: '아직 어절이 끝나지 않았어요', long: '절 끝이에요', midDelete: '가운데 글자는 지우지 말고 바꿔 써요' }
 /** 붙여넣기·끌어 놓기, 또는 조합 없이 한 번에 3글자 이상 들어온 입력 */
 export const isPaste = (inputType: string | undefined, grew: number, composing: boolean) =>
   /^insertFrom(Paste|Drop)/.test(inputType || '') || (!composing && grew > 2)
@@ -51,9 +53,9 @@ export function judge(ok: string, v: string, ans: string, caret = v.length): Jud
     // 가운데에 글자를 쳤어요
     ins = v.slice(at, caret)
     if (/^\s+$/.test(ins)) return { kind: 'jump', ...back }          // 가운데서 스페이스: 커서만 쓴 데 끝으로
-    if (at < lock) return { kind: 'reject', ...back }                 // 확정된 어절은 못 건드려요
+    if (at < lock) return { kind: 'reject', ...back, why: 'locked' }                 // 확정된 어절은 못 건드려요
     const letters = ins.replace(/\s+$/, '')                          // 글자 + 스페이스를 빨리 친 경우
-    if (/\s/.test(letters)) return { kind: 'reject', ...back }
+    if (/\s/.test(letters)) return { kind: 'reject', ...back, why: 'notEnd' }
     out = ok.slice(0, at) + letters + ok.slice(at + letters.length)   // 덮어쓰기
     a = at; del = ''; atEnd = false
     at2 = ins.length > letters.length ? out.length : at + letters.length
@@ -63,7 +65,7 @@ export function judge(ok: string, v: string, ans: string, caret = v.length): Jud
     let s = 0; while (s < ok.length - a && s < v.length - a && ok[ok.length - 1 - s] === v[v.length - 1 - s]) s++
     ins = v.slice(a, v.length - s); del = ok.slice(a, ok.length - s); atEnd = s === 0
     if (!atEnd && del === '' && /^\s+$/.test(ins)) return { kind: 'jump', ...back }
-    if (a < lock) return { kind: 'reject', ...back }
+    if (a < lock) return { kind: 'reject', ...back, why: 'locked' }
     if (atEnd && ins === '') {
       // 끝에서 지우기: 저절로 채운 부호만 지웠으면 그 앞 글자까지 같이 지워요
       out = v
@@ -80,15 +82,15 @@ export function judge(ok: string, v: string, ans: string, caret = v.length): Jud
     } else if (ins.length >= del.length && ins.length > 0) {
       // 가운데 글자를 골라서 바꿨어요 (선택한 글자를 바꿔 치기): 남는 글자도 밀지 않고 덮어써요
       out = ok.slice(0, a) + ins + ok.slice(a + ins.length)
-    } else return { kind: 'reject', ...back }   // 가운데서 지우기는 막고 커서를 끝으로 (GODpia와 같이)
+    } else return { kind: 'reject', ...back, why: 'midDelete' }   // 가운데서 지우기는 막고 커서를 끝으로 (GODpia와 같이)
     at2 = atEnd ? out.length : a + ins.length
   }
 
-  if (out.length > ans.length) return { kind: 'reject', ...back }
+  if (out.length > ans.length) return { kind: 'reject', ...back, why: 'long' }
   for (let j = Math.min(a, lock); j < out.length; j++) {
     const sp = out[j] === ' ', asp = ans[j] === ' '
-    if (sp !== asp) return { kind: 'reject', ...back }                                  // 공백 자리에 글자 / 글자 자리에 공백
-    if (sp && j >= a && out.slice(0, j) !== ans.slice(0, j)) return { kind: 'reject', ...back }   // 오타가 남은 어절은 확정 안 됨
+    if (sp !== asp) return { kind: 'reject', ...back, why: sp ? 'notEnd' : 'needSpace' }                                  // 공백 자리에 글자 / 글자 자리에 공백
+    if (sp && j >= a && out.slice(0, j) !== ans.slice(0, j)) return { kind: 'reject', ...back, why: 'typo' }   // 오타가 남은 어절은 확정 안 됨
   }
   // 끝에 글자를 더한 뒤 바로 이어지는 문장부호는 미리 채워 둬요 (예: "땅이" 다음 ",")
   if (atEnd && ins !== '' && out.slice(lockOf(out)) === ans.slice(lockOf(out), out.length)) { out += punctRun(ans, out.length); at2 = out.length }
