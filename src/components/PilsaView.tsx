@@ -105,7 +105,7 @@ export default function PilsaView(p: Props) {
     if (j.kind === 'reject') {
       // 거부할 때는 방금 친 것(스페이스 등)만 빼고, 그 전에 화면에 있던 글은 그대로 둬요
       const shown = recRef.current.t, k = judge(okRef.current, shown, ans, shown.length)
-      if (k.kind === 'ok' && k.value.length > j.value.length) j = { kind: 'reject', value: k.value, caret: k.value.length }
+      if (k.kind === 'ok' && k.value.length > j.value.length) j = { ...j, value: k.value, caret: k.value.length }
     }
     if (j.kind !== 'ok' || j.value !== raw) { el.value = j.value; try { el.setSelectionRange(j.caret, j.caret) } catch { /* */ } }
     seenLen.current = el.value.length
