@@ -598,6 +598,8 @@ header{padding-top:16px}
 .lines .tc.bad{color:var(--verse);font-weight:700;position:relative}
 .lines .tc.bad.bg{background:color-mix(in srgb,var(--verse) 22%,transparent);border-radius:3px}
 .lines .tip{position:absolute;left:50%;bottom:calc(100% - .35em);transform:translateX(-50%);font:600 11px/1.35 var(--ui);font-style:normal;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:0 3px;white-space:nowrap;pointer-events:none;box-shadow:0 1px 3px rgba(0,0,0,.12)}
-.cur.nope{animation:nope .3s}
-@keyframes nope{20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
-@media (prefers-reduced-motion:reduce){.cur.nope{animation:none;box-shadow:0 0 0 2px var(--verse)}}
+
+
+.lines .atc{position:relative}
+.lines .atc::before{content:"";position:absolute;left:-1px;top:.18em;width:2px;height:1.2em;background:var(--fg);animation:blink 1s steps(1) infinite;pointer-events:none}
+.cur:not(.focus) .lines .atc::before{opacity:.35;animation:none}

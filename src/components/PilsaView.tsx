@@ -72,10 +72,6 @@ export default function PilsaView(p: Props) {
     recRef.current = r; setRec(r); if (save) saveSoon(cur, r)
     return r
   }
-  const nope = () => {
-    try { navigator.vibrate?.(200) } catch { /* */ }
-    const el = card.current; if (el) { el.classList.remove('nope'); void el.offsetWidth; el.classList.add('nope') }
-  }
   const place = (a0: number, a1 = a0) => {
     const el = inp.current; if (!el) return
     const f = () => { try { if (document.activeElement !== el) el.focus({ preventScroll: true }); el.setSelectionRange(a0, a1) } catch { /* */ } setSel(a0) }
@@ -85,10 +81,14 @@ export default function PilsaView(p: Props) {
   function settle(el: HTMLTextAreaElement) {
     if (composingRef.current) return
     const raw = el.value, enter = /\n/.test(raw), nl = (raw.slice(0, el.selectionStart).match(/\n/g) || []).length
-    const j = judge(okRef.current, raw.replace(/\n/g, ''), ans, el.selectionStart - nl)
+    let j = judge(okRef.current, raw.replace(/\n/g, ''), ans, el.selectionStart - nl)
+    if (j.kind === 'reject') {
+      // 거부할 때는 방금 친 것(스페이스 등)만 빼고, 그 전에 화면에 있던 글은 그대로 둬요
+      const shown = recRef.current.t, k = judge(okRef.current, shown, ans, shown.length)
+      if (k.kind === 'ok' && k.value.length > j.value.length) j = { kind: 'reject', value: k.value, caret: k.value.length }
+    }
     if (j.kind !== 'ok' || j.value !== raw) { el.value = j.value; try { el.setSelectionRange(j.caret, j.caret) } catch { /* */ } }
     seenLen.current = el.value.length
-    if (j.kind === 'reject') nope()
     okRef.current = j.value
     if (j.value !== recRef.current.t) update(j.value)
     setSel(j.caret)
@@ -131,7 +131,7 @@ export default function PilsaView(p: Props) {
   const posRef = useRef([-1, -1])
   // 숨은 입력칸을 커서 자리에 두어 자판·조합 창이 제자리에 뜨게, 줄이 바뀌면 화면도 따라가요
   useLayoutEffect(() => {
-    const c = card.current?.querySelector('.caret') as HTMLElement | null, box = card.current
+    const c = card.current?.querySelector('.atc, .caret') as HTMLElement | null, box = card.current
     if (c && box && inp.current) {
       const x = Math.round(c.offsetLeft), y = Math.round(c.offsetTop), last = posRef.current
       if (x !== last[0] || y !== last[1]) {
@@ -143,24 +143,25 @@ export default function PilsaView(p: Props) {
 
   // 정답 글자 위에 친 글자를 자리마다 겹쳐 그려요
   const t = rec.t
-  const caret = <span className="caret" key="caret" />
+  // 커서는 다음에 칠 글자의 왼쪽에 그려요 (어절이 다음 줄로 넘어가면 커서도 같이 넘어가요)
   const caretAt = focus ? sel : t.length
   const nodes: React.ReactNode[] = []
   let errs = 0
-  for (let k = 0; k < Math.max(o.length, t.length); k++) {
-    if (k === caretAt) nodes.push(caret)
-    const a = o[k], x = t[k]
-    if (x === undefined) { nodes.push(a === ' ' ? ' ' : <span key={k} className="g">{a}</span>); continue }
+  const total = Math.max(o.length, t.length)
+  for (let k = 0; k < total; k++) {
+    const a = o[k], x = t[k], at = k === caretAt ? ' atc' : ''
+    if (x === undefined) { nodes.push(a === ' ' ? (at ? <span key={k} className="sp atc"> </span> : ' ') : <span key={k} className={'g' + at}>{a}</span>); continue }
     if (x === ' ' && a === ' ') {
-      const L = rec.c[k - 1], N = rec.c[k + 1]
-      nodes.push(L && L === N ? <span key={k} className="tc h" style={{ ['--c' as any]: `var(--hl-${L})` }}> </span> : ' '); continue
+      const L = rec.c[k - 1], N = rec.c[k + 1], hc = L && L === N ? L : null
+      nodes.push(hc || at ? <span key={k} className={'sp' + (hc ? ' tc h' : '') + at} style={hc ? { ['--c' as any]: `var(--hl-${hc})` } : undefined}> </span> : ' '); continue
     }
     const pend = composing && k === sel - 1, good = x === a, c = rec.c[k]
     if (!good && !pend) errs++
-    nodes.push(<span key={k} className={'tc' + (pend ? ' pend' : good ? ' ok' : ' bad' + (showErr ? ' bg' : '')) + (c ? ' h' : '')} style={c ? { ['--c' as any]: `var(--hl-${c})` } : undefined}>
-      {x}{!good && !pend && a && a !== ' ' && <i className="tip" aria-hidden="true">{a}</i>}</span>)
+    // 틀리면 위쪽에 정답 글자를 늘 보여 줘요 (조합 중인 글자도)
+    nodes.push(<span key={k} className={'tc' + (good ? ' ok' : pend ? ' pend' : ' bad' + (showErr ? ' bg' : '')) + (c ? ' h' : '') + at} style={c ? { ['--c' as any]: `var(--hl-${c})` } : undefined}>
+      {x}{!good && a && a !== ' ' && <i className="tip" aria-hidden="true">{a}</i>}</span>)
   }
-  if (caretAt >= Math.max(o.length, t.length)) nodes.push(caret)
+  if (caretAt >= total) nodes.push(<span className="caret" key="caret" />)
   const real = ch.verses.reduce((k, _v, v) => k + (isNoVerse(ch, v) ? 0 : 1), 0)
   const doneCount = ch.verses.reduce((k, _v, v) => k + (!isNoVerse(ch, v) && getPS(ch.b, ch.c, v).done ? 1 : 0), 0)
 
@@ -198,7 +199,12 @@ export default function PilsaView(p: Props) {
       </div>
       <textarea ref={inp} id="pIn" rows={1} autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} aria-label="필사 입력"
         onFocus={() => setFocus(true)} onBlur={() => setFocus(false)}
-        onCompositionStart={() => setComposing(true)}
+        onCompositionStart={e => {
+          // 새 글자를 조합하기 시작할 때, 그 앞까지 친 글은 다 된 글자라 미리 받아 둬요 (값은 건드리지 않음)
+          const el = e.target as HTMLTextAreaElement, v = el.value.replace(/\n/g, '')
+          if (!composingRef.current && v !== okRef.current) { const j = judge(okRef.current, v, ans, Math.min(el.selectionStart, v.length)); if (j.kind === 'ok' && j.value === v) okRef.current = v }
+          setComposing(true)
+        }}
         onCompositionEnd={e => { setComposing(false); const el = e.target as HTMLTextAreaElement; setTimeout(() => settle(el)) }}
         onSelect={e => {
           // 확정된 어절 앞으로는 커서가 못 가요
@@ -212,7 +218,7 @@ export default function PilsaView(p: Props) {
           seenLen.current = el.value.length
           if (isPaste(ne.inputType, grew, busy)) {   // 붙여넣기 막기
             el.value = okRef.current; seenLen.current = el.value.length; try { el.setSelectionRange(el.value.length, el.value.length) } catch { /* */ }
-            update(okRef.current); nope(); return
+            update(okRef.current); return
           }
           if (busy) {   // 조합 중: 판단하지 않고 보여 주기만
             if (el.value.includes('\n')) wantEnter.current = true
