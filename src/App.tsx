@@ -34,6 +34,8 @@ export default function App() {
   const [tm, setTm] = useState<Timing | null>(null)
   const [loadErr, setLoadErr] = useState(false), [retry, setRetry] = useState(0)
   const chRef = useRef<Chapter | null>(null); chRef.current = ch
+  const afterRender = useRef<(() => void) | null>(null)
+  useEffect(() => { const f = afterRender.current; afterRender.current = null; if (f) requestAnimationFrame(f) }, [ch])
   useEffect(() => { if (!loadErr) return; const f = () => setRetry(r => r + 1); addEventListener('online', f); return () => removeEventListener('online', f) }, [loadErr])
   const [sheet, setSheet] = useState<SheetKind>(null)
   const [menuH, setMenuH] = useState<HLItem | null>(null)
@@ -100,8 +102,9 @@ export default function App() {
     loadTimings(pos.b).then(t => { if (alive) setTm(t[pos.c - 1]) }, () => { if (alive) setTm(null) })
     loadBook(pos.b).then(bk => {
       if (!alive) return
-      const nc = makeChapter(bk, pos.c); setCh(nc)
-      requestAnimationFrame(() => {
+      const nc = makeChapter(bk, pos.c)
+      // 본문이 화면에 다 그려진 뒤에 스크롤해요 (긴 장은 그리는 데 시간이 걸려서)
+      afterRender.current = () => {
         const pm = pendingMenu.current
         if (pm) { pendingMenu.current = null; scrollTo.current = null; showMenuFor(pm) }
         else if (scrollTo.current !== null) { document.getElementById('v' + scrollTo.current)?.scrollIntoView({ block: 'center' }); scrollTo.current = null }
@@ -111,7 +114,8 @@ export default function App() {
           const el = st.mode === 'read' && st.checkRead && rd.cur > 0 ? document.getElementById('v' + rd.cur) : null
           if (el) el.scrollIntoView({ block: 'center' }); else if (scrollY > 0) window.scrollTo(0, 0)
         }
-      })
+      }
+      setCh(nc)
     }, () => {
       if (!alive) return
       const cur = chRef.current   // 이미 보던 장이 있으면 그대로 두고 알려 줘요
