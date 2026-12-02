@@ -247,7 +247,7 @@ function AppVersion({ toast }: { toast: (m: string) => void }) {
       const r = await navigator.serviceWorker?.getRegistration()
       if (!r) { toast('최신 버전이에요'); return }
       await r.update()
-      if (r.installing || r.waiting) { toast('새 버전을 받았어요. 곧 새로 고쳐요'); setTimeout(() => location.reload(), 1500) }
+      if (r.active && (r.installing || r.waiting)) { toast('새 버전을 받았어요. 곧 새로 고쳐요'); setTimeout(() => location.reload(), 1500) }
       else toast('최신 버전이에요')
     } catch { toast('인터넷 연결을 확인해 주세요') } finally { setBusy(false) }
   }
