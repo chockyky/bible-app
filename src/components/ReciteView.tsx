@@ -79,7 +79,11 @@ export default function ReciteView(p: Props) {
     for (let guard = 0; guard < 4; guard++) {
       const v = s.cur, { o } = prep(v), all = heardAll(), h = all.slice(s.anchor)
       const r = match(o.slice(s.got), h)
-      if (r.done) {
+      // 마지막 어절은 앞 글자만 들려도 다 읽은 걸로 쳐요 (끝말이 잘 안 들리는 경우가 많아서)
+      const last = [...(ch.verses[v][2].trim().split(/\s+/).pop() || '')].filter(isHan).length
+      const slack = last >= 2 ? Math.min(3, last - 1) : 0   // 마지막 어절은 첫 글자만 들려도
+      const reach = r.j > 0 && s.got + r.j >= o.length - slack
+      if (r.done || reach) {
         const done = getRC(ch.b, ch.c); saveRC(ch.b, ch.c, { v: [...done.v, v] }); p.onVerseDone(v)
         s.anchor += r.used
         const nx = nextReal(ch, v)   // "(없음)" 절은 건너뛰어요
