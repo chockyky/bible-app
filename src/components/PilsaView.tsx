@@ -222,11 +222,11 @@ export default function PilsaView(p: Props) {
       nodes.push(hc || at ? <span key={k} className={'sp' + (hc ? ' tc h' : '') + at} style={hc ? { ['--c' as any]: `var(--hl-${hc})` } : undefined}> </span> : ' '); continue
     }
     const fixing = k === fk, picked = fixing && !fs   // 고르는 중인 글자 (빨간 바탕)
-    const pend = (fixing && !!fs) || (fix && k >= rec.t.length) || (composing && k === sel - 1) || (isPart(x) && k >= t.length - 2),   // 만드는 중인 글자(천지인 낱자·점)는 틀림으로 세지 않아요
+    const pend = (fixing && !!fs) || (fix && k >= rec.t.length) || (composing && k === sel - 1) || (!fix && !showErr && (k === t.length - 1 || (k === t.length - 2 && isPart(t[t.length - 1])))) || (isPart(x) && k >= t.length - 2),   // 맨 끝 글자는 아직 만드는 중일 수 있어요(천지인은 어→에, 엑→에게처럼 바뀌어요). 다음 글자로 넘어가면 판단
       good = x === a && !picked, c = rec.c[k]
     if (!good && !pend) errs++
     // 틀리면 위쪽에 정답 글자를 늘 보여 줘요 (조합 중인 글자도)
-    nodes.push(<span key={k} data-k={k} className={'tc' + (good ? ' ok' : pend ? ' pend' + (fixing ? ' fixing' : '') : ' bad' + (showErr || picked ? ' bg' : '') + (picked ? ' pick' : '')) + (c ? ' h' : '') + at} style={c ? { ['--c' as any]: `var(--hl-${c})` } : undefined}>
+    nodes.push(<span key={k} data-k={k} data-wrong={x !== a ? '1' : undefined} className={'tc' + (good ? ' ok' : pend ? ' pend' + (fixing ? ' fixing' : '') : ' bad' + (showErr || picked ? ' bg' : '') + (picked ? ' pick' : '')) + (c ? ' h' : '') + at} style={c ? { ['--c' as any]: `var(--hl-${c})` } : undefined}>
       {x === '\u0001' ? fsHead : x}{(!good || fixing) && a && a !== ' ' && x !== a && <i className="tip" aria-hidden="true">{a}</i>}</span>)
   }
   if (caretAt >= total) nodes.push(<span className="caret" key="caret" />)
@@ -268,7 +268,7 @@ export default function PilsaView(p: Props) {
       </div>
       <div className="note" onClick={e => {
         // 틀린 글자를 누르면 그 글자 고치기 (Enter와 같아요), 아니면 끝에서 이어 쓰기
-        const b = (e.target as HTMLElement).closest('.tc.bad') as HTMLElement | null
+        const b = (e.target as HTMLElement).closest('.tc[data-wrong]') as HTMLElement | null
         if (b && b.dataset.k) { enterFix(+b.dataset.k); return }
         inp.current?.focus({ preventScroll: true }); const L = inp.current!.value.length; inp.current!.setSelectionRange(L, L); setSel(L)
       }}>
