@@ -1,7 +1,53 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#2f5d50"/>
-  <path d="M136 150c40-14 84-14 120 10v220c-36-24-80-24-120-10z" fill="#fbfbfa"/>
-  <path d="M376 150c-40-14-84-14-120 10v220c36-24 80-24 120-10z" fill="#e8efe9"/>
-  <rect x="300" y="232" width="56" height="18" rx="9" fill="#f5c022"/>
-  <path d="M256 160v220" stroke="#2f5d50" stroke-width="6"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4d9079"/>
+      <stop offset="0.55" stop-color="#2f6b58"/>
+      <stop offset="1" stop-color="#1d4a3d"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.12" r="0.75">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="pageL" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#eef2ef"/>
+    </linearGradient>
+    <linearGradient id="pageR" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#e9efeb"/>
+      <stop offset="1" stop-color="#ffffff"/>
+    </linearGradient>
+    <linearGradient id="ribbon" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffd34d"/>
+      <stop offset="1" stop-color="#f0a800"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="22" stdDeviation="26" flood-color="#0b2a21" flood-opacity="0.45"/>
+    </filter>
+    <filter id="soft" x="-30%" y="-10%" width="160%" height="140%"><feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#0b2a21" flood-opacity="0.3"/></filter>
+  </defs>
+  <clipPath id="r"><rect width="1024" height="1024" rx="230"/></clipPath><g clip-path="url(#r)"><rect width="1024" height="1024" fill="url(#bg)"/>
+  <rect width="1024" height="1024" fill="url(#glow)"/>
+  <g filter="url(#shadow)">
+    <!-- 왼쪽 쪽 -->
+    <path d="M512 330 C 430 270, 300 258, 214 282 L 214 742 C 300 716, 430 728, 512 788 Z" fill="url(#pageL)"/>
+    <!-- 오른쪽 쪽 -->
+    <path d="M512 330 C 594 270, 724 258, 810 282 L 810 742 C 724 716, 594 728, 512 788 Z" fill="url(#pageR)"/>
+  </g>
+  <!-- 가운데 접힌 곳 -->
+  <path d="M512 330 L 512 788" stroke="#c9d6cf" stroke-width="6" stroke-linecap="round"/>
+  <!-- 글줄 -->
+  <g stroke="#cfdad4" stroke-width="16" stroke-linecap="round" fill="none">
+    <path d="M276 372 C 340 360, 400 362, 452 380"/>
+    <path d="M276 446 C 340 434, 400 436, 452 454"/>
+    <path d="M276 520 C 340 508, 400 510, 452 528"/>
+    <path d="M276 594 C 340 582, 400 584, 452 602"/>
+    <path d="M572 380 C 624 362, 684 360, 748 372"/>
+    <path d="M572 528 C 624 510, 684 508, 748 520"/>
+    <path d="M572 602 C 624 584, 684 582, 748 594"/>
+  </g>
+  <!-- 형광펜 -->
+  <path d="M566 452 C 624 434, 688 432, 754 444" stroke="#ffc928" stroke-width="40" stroke-linecap="round" fill="none" opacity="0.9"/>
+  <!-- 책갈피 끈 -->
+  <path d="M640 236 L 712 236 L 712 400 L 676 370 L 640 400 Z" fill="url(#ribbon)" filter="url(#soft)"/>
+</g></svg>

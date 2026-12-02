@@ -7,7 +7,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icon.svg', 'icon-192.png'],
+      includeAssets: ['icon.svg', 'icon-192.png', 'apple-touch-icon.png'],
       manifest: {
         name: '말씀동행', short_name: '말씀동행', lang: 'ko',
         description: '개역한글 성경을 읽고, 듣고, 필사하며 함께 걷는 말씀동행',
