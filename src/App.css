@@ -605,3 +605,5 @@ header{padding-top:16px}
 .cur:not(.focus) .lines .atc::before{opacity:.35;animation:none}
 .lines .tc{position:relative}
 .stat.hint{color:var(--verse);font-weight:600}
+/* 위 정답 글자: 본문 글자 크기를 따라 커지고 작아져요 */
+.lines .tip{font-size:.6em;line-height:1.3;padding:0 .25em;border-radius:.3em;bottom:calc(100% - .3em)}
