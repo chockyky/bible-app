@@ -93,7 +93,7 @@ export function AccountSheet({ onClose, toast, onTutorial }: { onClose: () => vo
     <div className="mlist">
     <button onClick={onTutorial}><span><b>사용법 배우기</b><small>형광펜·사전·메모·글자 크기·그룹을 직접 해 보며 배워요</small></span>›</button>
     {st.session && <button onClick={() => setFb(!fb)} aria-expanded={fb}><span><b>문의 · 건의하기</b><small>불편한 점이나 바라는 기능을 알려 주세요</small></span>{fb ? '⌄' : '›'}</button>}
-  </div></>)
+  </div><AppVersion toast={toast} /></>)
   if (!cloudReady) return (<Sheet onClose={onClose}><h2>내 정보</h2>
     <p className="empty">로그인 서버가 아직 연결되지 않았어요. 지금은 이 기기에만 저장돼요.</p>{menu}</Sheet>)
   if (!st.session) return (<Sheet onClose={onClose}>
@@ -236,4 +236,20 @@ function GroupDetail({ g, me, onBack, onClose, toast }: { g: Group; me: string; 
             {sum.modes.map(m => <div key={m.mode} className="pdline" style={{ ['--mc' as any]: `var(--m-${m.mode})` }}><span className="mk">{MODE[m.mode].k}</span><span className="rg">{m.ranges}</span><span className="tm">{span(m.start, m.end)}</span></div>)}
           </div>) })}</div>))}
   </Sheet>)
+}
+
+/** 앱 버전 + 새 버전 확인 */
+function AppVersion({ toast }: { toast: (m: string) => void }) {
+  const [busy, setBusy] = useState(false)
+  const check = async () => {
+    setBusy(true)
+    try {
+      const r = await navigator.serviceWorker?.getRegistration()
+      if (!r) { toast('최신 버전이에요'); return }
+      await r.update()
+      if (r.installing || r.waiting) { toast('새 버전을 받았어요. 곧 새로 고쳐요'); setTimeout(() => location.reload(), 1500) }
+      else toast('최신 버전이에요')
+    } catch { toast('인터넷 연결을 확인해 주세요') } finally { setBusy(false) }
+  }
+  return (<div className="appver"><span>앱 버전 {__APP_VERSION__}</span><button className="linkbtn" disabled={busy} onClick={check}>{busy ? '확인 중…' : '새 버전 확인'}</button></div>)
 }

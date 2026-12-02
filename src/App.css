@@ -611,3 +611,4 @@ header{padding-top:16px}
 .tools.top{margin:0 0 6px}
 .tools.top .btn{padding:6px 14px;min-height:36px}
 .lines .ghost{color:color-mix(in srgb,var(--verse) 45%,transparent);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--verse) 40%,transparent)}
+.appver{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:18px 2px 4px;font:12px var(--ui);color:var(--muted)}

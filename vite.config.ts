@@ -1,8 +1,15 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
+import { execSync } from 'node:child_process'
+
+// 앱 버전: 만든 날짜·시각(한국 시간) + 코드 번호
+const kst = new Date(Date.now() + 9 * 3600e3).toISOString()
+let rev = ''; try { rev = execSync('git rev-parse --short HEAD').toString().trim() } catch { /* */ }
+const APP_VERSION = `${kst.slice(0, 10).replace(/-/g, '.')} ${kst.slice(11, 16)}${rev ? ' · ' + rev : ''}`
 
 export default defineConfig({
+  define: { __APP_VERSION__: JSON.stringify(APP_VERSION) },
   plugins: [
     react(),
     VitePWA({
