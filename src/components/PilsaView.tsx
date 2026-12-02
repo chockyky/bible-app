@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Chapter } from '../lib/bible'
-import { align, isJamo, isPunct, isSp, type Aligned } from '../lib/align'
+import { isPunct } from '../lib/align'
+import { firstWrong, isPaste, judge, lockAt, respace } from '../lib/typing'
 import { isNoVerse, nextReal } from '../lib/bible'
 import { chapterHLs, getPS, paint, savePS, type HLItem, type PS } from '../lib/model'
 
@@ -42,11 +43,13 @@ export default function PilsaView(p: Props) {
   function fresh(v: number): PS {
     const r = getPS(ch.b, ch.c, v)
     if (p.review && p.review.set.has(v) && r.done && (r.at || 0) < p.review.since) return { t: '', c: [], done: false, errs: 0 } // 복습은 새로 쓰기
+    const a = ch.verses[v][2]
+    if (!r.done && r.t && [...r.t].some((x, k) => (x === ' ') !== (a[k] === ' '))) { const t = respace(r.t, a); return { ...r, t, c: new Array(t.length).fill(null) } }   // 예전 방식으로 쓰던 글
     return r
   }
   useEffect(() => { const v = firstOpen(); go(v, false) }, [ch, p.review?.since])
   function go(v: number, scroll = true) {
-    flush(); setShowErr(false); setCur(v); const r = fresh(v); setRec(r)
+    flush(); setShowErr(false); setCur(v); const r = fresh(v); setRec(r); recRef.current = r; okRef.current = r.t; seenLen.current = r.t.length
     if (inp.current) { inp.current.value = r.t; try { inp.current.setSelectionRange(r.t.length, r.t.length) } catch { /* */ } }
     setSel(r.t.length)
     requestAnimationFrame(() => {
@@ -55,45 +58,66 @@ export default function PilsaView(p: Props) {
     })
   }
   const o = ch.chars[cur]
-  const A = useMemo(() => align(o, rec.t, true), [o, rec.t])   // 쓴 데까지만 맞춰 봐요 (안 쓴 뒷부분은 빨갛게 하지 않음)
-  const allRight = (t: string) => { const a = align(o, t, false); return a.dist === 0 && t.trim() !== '' }
+  const ans = ch.verses[cur][2]   // 정답 (띄어쓰기·문장부호 포함)
+  const okRef = useRef(rec.t)     // 마지막으로 받아들인 값 (조합 중인 글자는 빼고)
+  const seenLen = useRef(rec.t.length)   // 직전 입력 때 길이 (붙여넣기 판단)
 
-  function update(nw: string) {
-    const old = rec.t
-    let a = 0; while (a < old.length && a < nw.length && old[a] === nw[a]) a++
-    let b = 0; while (b < old.length - a && b < nw.length - a && old[old.length - 1 - b] === nw[nw.length - 1 - b]) b++
-    const c = [...rec.c.slice(0, a), ...new Array(nw.length - a - b).fill(pcKey), ...rec.c.slice(old.length - b)]
-    const r: PS = { ...rec, t: nw, c, done: rec.done && nw === old }
-    recRef.current = r; setRec(r); saveSoon(cur, r)
+  /** 글자별 형광펜 색을 바뀐 부분만 새로 매겨요 */
+  function update(nw: string, save = true) {
+    const old = recRef.current
+    let a = 0; while (a < old.t.length && a < nw.length && old.t[a] === nw[a]) a++
+    let b = 0; while (b < old.t.length - a && b < nw.length - a && old.t[old.t.length - 1 - b] === nw[nw.length - 1 - b]) b++
+    const c = [...old.c.slice(0, a), ...new Array(nw.length - a - b).fill(pcKey), ...old.c.slice(old.t.length - b)]
+    const r: PS = { ...old, t: nw, c, done: old.done && nw === old.t }
+    recRef.current = r; setRec(r); if (save) saveSoon(cur, r)
     return r
   }
+  const nope = () => {
+    try { navigator.vibrate?.(200) } catch { /* */ }
+    const el = card.current; if (el) { el.classList.remove('nope'); void el.offsetWidth; el.classList.add('nope') }
+  }
+  const place = (a0: number, a1 = a0) => {
+    const el = inp.current; if (!el) return
+    const f = () => { try { if (document.activeElement !== el) el.focus({ preventScroll: true }); el.setSelectionRange(a0, a1) } catch { /* */ } setSel(a0) }
+    f(); requestAnimationFrame(f)
+  }
+  /** 조합이 끝난 순간(또는 조합 없이 친 순간) 규칙대로 판단 */
+  function settle(el: HTMLTextAreaElement) {
+    if (composingRef.current) return
+    const raw = el.value, enter = /\n/.test(raw)
+    const j = judge(okRef.current, raw.replace(/\n/g, ''), ans)
+    if (j.kind !== 'ok' || j.value !== raw) { el.value = j.value; try { el.setSelectionRange(j.caret, j.caret) } catch { /* */ } }
+    seenLen.current = el.value.length
+    if (j.kind === 'reject') nope()
+    okRef.current = j.value
+    if (j.value !== recRef.current.t) update(j.value)
+    setSel(j.caret)
+    if (j.value !== recRef.current.t) return
+    if (enter || wantEnter.current) { wantEnter.current = false; finish(false); return }
+    if (j.value === ans) finish(true)
+  }
   function finish(_auto: boolean, r = recRef.current) {
-    if (!r.t.trim()) return
-    const al = align(o, r.t, false)
-    if (al.dist) {
-      // 틀린 곳이 있으면 넘어가지 않고 첫 번째 틀린 곳으로 커서를 옮겨요
-      flush(); savePS(ch.b, ch.c, cur, r); setShowErr(true)
-      // 틀린 글자는 선택해 둬서 바로 고쳐 쓰거나 지울 수 있게
-      const [a0, a1] = firstErr(al, r.t), el = inp.current
-      if (el) {
-        const place = () => { try { if (document.activeElement !== el) el.focus({ preventScroll: true }); el.setSelectionRange(a0, a1) } catch { /* */ } setSel(a0) }
-        if (composingRef.current) { el.blur(); setComposing(false) }
-        place(); requestAnimationFrame(place); setTimeout(place, 80)
-      }
+    if (!r.t) return
+    if (r.t !== ans) {
+      const k = firstWrong(r.t, ans)
+      if (k >= 0) { setShowErr(true); place(k, k + 1) }   // 첫 오타를 빨갛게 칠해 선택
+      else { setShowErr(false); place(r.t.length) }        // 오타 없이 덜 썼으면 쓴 데 끝으로
+      flush(); savePS(ch.b, ch.c, cur, r)
       return
     }
     if (Date.now() - lastDone.current < 300) return   // 같은 Enter가 두 번 들어와 두 절을 넘기지 않게
     lastDone.current = Date.now()
     flush()
-    const done: PS = { ...r, done: true, at: Date.now(), errs: al.dist }
+    const done: PS = { ...r, done: true, at: Date.now(), errs: 0 }
     savePS(ch.b, ch.c, cur, done); p.onVerseDone(cur)
-    // carry 필사 colors over to the shared highlights
-    const ok = (k: number) => r.c[k] && al.map[k] >= 0 && !al.wrong[k]
-    let i = 0
-    while (i < r.t.length) {
-      const c = r.c[i]
-      if (ok(i)) { let j = i, last = i; while (j + 1 < r.t.length && r.c[j + 1] === c && (ok(j + 1) || isSp(r.t[j + 1]))) { j++; if (ok(j)) last = j }
-        paint(ch.b, ch.c, ch.offs[cur] + al.map[i], ch.offs[cur] + al.map[last], c!); i = j + 1 } else i++
+    // 필사하며 칠한 형광펜을 본문 형광펜으로 옮겨요 (같은 색 사이의 공백·부호는 이어서)
+    let k = 0
+    while (k < r.t.length) {
+      const c = r.c[k]
+      if (c && !/\s/.test(r.t[k])) {
+        let e = k; for (let q = k + 1; q < r.t.length; q++) { if (r.c[q] === c && !/\s/.test(r.t[q])) e = q; else if (!(/\s/.test(r.t[q]) || isPunct(r.t[q]))) break }
+        paint(ch.b, ch.c, ch.offs[cur] + k, ch.offs[cur] + e, c); k = e + 1
+      } else k++
     }
     if (p.review) {
       const nx = [...p.review.set].sort((a, b) => a - b).find(k => k > cur && !doneSince(k))
@@ -104,58 +128,39 @@ export default function PilsaView(p: Props) {
     if (nx >= 0) go(nx); else { setRec(done); p.onChapterDone() }
   }
 
-  /** 커서를 놓을 곳: 첫 번째로 틀린 글자 바로 앞, 또는 빠진 글자가 들어갈 자리 */
-  function firstErr(al: Aligned, t: string): [number, number] {
-    const got = new Set(al.map.filter(x => x >= 0))
-    let miss = -1
-    for (let k = 0; k < o.length; k++) if (!isSp(o[k]) && !isPunct(o[k]) && !got.has(k)) { let at = 0; for (let i = 0; i < t.length; i++) if (al.map[i] >= 0 && al.map[i] < k) at = i + 1; miss = at; break }
-    for (let i = 0; i < t.length; i++) if (!isSp(t[i]) && al.wrong[i]) return miss >= 0 && miss <= i ? [miss, miss] : [i, i + 1]
-    return miss >= 0 ? [miss, miss] : [t.length, t.length]
-  }
-
   const posRef = useRef([-1, -1])
-  /** 띄어쓰기·줄바꿈은 아예 입력되지 않게 지우고 커서 자리는 그대로 */
-  function clean(el: HTMLTextAreaElement) {
-    const raw = el.value, nw = raw.replace(/\s/g, '')
-    if (nw !== raw) { const at = el.selectionStart - (raw.slice(0, el.selectionStart).match(/\s/g) || []).length; el.value = nw; try { el.setSelectionRange(at, at) } catch { /* */ } }
-    if (nw !== recRef.current.t) update(nw)
-  }
-  // keep the hidden input at the caret so the keyboard and IME window appear in the right place
+  // 숨은 입력칸을 커서 자리에 두어 자판·조합 창이 제자리에 뜨게, 줄이 바뀌면 화면도 따라가요
   useLayoutEffect(() => {
     const c = card.current?.querySelector('.caret') as HTMLElement | null, box = card.current
     if (c && box && inp.current) {
       const x = Math.round(c.offsetLeft), y = Math.round(c.offsetTop), last = posRef.current
-      if (x !== last[0] || y !== last[1]) { posRef.current = [x, y]; inp.current.style.left = x + 'px'; inp.current.style.top = y + 'px' }
+      if (x !== last[0] || y !== last[1]) {
+        posRef.current = [x, y]; inp.current.style.left = x + 'px'; inp.current.style.top = y + 'px'
+        if (focus && y > last[1] && last[1] >= 0) { const r = c.getBoundingClientRect(), vh = window.visualViewport?.height || innerHeight; if (r.bottom > vh - 24) scrollBy({ top: r.bottom - vh + 80, behavior: 'smooth' }) }
+      }
     }
   })
 
-  // render the verse with typed letters laid over the faint original
+  // 정답 글자 위에 친 글자를 자리마다 겹쳐 그려요
   const t = rec.t
-  const pending = (i: number) => i === t.length - 1 && (composing || isJamo(t[i]) || A.map[i] >= 0)
-  const atK = new Array(o.length).fill(-1); const ins: Record<number, number[]> = {}; let prevK = -1
-  for (let i = 0; i < t.length; i++) { if (isSp(t[i])) continue; if (A.map[i] >= 0) { atK[A.map[i]] = i; prevK = A.map[i] } else (ins[prevK] = ins[prevK] || []).push(i) }
-  const caretK = focus && sel < t.length ? null : A.upto
   const caret = <span className="caret" key="caret" />
-  const typed = (i: number, extra = '') => {
-    const c = rec.c[i], w = A.wrong[i] && (showErr ? !(composing && i === t.length - 1) : !pending(i))
-    // 틀린 글자는 그 자리에 들어가야 할 본문 글자를 빨갛게 보여 줘요 (더 쓴 글자는 빨간 줄)
-    const show = w && !extra && A.map[i] >= 0 ? o[A.map[i]] : t[i]
-    return [i === sel && focus ? caret : null, <span key={'t' + i} className={'tc' + extra + (w ? (extra ? ' xtra' : ' fix') : '') + (c ? ' h' : '')} style={c ? { ['--c' as any]: `var(--hl-${c})` } : undefined}>{show}</span>]
+  const caretAt = focus ? sel : t.length
+  const nodes: React.ReactNode[] = []
+  let errs = 0
+  for (let k = 0; k < Math.max(o.length, t.length); k++) {
+    if (k === caretAt) nodes.push(caret)
+    const a = o[k], x = t[k]
+    if (x === undefined) { nodes.push(a === ' ' ? ' ' : <span key={k} className="g">{a}</span>); continue }
+    if (x === ' ' && a === ' ') {
+      const L = rec.c[k - 1], N = rec.c[k + 1]
+      nodes.push(L && L === N ? <span key={k} className="tc h" style={{ ['--c' as any]: `var(--hl-${L})` }}> </span> : ' '); continue
+    }
+    const pend = composing && k === t.length - 1, good = x === a, c = rec.c[k]
+    if (!good && !pend) errs++
+    nodes.push(<span key={k} className={'tc' + (pend ? ' pend' : good ? ' ok' : ' bad' + (showErr ? ' bg' : '')) + (c ? ' h' : '')} style={c ? { ['--c' as any]: `var(--hl-${c})` } : undefined}>
+      {x}{!good && !pend && a && a !== ' ' && <i className="tip" aria-hidden="true">{a}</i>}</span>)
   }
-  const nodes: any[] = [...(ins[-1] || []).map(i => typed(i, ' ins'))]
-  for (let k = 0; k < o.length; k++) {
-    if (k === caretK) nodes.push(caret)
-    if (isSp(o[k])) {
-      const L = k > 0 ? atK[k - 1] : -1, N = k + 1 < o.length ? atK[k + 1] : -1
-      const c = L >= 0 && N >= 0 && rec.c[L] && rec.c[L] === rec.c[N] ? rec.c[L] : null
-      nodes.push(c ? <span key={'s' + k} className="tc h" style={{ ['--c' as any]: `var(--hl-${c})` }}> </span> : ' ')
-    } else if (atK[k] >= 0) nodes.push(typed(atK[k]))
-    else nodes.push(<span key={'g' + k} className={k < A.upto && t.length && !isPunct(o[k]) ? 'fix' : 'g'}>{o[k]}</span>)
-    ;(ins[k] || []).forEach(i => nodes.push(typed(i, ' ins')))
-  }
-  if (caretK !== null && caretK >= o.length) nodes.push(caret)
-  const pend = t.length && A.wrong[t.length - 1] && pending(t.length - 1) ? 1 : 0
-  const errs = Math.max(0, A.dist - pend)
+  if (caretAt >= Math.max(o.length, t.length)) nodes.push(caret)
   const real = ch.verses.reduce((k, _v, v) => k + (isNoVerse(ch, v) ? 0 : 1), 0)
   const doneCount = ch.verses.reduce((k, _v, v) => k + (!isNoVerse(ch, v) && getPS(ch.b, ch.c, v).done ? 1 : 0), 0)
 
@@ -194,35 +199,32 @@ export default function PilsaView(p: Props) {
       <textarea ref={inp} id="pIn" rows={1} autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} aria-label="필사 입력"
         onFocus={() => setFocus(true)} onBlur={() => setFocus(false)}
         onCompositionStart={() => setComposing(true)}
-        onCompositionEnd={e => {
-          setComposing(false); const el = e.target as HTMLTextAreaElement
-          setTimeout(() => {
-            clean(el)
-            if (wantEnter.current) { wantEnter.current = false; finish(false); return }
-            if (allRight(recRef.current.t)) finish(true)
-          })
+        onCompositionEnd={e => { setComposing(false); const el = e.target as HTMLTextAreaElement; setTimeout(() => settle(el)) }}
+        onSelect={e => {
+          // 확정된 어절 앞으로는 커서가 못 가요
+          const el = e.target as HTMLTextAreaElement, lock = lockAt(okRef.current, ans)
+          if (!composingRef.current && el.selectionStart < lock) { try { el.setSelectionRange(el.value.length, el.value.length) } catch { /* */ } setSel(el.value.length) }
+          else setSel(el.selectionStart)
         }}
-        onSelect={e => setSel((e.target as HTMLTextAreaElement).selectionStart)}
         onInput={e => {
           const el = e.target as HTMLTextAreaElement, ne = e.nativeEvent as InputEvent
-          const busy = ne.isComposing || composingRef.current
-          const enter = el.value.includes('\n')
-          if (!busy) clean(el); else update(el.value.replace(/\s/g, ''))
-          setSel(el.selectionStart)
-          if (enter) { if (busy) wantEnter.current = true; else finish(false); return }
-          if (!busy && allRight(recRef.current.t)) finish(true)
+          const busy = ne.isComposing || composingRef.current, grew = el.value.length - seenLen.current
+          seenLen.current = el.value.length
+          if (isPaste(ne.inputType, grew, busy)) {   // 붙여넣기 막기
+            el.value = okRef.current; seenLen.current = el.value.length; try { el.setSelectionRange(el.value.length, el.value.length) } catch { /* */ }
+            update(okRef.current); nope(); return
+          }
+          if (busy) {   // 조합 중: 판단하지 않고 보여 주기만
+            if (el.value.includes('\n')) wantEnter.current = true
+            update(el.value.replace(/\n/g, ''), false); setSel(el.selectionStart)
+          } else settle(el)
         }}
         onKeyDown={e => {
           if (e.key === 'Tab') { e.preventDefault(); p.onCycle(e.shiftKey ? -1 : 1) }
-          else if (e.key === 'Backspace' && !composing && !e.nativeEvent.isComposing && (e.target as HTMLTextAreaElement).selectionStart === 0 && (e.target as HTMLTextAreaElement).selectionEnd === 0) {
-            // 맨 앞에서 지우면 앞 절로 돌아가 이어서 고쳐요
-            const prevV = p.review ? [...p.review.set].sort((a, b) => b - a).find(k => k < cur) : (nextReal(ch, cur, -1) >= 0 ? nextReal(ch, cur, -1) : undefined)
-            if (prevV !== undefined) { e.preventDefault(); go(prevV) }
-          }
           else if (e.key === 'Enter') { if (e.nativeEvent.isComposing || e.keyCode === 229 || composingRef.current) wantEnter.current = true; else { e.preventDefault(); finish(false) } }
         }} />
       <div className="tools">
-        <span className="stat">{t.replace(/\s/g, '').length}/{o.filter(c => !isSp(c)).length}자{t.length && errs ? ` · 틀림 ${errs}` : ''}</span>
+        <span className="stat">{t.replace(/\s/g, '').length}/{o.filter(c => c !== ' ').length}자{errs ? ` · 틀림 ${errs}` : ''}</span>
         <button className="btn" onPointerDown={e => e.preventDefault()} onMouseDown={e => e.preventDefault()} onClick={() => finish(false)}>다음 절</button>
       </div>
     </section>

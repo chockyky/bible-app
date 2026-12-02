@@ -592,3 +592,12 @@ header{padding-top:16px}
 .thcard{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;margin:12px 0 8px}
 .thcard span{display:grid;gap:2px}
 .thcard small{font:12px var(--ui);color:var(--muted)}
+/* 필사: GODpia 방식 */
+.lines .tc.ok{color:var(--accent);font-weight:700}
+.lines .tc.pend{color:var(--fg)}
+.lines .tc.bad{color:var(--verse);font-weight:700;position:relative}
+.lines .tc.bad.bg{background:color-mix(in srgb,var(--verse) 22%,transparent);border-radius:3px}
+.lines .tip{position:absolute;left:50%;bottom:calc(100% - .35em);transform:translateX(-50%);font:600 11px/1.35 var(--ui);font-style:normal;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:0 3px;white-space:nowrap;pointer-events:none;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.cur.nope{animation:nope .3s}
+@keyframes nope{20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
+@media (prefers-reduced-motion:reduce){.cur.nope{animation:none;box-shadow:0 0 0 2px var(--verse)}}
