@@ -1,7 +1,7 @@
 // 필사 입력 규칙 (GODpia 성경쓰기 방식)
 // - 입력한 글자는 정답과 자리마다 그대로 겹쳐요 (띄어쓰기 포함).
 // - 스페이스 = 어절 확정. 오타가 남아 있으면 확정이 안 되고, 확정한 어절은 지울 수 없어요.
-// - 공백 자리에 글자, 글자 자리에 공백은 거부. 입력 한 번에 3글자 이상 들어오면 거부(붙여넣기 막기, isPaste).
+// - 공백 자리에 글자, 글자 자리에 공백은 거부. 붙여넣기·끌어 놓기는 거부(isPaste).
 // - 문장부호(, ( ) 「 」 등)는 자판에서 치기 어려워서 그 자리에 오면 저절로 채워요.
 // - 글자를 조합하는 중(천지인 등)에는 판단하지 않고, 조합이 끝난 순간에만 판단해요.
 // 성경 본문에 실제로 나오는 문장부호만 (천지인 자판이 잠깐 넣는 ·, : 같은 점은 부호가 아니에요)
@@ -17,8 +17,7 @@ export type Judge =
 export type Why = 'locked' | 'typo' | 'needSpace' | 'notEnd' | 'long' | 'midDelete'
 export const WHY: Record<Why, string> = { locked: '앞 어절은 이미 확정됐어요', typo: '틀린 글자를 고쳐야 넘어가요', needSpace: '여기서 띄어 써요', notEnd: '아직 어절이 끝나지 않았어요', long: '절 끝이에요', midDelete: '가운데 글자는 지우지 말고 바꿔 써요' }
 /** 붙여넣기·끌어 놓기, 또는 조합 없이 한 번에 3글자 이상 들어온 입력 */
-export const isPaste = (inputType: string | undefined, grew: number, composing: boolean) =>
-  /^insertFrom(Paste|Drop)/.test(inputType || '') || (!composing && grew > 2)
+export const isPaste = (inputType: string | undefined) => /^insertFrom(Paste|Drop|Yank)/.test(inputType || '')
 
 /** 확정되어 지울 수 없는 길이: 마지막 공백(과 그 뒤 저절로 채운 부호)까지 */
 export function lockOf(v: string) { let k = v.lastIndexOf(' ') + 1; while (k > 0 && k < v.length && isPunct(v[k])) k++; return k }

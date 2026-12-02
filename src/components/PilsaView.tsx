@@ -292,7 +292,7 @@ export default function PilsaView(p: Props) {
         }}
         onInput={e => {
           const el = e.target as HTMLTextAreaElement, ne = e.nativeEvent as InputEvent
-          const busy = ne.isComposing || composingRef.current, grew = el.value.length - seenLen.current
+          const busy = ne.isComposing || composingRef.current
           seenLen.current = el.value.length
           if (fixRef.current !== null) {   // 고치는 중: 친 글자는 그 자리에만
             if (el.value.includes('\n')) wantEnter.current = true
@@ -300,8 +300,7 @@ export default function PilsaView(p: Props) {
             return
           }
           // 붙여넣기 막기 (자판의 추천 단어처럼 여러 글자가 한 번에 들어와도 원문과 맞으면 받아요)
-          const flatV = el.value.replace(/\n/g, '')
-          if (isPaste(ne.inputType, grew, busy) && (/^insertFrom(Paste|Drop)/.test(ne.inputType || '') || !ans.startsWith(flatV.replace(/\s+$/, '')))) {
+          if (isPaste(ne.inputType)) {   // 휴대폰이 붙여넣기라고 알려 줄 때만 막아요 (천지인은 앞 글자까지 한 번에 바꿔 넣을 때가 있어서 글자 수로는 짐작하지 않아요)
             el.value = okRef.current; seenLen.current = el.value.length; try { el.setSelectionRange(el.value.length, el.value.length) } catch { /* */ }
             update(okRef.current); say('붙여넣기는 안 돼요'); return
           }
