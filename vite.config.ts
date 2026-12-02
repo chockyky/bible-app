@@ -22,8 +22,8 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png}'],
         navigateFallback: '/index.html',
         runtimeCaching: [
-          { urlPattern: /\/(bible|timings)\/\d+\.json$|\/names\.json$/, handler: 'CacheFirst', options: { cacheName: 'bible-text', expiration: { maxEntries: 200 } } },
-          { urlPattern: /\/(names-desc|terms)\.json$/, handler: 'StaleWhileRevalidate', options: { cacheName: 'dict' } },
+          { urlPattern: /\/(bible|timings)\/\d+\.json$/, handler: 'CacheFirst', options: { cacheName: 'bible-text', expiration: { maxEntries: 200 } } },
+          { urlPattern: /\/(names|names-desc|terms)\.json$/, handler: 'StaleWhileRevalidate', options: { cacheName: 'dict' } },
           { urlPattern: /^https:\/\/fonts\.(googleapis|gstatic)\.com\//, handler: 'StaleWhileRevalidate', options: { cacheName: 'fonts' } },
         ],
       },

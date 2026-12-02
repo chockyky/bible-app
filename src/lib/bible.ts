@@ -7,14 +7,13 @@ export type Timing = { d: number; s: number[] }
 const books = new Map<number, Promise<BookData>>()
 const timings = new Map<number, Promise<Timing[]>>()
 const base = import.meta.env.BASE_URL
-export const loadBook = (no: number) => {
-  if (!books.has(no)) books.set(no, fetch(`${base}bible/${no}.json`).then(r => r.json()))
-  return books.get(no)!
+/** 실패한 요청은 기억하지 않아요(인터넷이 돌아오면 다시 받을 수 있게) */
+function once<T>(m: Map<number, Promise<T>>, no: number, url: string): Promise<T> {
+  if (!m.has(no)) m.set(no, fetch(url).then(r => { if (!r.ok) throw new Error(String(r.status)); return r.json() }).catch(e => { m.delete(no); throw e }))
+  return m.get(no)!
 }
-export const loadTimings = (no: number) => {
-  if (!timings.has(no)) timings.set(no, fetch(`${base}timings/${no}.json`).then(r => r.json()))
-  return timings.get(no)!
-}
+export const loadBook = (no: number) => once(books, no, `${base}bible/${no}.json`)
+export const loadTimings = (no: number) => once(timings, no, `${base}timings/${no}.json`)
 const AUDIO = (import.meta.env.VITE_AUDIO_BASE as string | undefined) || `${base}audio/`
 export const audioUrl = (b: number, c: number) => `${AUDIO}${b}/${String(c).padStart(3, '0')}.mp3`
 

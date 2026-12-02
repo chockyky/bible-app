@@ -1,8 +1,9 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { BOOKS, bookName, loadBook, makeChapter, unit, type Chapter } from '../lib/bible'
-import { allHLs, deleteHL, deleteLog, hlText, logs, pal, saveSettings, settings, updateHL, type HLItem, type LogItem } from '../lib/model'
+import { allHLs, deleteHL, deleteLog, hlText, logs, pal, saveSettings, settings, updateHL, type HLItem, type LogItem, type Mode } from '../lib/model'
 import { DICT } from '../data/dict'
 import { tut } from '../lib/tut'
+import { BibleSearch } from './Search'
 
 /** On PC the same screens render inside the right-hand panel instead of a bottom sheet. */
 export const InPanel = createContext(false)
@@ -160,23 +161,26 @@ export function Pop({ label, aria, children, right = true }: { label: React.Reac
   </div>)
 }
 
+const chCache = new Map<string, Chapter>()
 /** 모아보기 — every highlight across the Bible. Tapping a card opens 사전·컬러·메모·삭제 right inside the card. */
-export function CollectPanel({ onGo, ver, toast }: { onGo: (b: number, c: number, v: number) => void; ver: number; toast: (m: string) => void }) {
+export function CollectPanel({ onGo, toast }: { onGo: (b: number, c: number, v: number) => void; ver: number; toast: (m: string) => void }) {
   const [f, setF] = useState<string | null>(null)
   const [edit, setEdit] = useState(false)
   const [openId, setOpenId] = useState<string | null>(null)
   const [act, setAct] = useState<'dict' | 'color' | 'memo' | null>(null)
   const [memo, setMemo] = useState('')
-  const [chs, setChs] = useState<Record<string, Chapter>>({})
+  const [, loaded] = useState(0)
   const list = allHLs().filter(h => !f || h.color === f).sort((x, y) => x.b - y.b || x.c - y.c || x.s - y.s)
+  // 장 본문은 한 번 만들면 계속 써요 (형광펜이 바뀔 때마다 다시 만들지 않게)
+  const chs = (k: string) => chCache.get(k)
+  const missing = [...new Set(list.filter(h => !chCache.has(`${h.b}:${h.c}`)).map(h => `${h.b}:${h.c}`))]
   useEffect(() => {
-    const need = [...new Set(list.map(h => h.b))]
-    ;(async () => {
-      const out: Record<string, Chapter> = {}
-      for (const b of need) { const bk = await loadBook(b); list.filter(h => h.b === b).forEach(h => { out[`${b}:${h.c}`] ||= makeChapter(bk, h.c) }) }
-      setChs(out)
-    })()
-  }, [ver, f])
+    if (!missing.length) return
+    let alive = true
+    Promise.all(missing.map(k => { const [b, c] = k.split(':').map(Number); return loadBook(b).then(bk => { chCache.set(k, makeChapter(bk, c)) }, () => {}) }))
+      .then(() => { if (alive) loaded(n => n + 1) })
+    return () => { alive = false }
+  }, [missing.join(',')])
   const palette = settings().palette, all = allHLs()
   const toggle = (h: HLItem) => { if (openId === h.id) { setOpenId(null); setAct(null) } else { setOpenId(h.id); setAct(null); setMemo(h.memo || '') } }
   return (<>
@@ -192,7 +196,7 @@ export function CollectPanel({ onGo, ver, toast }: { onGo: (b: number, c: number
       </div>}
     </div>
     {edit ? <div className="card"><PaletteEditor onDone={() => setEdit(false)} /></div> : <>
-      {list.length ? <div className="cards">{list.slice(0, 300).map(h => { const ch = chs[`${h.b}:${h.c}`]; if (!ch) return null
+      {list.length ? <div className="cards">{list.slice(0, 300).map(h => { const ch = chs(`${h.b}:${h.c}`); if (!ch) return null
         let v = ch.offs.length - 1; while (v > 0 && ch.offs[v] > h.s) v--
         const isOpen = openId === h.id
         return (<div key={h.id} className={'card hlcard' + (isOpen ? ' open' : '')}>
@@ -222,12 +226,7 @@ export function CollectPanel({ onGo, ver, toast }: { onGo: (b: number, c: number
   </>)
 }
 
-export function FontSize() {
-  const [z, setZ] = useState(settings().fontSize)
-  return (<><div className="sub">글자 크기</div>
-    <div className="chips">{[17, 19, 21, 23].map(v => <button key={v} className="chip" aria-pressed={z === v} onClick={() => { saveSettings({ fontSize: v }); setZ(v) }}>{v === 17 ? '작게' : v === 19 ? '보통' : v === 21 ? '크게' : '아주 크게'}</button>)}</div></>)
-}
-
+export const MODES: Mode[] = ['read', 'listen', 'pilsa', 'recite']
 export const MODE = { read: { k: '읽음', p: '읽은', i: '', tab: '읽기' }, listen: { k: '들음', p: '들은', i: '', tab: '듣기' }, pilsa: { k: '필사', p: '필사한', i: '', tab: '필사' }, recite: { k: '낭독', p: '낭독한', i: '', tab: '낭독' } } as const
 export const hm = (t: number) => { const d = new Date(t), h = d.getHours(); return `${h < 12 ? '오전' : '오후'} ${h % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}` }
 export function dayLabel(t: number) {
@@ -249,14 +248,14 @@ export function chapterRanges(chs: { b: number; c: number }[]) {
   return out.join(', ')
 }
 export const dayKey = (t: number) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
-export type DaySum = { day: string; start: number; modes: { mode: 'read' | 'listen' | 'pilsa'; ranges: string; start: number; end: number; items: LogItem[] }[] }
-/** group records by day, then by 읽음/들음/필사 */
+export type DaySum = { day: string; start: number; modes: { mode: Mode; ranges: string; start: number; end: number; items: LogItem[] }[] }
+/** group records by day, then by 읽음/들음/필사/낭독 */
 export function summarize<T extends Omit<LogItem, 'id'> & { id: string }>(list: T[]): DaySum[] {
   const days = new Map<string, T[]>()
   list.forEach(l => { const k = dayKey(l.start); if (!days.has(k)) days.set(k, []); days.get(k)!.push(l) })
   return [...days.entries()].map(([day, ls]) => ({
     day, start: Math.max(...ls.map(l => l.start)),
-    modes: (['read', 'listen', 'pilsa'] as const).map(mode => {
+    modes: MODES.map(mode => {
       const it = ls.filter(l => l.mode === mode).sort((a, b) => a.start - b.start)
       return it.length ? { mode, ranges: chapterRanges(it), start: it[0].start, end: Math.max(...it.map(l => l.end)), items: it as unknown as LogItem[] } : null
     }).filter(Boolean) as DaySum['modes'],
@@ -278,7 +277,7 @@ export function LogSheet({ onClose, onOpen }: { onClose: () => void; onOpen: (l:
     <div className="ph"><h2>기록</h2>{list.length > 0 && <button className="chip" aria-pressed={edit} onClick={() => edit ? finish() : setEdit(true)}>{edit ? '완료' : '편집'}</button>}</div>
     <div className="chips"><button className="chip" aria-pressed={!f} onClick={() => setF(null)}>전체</button>
       {(Object.keys(MODE) as (keyof typeof MODE)[]).map(k => <button key={k} className="chip" aria-pressed={f === k} onClick={() => setF(k)}><span className="dot" style={{ background: `var(--m-${k})` }} />{MODE[k].k}</button>)}</div>
-    {!list.length && <p className="empty">아직 기록이 없어요. 읽거나 듣거나 필사하면 여기에 하루 단위로 쌓여요. 줄을 누르면 그때 한 부분을 다시 읽거나 필사로 확인할 수 있어요.</p>}
+    {!list.length && <p className="empty">아직 기록이 없어요. 읽거나 듣거나 필사·낭독하면 여기에 하루 단위로 쌓여요. 줄을 누르면 그때 한 부분을 다시 읽거나 필사로 확인할 수 있어요.</p>}
     {edit && list.length > 0 && <div className="selbar">
       <button className="chip" onClick={() => { setSel(sel.size === list.length ? new Set() : new Set(list.map(l => l.id))); setConfirm(false) }}>{sel.size === list.length ? '선택 해제' : '전체 선택'}</button>
       <span>{sel.size}개 선택</span>
@@ -304,8 +303,9 @@ export function LogSheet({ onClose, onOpen }: { onClose: () => void; onOpen: (l:
 }
 
 /** Book → chapter picker. Chapters show what you've done there. */
-export function BookPicker({ cur, onClose, onPick, startBook }: { cur: { b: number; c: number }; onClose: () => void; onPick: (b: number, c: number) => void; startBook?: number }) {
+export function BookPicker({ cur, onClose, onPick, onGoVerse, startBook }: { cur: { b: number; c: number }; onClose: () => void; onPick: (b: number, c: number) => void; onGoVerse: (b: number, c: number, vi: number) => void; startBook?: number }) {
   const [b, setB] = useState<number | null>(startBook ?? null)
+  const [searching, setSearching] = useState(false)
   const done = new Map<string, Set<string>>()
   logs().forEach(l => { const k = `${l.b}:${l.c}`; if (!done.has(k)) done.set(k, new Set()); done.get(k)!.add(l.mode) })
   if (b) {
@@ -315,14 +315,15 @@ export function BookPicker({ cur, onClose, onPick, startBook }: { cur: { b: numb
       <div className="chgrid">{Array.from({ length: bk.chapters }, (_, i) => i + 1).map(c => {
         const d = done.get(`${b}:${c}`)
         return <button key={c} className={'chc' + (cur.b === b && cur.c === c ? ' now' : '')} onClick={() => onPick(b, c)}>
-          {c}<span className="dots">{d?.has('read') && <i style={{ background: 'var(--m-read)' }} />}{d?.has('listen') && <i style={{ background: 'var(--m-listen)' }} />}{d?.has('pilsa') && <i style={{ background: 'var(--m-pilsa)' }} />}</span></button>
+          {c}<span className="dots">{MODES.filter(m => d?.has(m)).map(m => <i key={m} style={{ background: `var(--m-${m})` }} />)}</span></button>
       })}</div>
-      <p className="empty" style={{ fontSize: 12 }}>점: <b style={{ color: 'var(--m-read)' }}>●</b> 읽음 <b style={{ color: 'var(--m-listen)' }}>●</b> 들음 <b style={{ color: 'var(--m-pilsa)' }}>●</b> 필사</p>
+      <p className="empty" style={{ fontSize: 12 }}>점: {MODES.map(m => <span key={m}><b style={{ color: `var(--m-${m})` }}>●</b> {MODE[m].k} </span>)}</p>
     </Sheet>)
   }
   return (<Sheet onClose={onClose}>
     <h2>성경 목록</h2>
-    {[['구약', BOOKS.slice(0, 39)], ['신약', BOOKS.slice(39)]].map(([t, list]) => (
+    <BibleSearch onGo={onGoVerse} onActive={setSearching} />
+    {!searching && [['구약', BOOKS.slice(0, 39)], ['신약', BOOKS.slice(39)]].map(([t, list]) => (
       <div key={t as string}><div className="sub">{t as string}</div>
         <div className="bkgrid">{(list as typeof BOOKS).map(bk => <button key={bk.no} className={'bkc' + (cur.b === bk.no ? ' now' : '')} onClick={() => setB(bk.no)}>{bk.name}</button>)}</div></div>))}
   </Sheet>)

@@ -1,9 +1,9 @@
 // 로그인·회원가입, 내 정보, 그룹 성경 읽기
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { cloudReady, sb, signIn, signOut, signUp, syncState, syncSubscribe, updateChurch } from '../lib/sync'
-import { Sheet, MODE, dayLabel, dayKey, span, summarize } from './Sheets'
+import { Sheet, MODE, MODES, dayLabel, dayKey, span, summarize } from './Sheets'
 import { tut } from '../lib/tut'
-import type { Log } from '../lib/model'
+import { saveSettings, settings, type Log } from '../lib/model'
 
 export const useSync = () => useSyncExternalStore(syncSubscribe, syncState)
 
@@ -87,10 +87,13 @@ export function AccountSheet({ onClose, toast, onTutorial }: { onClose: () => vo
     sb.from('profiles').select('nickname').eq('id', st.session.user.id).maybeSingle().then(({ data }) => { const n = data?.nickname || st.session?.user.user_metadata?.name || ''; setNick(n); setHasName(!!n) })
     setMyChurch(st.session.user.user_metadata?.church || '')
   }, [st.session])
-  const menu = (<div className="mlist">
+  const th = settings().theme
+  const menu = (<><div className="card thcard"><span><b>화면</b><small>밤에는 어둡게 보면 눈이 편해요</small></span>
+    <div className="seg small">{([['auto', '자동'], ['light', '밝게'], ['dark', '어둡게']] as const).map(([k, t]) => <button key={k} aria-pressed={th === k} onClick={() => saveSettings({ theme: k })}>{t}</button>)}</div></div>
+    <div className="mlist">
     <button onClick={onTutorial}><span><b>사용법 배우기</b><small>형광펜·사전·메모·글자 크기·그룹을 직접 해 보며 배워요</small></span>›</button>
     {st.session && <button onClick={() => setFb(!fb)} aria-expanded={fb}><span><b>문의 · 건의하기</b><small>불편한 점이나 바라는 기능을 알려 주세요</small></span>{fb ? '⌄' : '›'}</button>}
-  </div>)
+  </div></>)
   if (!cloudReady) return (<Sheet onClose={onClose}><h2>내 정보</h2>
     <p className="empty">로그인 서버가 아직 연결되지 않았어요. 지금은 이 기기에만 저장돼요.</p>{menu}</Sheet>)
   if (!st.session) return (<Sheet onClose={onClose}>
@@ -220,10 +223,10 @@ function GroupDetail({ g, me, onBack, onClose, toast }: { g: Group; me: string; 
     <div className="card wkcard"><div className="sub" style={{ marginTop: 0 }}>이번 주</div>
       {members.map(m => { const mine = (feed || []).filter(f => f.user_id === m.user_id && f.data.start >= week)
         const ch = (mode: string) => new Set(mine.filter(f => f.data.mode === mode).map(f => `${f.data.b}:${f.data.c}`)).size
-        return <div key={m.user_id} className="wkr"><b>{nameOf(m.user_id)}</b><span><i style={{ background: 'var(--m-read)' }} />{ch('read')}장</span><span><i style={{ background: 'var(--m-listen)' }} />{ch('listen')}장</span><span><i style={{ background: 'var(--m-pilsa)' }} />{ch('pilsa')}장</span></div> })}
-      <div className="wklegend"><span><i style={{ background: 'var(--m-read)' }} />읽음</span><span><i style={{ background: 'var(--m-listen)' }} />들음</span><span><i style={{ background: 'var(--m-pilsa)' }} />필사</span></div>
+        return <div key={m.user_id} className="wkr"><b>{nameOf(m.user_id)}</b>{MODES.map(md => <span key={md}><i style={{ background: `var(--m-${md})` }} />{ch(md)}장</span>)}</div> })}
+      <div className="wklegend">{MODES.map(md => <span key={md}><i style={{ background: `var(--m-${md})` }} />{MODE[md].k}</span>)}</div>
     </div>
-    {feed === null ? <p className="empty">불러오는 중…</p> : !feed.length ? <p className="empty">최근 2주 동안의 기록이 아직 없어요. 읽거나 듣거나 필사하면 여기에 자동으로 올라와요.</p> :
+    {feed === null ? <p className="empty">불러오는 중…</p> : !feed.length ? <p className="empty">최근 2주 동안의 기록이 아직 없어요. 읽거나 듣거나 필사·낭독하면 여기에 자동으로 올라와요.</p> :
       dayList.map(([day, people]) => (<div key={day}><div className="lg-day">{dayLabel(Math.max(...[...people.values()].flat().map(f => f.data.start)))}</div>
         {[...people.entries()].map(([u, fs]) => { const k = u + '|day:' + day, n = hearts[k]?.length || 0, mine = hearts[k]?.includes(me)
           const sum = summarize(fs.map(f => ({ ...f.data, id: f.key })))[0]

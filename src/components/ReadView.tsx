@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Chapter } from '../lib/bible'
 import { chapterHLs, getRD, hlText, pal, paint, saveRD, saveSettings, settings, type HLItem } from '../lib/model'
 import { isNoVerse } from '../lib/bible'
@@ -110,7 +110,7 @@ export default function ReadView(p: Props) {
   function check(vi: number, y?: number) {
     const r = getRD(ch.b, ch.c); const v = [...r.v, vi]
     const cur = nextOpen(v, vi)   // 체크한 절 다음부터 이어서 읽어요
-    saveRD(ch.b, ch.c, { v, cur }); pr.current.onSeen(vi)
+    saveRD(ch.b, ch.c, { v, cur }); pr.current.onSeen(vi); tut('read:check')
     if (cur >= 0) follow(cur, y)
     if (ch.verses.every((_, k) => v.includes(k) || isNoVerse(ch, k)) && !r.v.includes(vi)) pr.current.toast('이 장을 다 읽었어요')
   }
@@ -163,36 +163,21 @@ export default function ReadView(p: Props) {
     inner.style.transform = `translate(${L / 2 - (loupe.x - r.left) * k}px, ${L / 2 - (loupe.y - r.top) * k}px) scale(${k})`
   }, [loupe, tmp])
 
+  const lastColor = settings().lastColor
   return (
     <div id="text" ref={root} className={ckOn ? 'checking' : ''}>
       {p.checking && <CheckBar on={ckOn} done={rd.v.filter(v => !isNoVerse(ch, v)).length} total={ch.verses.filter((_, v) => !isNoVerse(ch, v)).length} />}
       {loupe && <div className="loupe" ref={loupeRef} aria-hidden="true"><div className="loupe-in" /></div>}
-      {ch.verses.map((v, vi) => {
-        const base = ch.offs[vi], cs = ch.chars[vi]
-        const memos = hls.filter(h => h.memo && h.e >= base && h.e < base + cs.length)
-        const rec = p.review?.set.has(vi)
-        return (
-          <div key={vi} id={'v' + vi} data-vi={vi} className={'v' + (p.playing === vi && p.listening ? ' playing' : '') + (rec ? ' rec' : '') + (ckOn && rd.v.includes(vi) ? ' done' : '') + (ckOn && rd.cur === vi ? ' now' : '') + (isNoVerse(ch, vi) ? ' nov' : '')}
-            style={rec ? { ['--mc' as any]: `var(--m-${p.review!.mode})` } : undefined}>
-            <div className="n" data-i={vi}>{v[0] === v[1] ? v[0] : `${v[0]}-${v[1]}`}</div>
-            <div className="t">
-              {cs.map((c, j) => {
-                const k = base + j, h = at[k]
-                if (!h) return <span key={j} data-p={k}>{c}</span>
-                const prev = at[k - 1], next = at[k + 1]
-                const cls = 'hl' + (prev !== h || j === 0 ? ' hs' : '') + (next !== h || j === cs.length - 1 ? ' he' : '') + (h === 'tmp' ? ' tmp' : '') + (h !== 'tmp' && h.id === p.activeId ? ' on' : '')
-                const color = h === 'tmp' ? settings().lastColor : h.color
-                return <span key={j} data-p={k} data-h={h === 'tmp' ? undefined : h.id} className={cls} style={{ ['--c' as any]: `var(--hl-${color})` }}>{c}</span>
-              })}
-            </div>
-            {isNoVerse(ch, vi) && v[3][0] && <small>{v[3][0]}</small>}
-            {ckOn && !isNoVerse(ch, vi) && <button className="ck" data-vi={vi} aria-label={`${v[0]}절 ${rd.v.includes(vi) ? '읽음 취소' : '읽음'}`} aria-pressed={rd.v.includes(vi)}>
-              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></button>}
-            {memos.map(h => {
-              const tx = hlText(ch, h)
-              return <div key={h.id} className="memo" data-h={h.id} style={{ ['--d' as any]: `var(--dot-${h.color})` }}><b>{pal(h.color).name} · {tx.slice(0, 24)}{tx.length > 24 ? '…' : ''}</b>{h.memo}</div>
-            })}
-          </div>)
+      {ch.verses.map((_, vi) => {
+        const base = ch.offs[vi], n = ch.chars[vi].length, nov = isNoVerse(ch, vi)
+        const memos = hls.filter(h => h.memo && h.e >= base && h.e < base + n)
+        const rec = !!p.review?.set.has(vi), checked = ckOn && rd.v.includes(vi)
+        const cls = 'v' + (p.playing === vi && p.listening ? ' playing' : '') + (rec ? ' rec' : '') + (checked ? ' done' : '') + (ckOn && rd.cur === vi ? ' now' : '') + (nov ? ' nov' : '')
+        // 이 절에서 바뀐 게 있을 때만 다시 그리도록, 형광펜 구간·메모·상태를 짧은 글자로 요약
+        let sig = cls + (rec ? p.review!.mode : '') + (ckOn ? 'c' : '')
+        for (let k = base, last: unknown = undefined; k < base + n; k++) { const h = at[k]; if (h !== last) { sig += '|' + (k - base) + (h === 'tmp' ? 't' + lastColor : h ? h.id + h.color + (h.id === p.activeId ? '*' : '') : '-'); last = h } }
+        for (const h of memos) sig += '#' + h.id + pal(h.color).name + h.memo
+        return <Verse key={vi} ch={ch} vi={vi} at={at} cls={cls} sig={sig} rec={rec ? p.review!.mode : null} ckOn={ckOn && !nov} checked={checked} memos={memos} activeId={p.activeId} lastColor={lastColor} />
       })}
     </div>)
 }
@@ -229,3 +214,30 @@ function CheckBar({ on, done, total }: { on: boolean; done: number; total: numbe
     {guide !== null && <div className="scguide" style={{ top: guide + '%' }}><span>여기에 다음 절이 와요</span></div>}
   </div>)
 }
+
+type VerseProps = { ch: Chapter; vi: number; at: (HLItem | 'tmp' | null)[]; cls: string; sig: string; rec: string | null; ckOn: boolean; checked: boolean; memos: HLItem[]; activeId: string | null; lastColor: string }
+/** 한 절. 글자마다 span(형광펜을 칠할 위치를 찾으려고)이라 많아서, 바뀐 절만 다시 그려요 */
+const Verse = memo(function Verse({ ch, vi, at, cls, rec, ckOn, checked, memos, activeId, lastColor }: VerseProps) {
+  const v = ch.verses[vi], base = ch.offs[vi], cs = ch.chars[vi]
+  return (
+    <div id={'v' + vi} data-vi={vi} className={cls} style={rec ? { ['--mc' as any]: `var(--m-${rec})` } : undefined}>
+      <div className="n" data-i={vi}>{v[0] === v[1] ? v[0] : `${v[0]}-${v[1]}`}</div>
+      <div className="t">
+        {cs.map((c, j) => {
+          const k = base + j, h = at[k]
+          if (!h) return <span key={j} data-p={k}>{c}</span>
+          const prev = at[k - 1], next = at[k + 1]
+          const hc = 'hl' + (prev !== h || j === 0 ? ' hs' : '') + (next !== h || j === cs.length - 1 ? ' he' : '') + (h === 'tmp' ? ' tmp' : '') + (h !== 'tmp' && h.id === activeId ? ' on' : '')
+          const color = h === 'tmp' ? lastColor : h.color
+          return <span key={j} data-p={k} data-h={h === 'tmp' ? undefined : h.id} className={hc} style={{ ['--c' as any]: `var(--hl-${color})` }}>{c}</span>
+        })}
+      </div>
+      {cls.includes(' nov') && v[3][0] && <small>{v[3][0]}</small>}
+      {ckOn && <button className="ck" data-vi={vi} aria-label={`${v[0]}절 ${checked ? '읽음 취소' : '읽음'}`} aria-pressed={checked}>
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></button>}
+      {memos.map(h => {
+        const tx = hlText(ch, h)
+        return <div key={h.id} className="memo" data-h={h.id} style={{ ['--d' as any]: `var(--dot-${h.color})` }}><b>{pal(h.color).name} · {tx.slice(0, 24)}{tx.length > 24 ? '…' : ''}</b>{h.memo}</div>
+      })}
+    </div>)
+}, (a, b) => a.sig === b.sig && a.ch === b.ch)

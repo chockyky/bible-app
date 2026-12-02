@@ -9,11 +9,12 @@ export type Settings = {
   checkRead: boolean       // 읽기: 체크하면서 읽기
   autoScroll: boolean      // 체크하면 다음 절로 자동 스크롤
   scrollAt: number         // 다음 절이 올 높이(화면 위에서 0~1), -1 = 누른 손가락 자리
+  theme: 'auto' | 'light' | 'dark'   // 화면: 휴대폰 설정 따라 / 밝게 / 어둡게
 }
 export const DEFAULT_PALETTE: PaletteEntry[] = [
   { key: 'yellow', name: '중요' }, { key: 'pink', name: '모르는 부분' }, { key: 'green', name: '깨달음' },
   { key: 'blue', name: '기도 제목' }, { key: 'purple', name: '암송' }]
-const DEFAULTS: Settings = { palette: DEFAULT_PALETTE, lastColor: 'yellow', pos: { b: 40, c: 1 }, mode: 'read', speed: 1, withRead: true, fontSize: 19, checkRead: true, autoScroll: true, scrollAt: -1 }
+const DEFAULTS: Settings = { palette: DEFAULT_PALETTE, lastColor: 'yellow', pos: { b: 40, c: 1 }, mode: 'read', speed: 1, withRead: true, fontSize: 19, checkRead: true, autoScroll: true, scrollAt: -1, theme: 'auto' }
 export const settings = (): Settings => ({ ...DEFAULTS, ...(get<Partial<Settings>>('set', 'main') || {}) })
 export const saveSettings = (p: Partial<Settings>) => put('set', 'main', { ...settings(), ...p })
 export const pal = (k: string) => settings().palette.find(p => p.key === k) || { key: k, name: k }
@@ -60,7 +61,7 @@ export type Mode = 'read' | 'listen' | 'pilsa' | 'recite'
 export type Log = { mode: Mode; b: number; c: number; verses: number[]; start: number; end: number; reviewOf?: string; reviewed?: { read?: number; pilsa?: number } }
 export type LogItem = Log & { id: string }
 export const logs = (): LogItem[] => all<Log>('log').map(i => ({ ...i.data, id: i.key })).sort((a, b) => b.start - a.start)
-let live: LogItem | null = null
+let live: LogItem | null = null, savedAt = 0
 export const endLive = () => { live = null }
 /** Add one verse to the current sitting (a new record starts after 5 min idle, a mode change or a chapter change). */
 export function track(mode: Mode, b: number, c: number, vi: number, reviewOf?: string) {
@@ -68,9 +69,12 @@ export function track(mode: Mode, b: number, c: number, vi: number, reviewOf?: s
   if (!live || live.mode !== mode || live.b !== b || live.c !== c || t - live.end > 5 * 60000) {
     live = { id: 'L' + uid(), mode, b, c, verses: [], start: t, end: t, ...(reviewOf ? { reviewOf } : {}) }
   }
+  const fresh = live.verses.length === 0
+  const added = !live.verses.includes(vi)
+  if (added) { live.verses.push(vi); live.verses.sort((x, y) => x - y) }
+  // 같은 절을 계속 듣는 동안(초마다 불려요)은 저장하지 않고, 새 절이 더해지거나 30초마다 한 번만 저장
   live.end = t
-  if (!live.verses.includes(vi)) { live.verses.push(vi); live.verses.sort((x, y) => x - y) }
-  const { id, ...d } = live; put('log', id, d)
+  if (fresh || added || t - savedAt > 30000) { savedAt = t; const { id, ...d } = live; put('log', id, d) }
 }
 export function deleteLog(id: string) { if (live?.id === id) live = null; remove('log', id) }
 export function markReviewed(id: string, kind: 'read' | 'pilsa') {
@@ -87,3 +91,10 @@ export const saveRD = (b: number, c: number, r: RD) => put('set', `rd:${b}:${c}`
 export type RC = { v: number[] }
 export const getRC = (b: number, c: number): RC => get<RC>('set', `rc:${b}:${c}`) || { v: [] }
 export const saveRC = (b: number, c: number, r: RC) => put('set', `rc:${b}:${c}`, { v: [...new Set(r.v)].sort((x, y) => x - y) })
+/** 화면 밝기 설정을 문서에 적용 */
+export function applyTheme(t = settings().theme) {
+  const r = document.documentElement
+  if (t === 'auto') r.removeAttribute('data-theme'); else r.dataset.theme = t
+  const dark = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches)
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#141615' : '#fbfbfa')
+}
