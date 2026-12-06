@@ -614,3 +614,9 @@ header{padding-top:16px}
 .appver{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:18px 2px 4px;font:12px var(--ui);color:var(--muted)}
 .lines .tc.fixing{background:color-mix(in srgb,var(--accent) 14%,transparent);border-radius:3px}
 .lines .tc.bad.pick{outline:2px solid var(--verse);outline-offset:1px;border-radius:3px}
+/* 그룹: 함께 읽는 시간·알림 보내기 / 내 정보: 알림 */
+.gtime{font:500 13px var(--ui);color:var(--accent);margin-top:2px}
+.gacts3{display:flex;gap:8px;margin:8px 0}
+.gsend .chips{gap:6px}
+.ncard{padding:14px;margin:12px 0}
+select.field{appearance:auto;width:100%}

@@ -4,6 +4,7 @@ import { cloudReady, sb, signIn, signOut, signUp, syncState, syncSubscribe, upda
 import { Sheet, MODE, MODES, dayLabel, dayKey, span, summarize } from './Sheets'
 import { tut } from '../lib/tut'
 import { saveSettings, settings, type Log } from '../lib/model'
+import { TIMES, disablePush, enablePush, pushBlocked, pushStatus, sendGroupPush, setRemind, timeLabel } from '../lib/push'
 
 export const useSync = () => useSyncExternalStore(syncSubscribe, syncState)
 
@@ -120,6 +121,7 @@ export function AccountSheet({ onClose, toast, onTutorial }: { onClose: () => vo
         ? <><span>정말 로그아웃할까요?</span><button className="chip" onClick={() => setOut(false)}>아니요</button><button className="btn danger" onClick={async () => { await signOut(); toast('로그아웃했어요'); onClose() }}>로그아웃</button></>
         : <button className="linkbtn" onClick={() => setOut(true)}>로그아웃</button>}</div>
     </div>
+    <NotifyCard toast={toast} />
     {menu}
     {fb && <Feedback toast={toast} email={st.session.user.email || ''} onDone={() => setFb(false)} />}
   </Sheet>)
@@ -171,7 +173,29 @@ export function GroupSheet({ onClose, toast, openAccount }: { onClose: () => voi
   </Sheet>)
 }
 
-function GroupDetail({ g, me, onBack, onClose, toast }: { g: Group; me: string; onBack: () => void; onClose: () => void; toast: (m: string) => void }) {
+function GroupDetail({ g: g0, me, onBack, onClose, toast }: { g: Group; me: string; onBack: () => void; onClose: () => void; toast: (m: string) => void }) {
+  const [g, setG] = useState(g0)
+  const [readTime, setReadTime] = useState<string | null>(null)
+  const [newName, setNewName] = useState(g0.name)
+  const [sendOpen, setSendOpen] = useState(false), [msg, setMsg] = useState(''), [sending, setSending] = useState(false)
+  useEffect(() => { sb!.from('groups').select('read_time').eq('id', g0.id).maybeSingle().then(({ data }) => setReadTime((data as any)?.read_time ?? null)) }, [g0.id])
+  const owner = g.owner === me
+  const rename = async () => {
+    const n = newName.trim().slice(0, 30); if (!n || n === g.name) return
+    const { error } = await sb!.from('groups').update({ name: n }).eq('id', g.id)
+    if (error) { toast('이름을 바꾸지 못했어요'); return } setG({ ...g, name: n }); toast('그룹 이름을 바꿨어요')
+  }
+  const saveTime = async (t: string | null) => {
+    const { error } = await sb!.from('groups').update({ read_time: t }).eq('id', g.id)
+    if (error) { toast('읽는 시간을 저장하지 못했어요 (관리자 설정이 필요해요)'); return } setReadTime(t); toast(t ? `매일 ${timeLabel(t)}에 알림을 켠 멤버에게 알려 줘요` : '함께 읽는 시간을 껐어요')
+  }
+  const send = async (m: string) => {
+    if (!m.trim()) return; setSending(true)
+    const n = await sendGroupPush(g.id, m.trim()); setSending(false)
+    if (n < 0) toast('보내지 못했어요. 잠시 뒤 다시 해 주세요')
+    else if (n === 0) toast('알림을 켠 멤버가 아직 없어요 (1분에 한 번 보낼 수 있어요)')
+    else { toast(`${n}대의 휴대폰에 알림을 보냈어요`); setSendOpen(false); setMsg('') }
+  }
   const [members, setMembers] = useState<Member[]>([])
   const [feed, setFeed] = useState<Feed[] | null>(null)
   const [hearts, setHearts] = useState<Record<string, string[]>>({})
@@ -208,9 +232,28 @@ function GroupDetail({ g, me, onBack, onClose, toast }: { g: Group; me: string; 
   return (<Sheet onClose={onClose}>
     <div className="gtop">
       <button className="chip" onClick={onBack}>‹ 그룹</button>
-      <div className="gtitle"><h2 className="gname">{g.name}</h2><button className="chip" aria-pressed={manage} onClick={() => setManage(!manage)}>멤버 관리</button></div>
+      <div className="gtitle"><h2 className="gname">{g.name}</h2><button className="chip" aria-pressed={manage} onClick={() => setManage(!manage)}>{owner ? '그룹 관리' : '멤버'}</button></div>
+      {readTime && <div className="gtime">함께 읽는 시간 · 매일 {timeLabel(readTime)}</div>}
     </div>
+    <div className="gacts3">
+      <button className="btn ghost sm" aria-expanded={sendOpen} onClick={() => setSendOpen(!sendOpen)}>🔔 알림 보내기</button>
+    </div>
+    {sendOpen && <div className="card gsend">
+      <div className="sub" style={{ marginTop: 0 }}>그룹 멤버에게 알림 보내기</div>
+      <div className="chips">{['오늘 말씀 함께 읽어요 🙏', '다들 힘내요! 오늘도 한 장씩', '읽고 기록에 남겨 주세요'].map(t => <button key={t} className="chip" disabled={sending} onClick={() => send(t)}>{t}</button>)}</div>
+      <div style={{ display: 'flex', gap: 8, marginTop: 8 }}><input className="field" value={msg} maxLength={80} onChange={e => setMsg(e.target.value)} placeholder="직접 쓰기 (80자까지)" /><button className="btn" disabled={sending || !msg.trim()} onClick={() => send(msg)}>보내기</button></div>
+      <p className="empty small" style={{ margin: '6px 0 0' }}>알림을 켠 멤버의 휴대폰에 떠요. 내 정보 → 알림에서 켤 수 있어요.</p>
+    </div>}
     {manage && <div className="card mgmt">
+      {owner && <>
+        <div className="sub" style={{ marginTop: 0 }}>그룹 이름</div>
+        <div style={{ display: 'flex', gap: 8 }}><input className="field" value={newName} maxLength={30} onChange={e => setNewName(e.target.value)} /><button className="btn" disabled={!newName.trim() || newName.trim() === g.name} onClick={rename}>바꾸기</button></div>
+        <div className="sub">함께 읽는 시간</div>
+        <select className="field" value={readTime || ''} onChange={e => saveTime(e.target.value || null)} aria-label="함께 읽는 시간">
+          <option value="">정하지 않음</option>{TIMES.map(t => <option key={t} value={t}>매일 {timeLabel(t)}</option>)}
+        </select>
+        <p className="empty small" style={{ margin: '4px 0 10px' }}>정한 시간에 알림을 켠 멤버의 휴대폰으로 알려 줘요.</p>
+      </>}
       <div className="sub" style={{ marginTop: 0 }}>멤버 {members.length}명</div>
       <ul className="mlist2">{members.map(m => <li key={m.user_id}>{nameOf(m.user_id)}{m.user_id === g.owner && <span className="badge2">만든 사람</span>}</li>)}</ul>
       {!invite ? <button className="btn" onClick={() => setInvite(true)}>초대하기</button>
@@ -252,4 +295,31 @@ function AppVersion({ toast }: { toast: (m: string) => void }) {
     } catch { toast('인터넷 연결을 확인해 주세요') } finally { setBusy(false) }
   }
   return (<div className="appver"><span>앱 버전 {__APP_VERSION__}</span><button className="linkbtn" disabled={busy} onClick={check}>{busy ? '확인 중…' : '새 버전 확인'}</button></div>)
+}
+
+/** 내 정보 → 알림: 켜기·끄기, 매일 읽을 시간 */
+function NotifyCard({ toast }: { toast: (m: string) => void }) {
+  const blocked = pushBlocked()
+  const [st, setSt] = useState<{ on: boolean; time: string | null } | null>(null)
+  const [busy, setBusy] = useState(false)
+  useEffect(() => { if (!blocked) pushStatus().then(setSt, () => setSt({ on: false, time: null })) }, [])
+  const toggle = async (on: boolean) => {
+    setBusy(true)
+    try {
+      if (on) { const why = await enablePush(); if (why) { toast(why); return } setSt({ on: true, time: st?.time ?? null }); toast('알림을 켰어요') }
+      else { await disablePush(); setSt({ on: false, time: null }); toast('알림을 껐어요') }
+    } finally { setBusy(false) }
+  }
+  const pick = async (t: string | null) => { if (await setRemind(t)) { setSt(s => s && { ...s, time: t }); toast(t ? `매일 ${timeLabel(t)}에 알려 줄게요` : '매일 알림을 껐어요') } else toast('저장하지 못했어요') }
+  return (<div className="card ncard">
+    <label className="sw"><input type="checkbox" checked={!!st?.on} disabled={!!blocked || busy || !st} onChange={e => toggle(e.target.checked)} /><span className="swk" />알림 받기</label>
+    {blocked ? <p className="empty small" style={{ margin: '6px 0 0' }}>{blocked}</p>
+      : st?.on ? <>
+        <div className="sub">매일 성경 읽을 시간</div>
+        <select className="field" value={st.time || ''} onChange={e => pick(e.target.value || null)} aria-label="매일 성경 읽을 시간">
+          <option value="">알리지 않음</option>{TIMES.map(t => <option key={t} value={t}>매일 {timeLabel(t)}</option>)}
+        </select>
+        <p className="empty small" style={{ margin: '6px 0 0' }}>그룹의 함께 읽는 시간과 그룹 멤버가 보낸 알림도 받아요.</p>
+      </> : <p className="empty small" style={{ margin: '6px 0 0' }}>켜면 성경 읽을 시간과 그룹 알림을 휴대폰으로 받아요.</p>}
+  </div>)
 }
