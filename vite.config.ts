@@ -33,6 +33,7 @@ export default defineConfig({
         runtimeCaching: [
           { urlPattern: /\/(bible|timings)\/\d+\.json$/, handler: 'CacheFirst', options: { cacheName: 'bible-text', expiration: { maxEntries: 200 } } },
           { urlPattern: /\/(names|names-desc|terms)\.json$/, handler: 'StaleWhileRevalidate', options: { cacheName: 'dict' } },
+          { urlPattern: /\/lex\/.+\.json$/, handler: 'StaleWhileRevalidate', options: { cacheName: 'lex', expiration: { maxEntries: 160 } } },
           { urlPattern: /^https:\/\/fonts\.(googleapis|gstatic)\.com\//, handler: 'StaleWhileRevalidate', options: { cacheName: 'fonts' } },
         ],
       },

@@ -1,4 +1,4 @@
-// 필사 입력 규칙 (GODpia 성경쓰기 방식)
+// 필사 입력 규칙 (한 글자씩 맞춰 쓰기)
 // - 입력한 글자는 정답과 자리마다 그대로 겹쳐요 (띄어쓰기 포함).
 // - 스페이스 = 어절 확정. 오타가 남아 있으면 확정이 안 되고, 확정한 어절은 지울 수 없어요.
 // - 공백 자리에 글자, 글자 자리에 공백은 거부. 붙여넣기·끌어 놓기는 거부(isPaste).
@@ -90,7 +90,7 @@ export function judge(ok: string, v: string, ans: string, caret = v.length): Jud
     } else if (ins.length >= del.length && ins.length > 0) {
       // 가운데 글자를 골라서 바꿨어요 (선택한 글자를 바꿔 치기): 남는 글자도 밀지 않고 덮어써요
       out = ok.slice(0, a) + ins + ok.slice(a + ins.length)
-    } else return { kind: 'reject', ...back, why: 'midDelete' }   // 가운데서 지우기는 막고 커서를 끝으로 (GODpia와 같이)
+    } else return { kind: 'reject', ...back, why: 'midDelete' }   // 가운데서 지우기는 막고 커서를 끝으로 (흔한 성경쓰기 방식과 같이)
     at2 = atEnd ? out.length : a + ins.length
   }
 

@@ -571,6 +571,14 @@ header{padding-top:16px}
 .dict .pdesc{margin:6px 0 4px;line-height:1.7}
 .src{font:11px var(--ui);color:var(--muted);margin:8px 0 0}
 .dict .dk{font:700 11px var(--ui);color:var(--accent);margin-right:6px}
+.dict .num{font:600 14px var(--ui);color:var(--muted);margin-right:5px}
+.dict .sense.best{background:color-mix(in srgb,var(--accent) 7%,transparent);border-radius:8px;padding:4px 8px;margin-left:-8px;margin-right:-8px}
+.dict .sense.best .num{color:var(--accent)}
+.dict .pre,.dict .gnote{font:13px/1.6 var(--ui);color:var(--muted);margin:4px 0}
+.dict .muted{color:var(--muted)}
+.dict details.more summary{font:600 12px var(--ui);color:var(--accent);cursor:pointer;padding:4px 0;list-style:none}
+.dict details.more summary::-webkit-details-marker{display:none}
+.more-cards{margin:8px 0;width:100%}
 .lderr{display:grid;gap:10px;justify-items:center;text-align:center;font:500 15px var(--ui);color:var(--fg)}
 .lderr span{color:var(--muted);font-size:14px}
 /* 성경 검색 */
@@ -592,7 +600,7 @@ header{padding-top:16px}
 .thcard{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;margin:12px 0 8px}
 .thcard span{display:grid;gap:2px}
 .thcard small{font:12px var(--ui);color:var(--muted)}
-/* 필사: GODpia 방식 */
+/* 필사: 한 글자씩 맞춰 쓰기 */
 .lines .tc.ok{color:var(--accent);font-weight:700}
 .lines .tc.pend{color:var(--fg)}
 .lines .tc.bad{color:var(--verse);font-weight:700;position:relative}
