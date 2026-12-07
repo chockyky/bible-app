@@ -1,6 +1,6 @@
 // 로그인·가입(이름만), 내 정보, 학장교회 그룹(오늘 읽은 성도 · 성도별 진도)
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
-import { changePin, cloudReady, loginNames, loginOf, sb, signIn, signOut, signUpName, syncState, syncSubscribe } from '../lib/sync'
+import { changePin, cloudReady, loginNames, loginOf, sb, signIn, signInEmail, signOut, signUpName, syncState, syncSubscribe } from '../lib/sync'
 import { Sheet, chapterRanges, dayLabel, span } from './Sheets'
 import { tut } from '../lib/tut'
 import { saveSettings, settings, type Log } from '../lib/model'
@@ -15,6 +15,7 @@ export function AuthForms({ toast, onDone, start = 'join' }: { toast: (m: string
   const [tab, setTab] = useState<'login' | 'join'>(start)
   const [name, setName] = useState(''), [pin, setPin] = useState(''), [busy, setBusy] = useState(false)
   const [ids, setIds] = useState<string[] | null>(null), [pick, setPick] = useState('')
+  const [byEmail, setByEmail] = useState(false), [email, setEmail] = useState(''), [pw, setPw] = useState('')
   const nm = name.trim()
   const onName = (v: string) => { setName(v); setIds(null); setPick('') }
   const join = async (e: React.FormEvent) => {
@@ -39,6 +40,11 @@ export function AuthForms({ toast, onDone, start = 'join' }: { toast: (m: string
     } catch (er: any) { toast(er.message) }
     setBusy(false)
   }
+  const loginEmail = async (e: React.FormEvent) => {
+    e.preventDefault(); setBusy(true)
+    try { await signInEmail(email.trim(), pw); toast('로그인했어요'); onDone?.(false) } catch (er: any) { toast(er.message) }
+    setBusy(false)
+  }
   return (<>
     <div className="seg authseg" role="tablist" aria-label="가입 또는 로그인">
       <button role="tab" aria-selected={tab === 'join'} onClick={() => setTab('join')}>처음 왔어요</button>
@@ -51,6 +57,15 @@ export function AuthForms({ toast, onDone, start = 'join' }: { toast: (m: string
         <button className="btn wide big" disabled={busy}>{busy ? '가입하는 중…' : '시작하기'}</button>
         <p className="empty small">이름만 넣으면 학장교회로 들어가요. 처음 비밀번호는 <b>0000</b>이에요.</p>
       </form>
+    ) : byEmail ? (
+      <form className="card authform" onSubmit={loginEmail}>
+        <label className="sub" htmlFor="em">이메일</label>
+        <input id="em" className="field" type="email" required autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} />
+        <label className="sub" htmlFor="pw">비밀번호</label>
+        <input id="pw" className="field" type="password" required autoComplete="current-password" value={pw} onChange={e => setPw(e.target.value)} />
+        <button className="btn wide big" disabled={busy}>{busy ? '로그인하는 중…' : '로그인'}</button>
+        <button type="button" className="linkbtn" onClick={() => setByEmail(false)}>이름으로 로그인</button>
+      </form>
     ) : (
       <form className="card authform" onSubmit={login}>
         <label className="sub" htmlFor="nm2">이름</label>
@@ -61,6 +76,7 @@ export function AuthForms({ toast, onDone, start = 'join' }: { toast: (m: string
         <input id="pin" className="field big pin" type="password" inputMode="numeric" pattern="[0-9]*" maxLength={4} autoComplete="current-password" value={pin} onChange={e => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))} placeholder="0000" />
         <button className="btn wide big" disabled={busy || (!!ids && !pick)}>{busy ? '로그인하는 중…' : '로그인'}</button>
         <p className="empty small">비밀번호를 잊으면 관리자에게 0000으로 되돌려 달라고 해 주세요.</p>
+        <button type="button" className="linkbtn" onClick={() => setByEmail(true)}>이메일로 로그인</button>
       </form>
     )}
   </>)
@@ -132,9 +148,9 @@ export function AccountSheet({ onClose, toast, onTutorial }: { onClose: () => vo
   return (<Sheet onClose={onClose}>
     <h2>내 정보</h2>
     <div className="card profile">
-      <div className="pname">{me?.nickname || '…'}{me?.role === 'admin' && <span className="badge2">관리자</span>}</div>
+      <div className="pname">{me?.nickname || '…'}<RoleBadge r={me?.role} /></div>
       <div className="ref" style={{ margin: 0 }}>{login ? `학장교회 · 아이디 ${login}` : st.session.user.email}</div>
-      {!login && <p className="empty small" style={{ margin: 0 }}>예전 방식(이메일)으로 가입한 계정이에요. 로그아웃한 뒤 <b>처음 왔어요</b>에서 이름으로 새로 가입해 주세요.</p>}
+      {!login && me?.role !== 'super' && <p className="empty small" style={{ margin: 0 }}>예전 방식(이메일)으로 가입한 계정이에요. 로그아웃한 뒤 <b>처음 왔어요</b>에서 이름으로 새로 가입해 주세요.</p>}
       {login && (pinOpen
         ? <form className="pinrow" onSubmit={savePin}><input className="field pin" type="password" inputMode="numeric" pattern="[0-9]*" maxLength={4} autoFocus aria-label="새 비밀번호 숫자 4자리" placeholder="새 숫자 4자리" value={np} onChange={e => setNp(e.target.value.replace(/\D/g, '').slice(0, 4))} />
             <button type="button" className="chip" onClick={() => { setPinOpen(false); setNp('') }}>취소</button><button className="btn" disabled={busy}>바꾸기</button></form>
@@ -200,6 +216,8 @@ async function loadProgress(): Promise<Map<string, Progress>> {
   rows.forEach(r => { if (!by.has(r.user_id)) by.set(r.user_id, []); by.get(r.user_id)!.push(r) })
   return new Map([...by.entries()].map(([u, rs]) => [u, progressFrom(rs.map(r => ({ ...r, last: Number(r.last) })))]))
 }
+const isAdm = (r?: string) => r === 'admin' || r === 'super'
+const RoleBadge = ({ r }: { r?: string }) => r === 'super' ? <span className="badge2">최고 관리자</span> : r === 'admin' ? <span className="badge2">관리자</span> : null
 const EMPTY: Progress = { books: new Array(66).fill(0), last: 0 }
 
 export function GroupSheet({ onClose, toast, openAccount }: { onClose: () => void; toast: (m: string) => void; openAccount: () => void }) {
@@ -229,7 +247,7 @@ export function GroupSheet({ onClose, toast, openAccount }: { onClose: () => voi
     return () => { alive = false }
   }, [st.session])
   const me = st.session?.user.id || ''
-  const admin = members.find(m => m.id === me)?.role === 'admin'
+  const admin = isAdm(members.find(m => m.id === me)?.role)
   useEffect(() => { if (admin && view === 'members' && !prog) loadProgress().then(setProg, () => toast('진도를 불러오지 못했어요')) }, [admin, view, prog])
   if (!cloudReady || !st.session) return (<Sheet onClose={onClose}><h2>학장교회</h2>
     <p className="empty">로그인하면 오늘 누가 얼마나 읽었는지 함께 볼 수 있어요. 형광펜과 메모는 공유되지 않아요.</p>
@@ -242,7 +260,7 @@ export function GroupSheet({ onClose, toast, openAccount }: { onClose: () => voi
 
   // 성도 한 명
   if (sel) {
-    const p = prog?.get(sel.id) || EMPTY, isAdmin = sel.role === 'admin'
+    const p = prog?.get(sel.id) || EMPTY, isAdmin = isAdm(sel.role)
     const act = async () => {
       if (confirm === 'pin') { const { error } = await sb!.rpc('reset_pin', { p_user: sel.id }); toast(error ? '되돌리지 못했어요' : `${sel.nickname}님 비밀번호를 0000으로 되돌렸어요`) }
       if (confirm === 'admin') {
@@ -254,10 +272,10 @@ export function GroupSheet({ onClose, toast, openAccount }: { onClose: () => voi
     }
     return (<Sheet onClose={onClose}>
       {back(() => setSel(null), '성도별 진도')}
-      <h2 className="gname">{sel.nickname}{isAdmin && <span className="badge2">관리자</span>}</h2>
+      <h2 className="gname">{sel.nickname}<RoleBadge r={sel.role} /></h2>
       <div className="ref" style={{ margin: '2px 0 12px' }}>{sel.login ? `아이디 ${sel.login}` : '예전 계정'}{p.last ? ` · 마지막으로 읽은 때 ${dayLabel(p.last)}` : ' · 아직 읽은 기록이 없어요'}</div>
       <div className="card"><ProgressView p={p} /></div>
-      {sel.id !== me && <div className="card mgmt2">
+      {sel.id !== me && sel.role !== 'super' && <div className="card mgmt2">
         {confirm ? <><span>{confirm === 'pin' ? `${sel.nickname}님 비밀번호를 0000으로 되돌릴까요?` : isAdmin ? `${sel.nickname}님의 관리자 자격을 뺄까요?` : `${sel.nickname}님을 관리자로 정할까요? 성도별 진도를 보고 관리할 수 있어요.`}</span>
           <div className="row"><button className="chip" onClick={() => setConfirm(null)}>아니요</button><button className="btn" onClick={act}>네</button></div></>
           : <><button className="linkbtn" onClick={() => setConfirm('pin')} disabled={!sel.login}>비밀번호 0000으로 되돌리기</button>
@@ -276,7 +294,7 @@ export function GroupSheet({ onClose, toast, openAccount }: { onClose: () => voi
       <div className="ph" style={{ marginTop: 6 }}><h2 className="gname">성도별 진도</h2>
         <div className="seg small">{([['name', '이름순'], ['pct', '진도순']] as const).map(([k, t]) => <button key={k} aria-pressed={order === k} onClick={() => setOrder(k)}>{t}</button>)}</div></div>
       {!prog ? <p className="empty">불러오는 중…</p> : <div className="mlist plist">{list.map(({ m, p, all }) =>
-        <button key={m.id} onClick={() => setSel(m)}><span><b>{m.nickname}{m.role === 'admin' && <span className="badge2">관리자</span>}</b><small>{m.login || '예전 계정'}{p.last >= today ? ' · 오늘 읽음' : ''}</small></span>
+        <button key={m.id} onClick={() => setSel(m)}><span><b>{m.nickname}<RoleBadge r={m.role} /></b><small>{m.login || '예전 계정'}{p.last >= today ? ' · 오늘 읽음' : ''}</small></span>
           <span className="pv2"><b>{pct(all, ALL_CH)}%</b><span className="pt"><i style={{ width: pct(all, ALL_CH) + '%' }} /></span></span></button>)}</div>}
     </Sheet>)
   }

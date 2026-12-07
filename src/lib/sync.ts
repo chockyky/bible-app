@@ -87,6 +87,12 @@ export async function loginNames(name: string): Promise<string[]> {
   if (error) throw new Error('잠시 후 다시 해 주세요')
   return (data || []) as string[]
 }
+/** 이메일로 로그인 (최고 관리자처럼 예전 방식 계정) */
+export async function signInEmail(email: string, password: string) {
+  const sb = await client(); if (!sb) throw new Error('인터넷 연결을 확인해 주세요')
+  const { error } = await sb.auth.signInWithPassword({ email, password })
+  if (error) throw new Error(error.message === 'Invalid login credentials' ? '이메일이나 비밀번호가 맞지 않아요' : ko(error))
+}
 export async function signIn(login: string, pin: string) {
   const sb = await client(); if (!sb) throw new Error('인터넷 연결을 확인해 주세요')
   const { error } = await sb.auth.signInWithPassword({ email: login + DOMAIN, password: pinPw(pin) })

@@ -6,11 +6,11 @@ create extension if not exists pgcrypto with schema extensions;
 create schema if not exists private;
 revoke all on schema private from anon, authenticated;
 
--- 1) 프로필: 로그인 아이디(kim1)와 역할(member/admin)
+-- 1) 프로필: 로그인 아이디(kim1)와 역할(member/admin/super = 최고 관리자)
 alter table public.profiles add column if not exists login text unique;
 alter table public.profiles add column if not exists role text not null default 'member';
 alter table public.profiles drop constraint if exists profiles_role_ok;
-alter table public.profiles add constraint profiles_role_ok check (role in ('member', 'admin'));
+alter table public.profiles add constraint profiles_role_ok check (role in ('member', 'admin', 'super'));
 -- 스스로 관리자가 되지 못하게: 앱에서는 이름만 고칠 수 있어요
 revoke insert, update on public.profiles from authenticated, anon;
 grant insert (id, nickname) on public.profiles to authenticated;
@@ -23,7 +23,7 @@ insert into public.groups (name, code, owner) select '학장교회', 'HAKJANG', 
 create or replace function public.church_id() returns uuid language sql stable security definer set search_path = public as $$
   select id from groups where code = 'HAKJANG' $$;
 create or replace function public.is_admin() returns boolean language sql stable security definer set search_path = public as $$
-  select exists (select 1 from profiles where id = auth.uid() and role = 'admin') $$;
+  select exists (select 1 from profiles where id = auth.uid() and role in ('admin', 'super')) $$;
 
 -- 3) 성마다 번호표: kim → kim1, kim2 … (동시에 가입해도 겹치지 않아요)
 create table if not exists private.login_seq (prefix text primary key, n int not null default 0);
@@ -63,6 +63,7 @@ language plpgsql security definer set search_path = public as $$
 begin
   if not is_admin() then raise exception 'admin only'; end if;
   if p_user = auth.uid() and not p_on then raise exception 'cannot drop self'; end if;
+  if exists (select 1 from profiles where id = p_user and role = 'super') then raise exception 'super'; end if;   -- 최고 관리자는 못 바꿔요
   update profiles set role = case when p_on then 'admin' else 'member' end where id = p_user;
 end $$;
 
@@ -100,5 +101,8 @@ drop table if exists private.push_key;
 drop table if exists private.push_sent;
 alter table public.groups drop column if exists read_time;
 
--- 10) 다 됐으면, 앱에서 이름으로 가입한 뒤 아래 한 줄의 아이디를 내 아이디로 바꿔 실행하세요 (처음 관리자 한 명)
--- update public.profiles set role = 'admin' where login = 'kim1';
+-- 10) 최고 관리자 정하기: 아래 이메일 자리를 바꿔 실행하세요 (학장교회 그룹에도 넣어요)
+-- insert into public.profiles (id, nickname, role)
+--   select id, coalesce(nullif(trim(raw_user_meta_data->>'name'), ''), '관리자'), 'super' from auth.users where email = '이메일'
+--   on conflict (id) do update set role = 'super';
+-- insert into public.group_members (group_id, user_id) select public.church_id(), id from auth.users where email = '이메일' on conflict do nothing;
