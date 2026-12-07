@@ -1,11 +1,13 @@
 import { createPortal } from 'react-dom'
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { BOOKS, bookName, loadBook, makeChapter, unit, type Chapter } from '../lib/bible'
-import { allHLs, deleteHL, deleteLog, hlText, logs, pal, saveSettings, settings, updateHL, type HLItem, type LogItem, type Mode } from '../lib/model'
+import { allHLs, deleteHL, deleteLog, resetRecords, hlText, logs, pal, saveSettings, settings, updateHL, type HLItem, type LogItem, type Mode } from '../lib/model'
 import { DictBody } from './Dict'
 import { tut } from '../lib/tut'
 import { BibleSearch } from './Search'
 import { VCOUNT } from '../data/vcount'
+import { myProgress } from '../lib/church'
+import { ProgressView } from './Progress'
 
 /** On PC the same screens render inside the right-hand panel instead of a bottom sheet. */
 export const InPanel = createContext(false)
@@ -244,31 +246,35 @@ export const span = (a: number, b: number) => { const x = hm(a), y = hm(b); retu
 
 /** 한 번 앉아서 한 부분: 장을 다 했으면 '창세기 3장', 아니면 '창세기 3:1–11' */
 const sitRef = (l: LogItem) => l.verses.length >= (VCOUNT[l.b - 1]?.[l.c - 1] || 999) ? `${bookName(l.b)} ${l.c}${unit(l.b)}` : logRef(l)
-type LogRow = { k: string; label: string; color: string; ranges: string; start: number; items: LogItem[] }
+type LogRow = { k: string; mode: Mode; ranges: string; start: number; items: LogItem[] }
 export function LogSheet({ onClose, onOpen }: { onClose: () => void; onOpen: (l: LogItem) => void }) {
+  const [tab, setTab] = useState<'day' | 'all'>('day')
   const [f, setF] = useState<string | null>(null)
   const [edit, setEdit] = useState(false)
   const [sel, setSel] = useState<Set<string>>(new Set())
   const [confirm, setConfirm] = useState(false)
   const [openK, setOpenK] = useState<string | null>(null)
-  const list = logs().filter(l => !f || l.mode === f).slice(0, 400)
-  // 날마다: 읽음·들음·필사·낭독 한 줄씩, 복습은 따로 한 줄
+  const [, redraw] = useState(0)
+  const list = logs().filter(l => !l.reviewOf && (!f || l.mode === f)).slice(0, 400)
+  // 날마다: 읽음·들음·필사·낭독 한 줄씩
   const byDay = new Map<string, LogItem[]>()
   list.forEach(l => { const k = dayKey(l.start); if (!byDay.has(k)) byDay.set(k, []); byDay.get(k)!.push(l) })
-  const days = [...byDay.entries()].sort((a, b) => a[0] < b[0] ? 1 : -1).map(([day, ls]) => {
-    const rows: LogRow[] = []
-    const add = (k: string, label: string, color: string, it: LogItem[]) => { if (!it.length) return; it.sort((a, b) => a.start - b.start); rows.push({ k: day + k, label, color, ranges: chapterRanges(it), start: it[0].start, items: it }) }
-    MODES.forEach(m => add(m, MODE[m].k, `var(--m-${m})`, ls.filter(l => l.mode === m && !l.reviewOf)))
-    add('rv', '복습', 'var(--accent)', ls.filter(l => l.reviewOf))
-    return { day, t: ls[0].start, rows }
-  })
+  const days = [...byDay.entries()].sort((a, b) => a[0] < b[0] ? 1 : -1).map(([day, ls]) => ({
+    day, t: ls[0].start,
+    rows: MODES.map(m => { const it = ls.filter(l => l.mode === m).sort((a, b) => a.start - b.start); return it.length ? { k: day + m, mode: m, ranges: chapterRanges(it), start: it[0].start, items: it } : null }).filter(Boolean) as LogRow[],
+  }))
   const toggle = (id: string) => { const n = new Set(sel); n.has(id) ? n.delete(id) : n.add(id); setSel(n); setConfirm(false) }
   const finish = () => { setEdit(false); setSel(new Set()); setConfirm(false) }
   return (<Sheet onClose={onClose}>
-    <div className="ph"><h2>기록</h2>{list.length > 0 && <button className="chip" aria-pressed={edit} onClick={() => edit ? finish() : setEdit(true)}>{edit ? '완료' : '편집'}</button>}</div>
-    <div className="seg lgseg"><button aria-pressed={!f} onClick={() => setF(null)}>전체</button>
-      {MODES.map(k => <button key={k} aria-pressed={f === k} onClick={() => setF(k)}>{MODE[k].k}</button>)}</div>
-    {!list.length && <p className="empty">아직 기록이 없어요. 읽거나 듣거나 필사·낭독하면 여기에 하루 단위로 쌓여요. 줄을 누르면 그때 읽은 부분을 다시 볼 수 있어요.</p>}
+    <div className="ph"><h2>기록</h2>{tab === 'day' && list.length > 0 && <button className="chip" aria-pressed={edit} onClick={() => edit ? finish() : setEdit(true)}>{edit ? '완료' : '편집'}</button>}</div>
+    <div className="seg authseg lgtabs" role="tablist" aria-label="기록 보기">
+      <button role="tab" aria-selected={tab === 'day'} onClick={() => setTab('day')}>날짜별</button>
+      <button role="tab" aria-selected={tab === 'all'} onClick={() => { finish(); setTab('all') }}>전체</button>
+    </div>
+    {tab === 'all' ? <AllRecords onReset={() => redraw(n => n + 1)} /> : <>
+    <div className="chips lgmodes"><button className="chip" aria-pressed={!f} onClick={() => setF(null)}>모두</button>
+      {MODES.map(k => <button key={k} className="chip" aria-pressed={f === k} onClick={() => setF(k)}><span className="dot" style={{ background: `var(--m-${k})` }} />{MODE[k].k}</button>)}</div>
+    {!list.length && <p className="empty">아직 기록이 없어요. 읽거나 듣거나 필사·낭독하면 여기에 하루 단위로 쌓여요. 줄을 누르면 그때 본 부분을 다시 볼 수 있어요.</p>}
     {edit && list.length > 0 && <div className="selbar">
       <button className="chip" onClick={() => { setSel(sel.size === list.length ? new Set() : new Set(list.map(l => l.id))); setConfirm(false) }}>{sel.size === list.length ? '선택 해제' : '전체 선택'}</button>
       <span>{sel.size}개 선택</span>
@@ -278,19 +284,39 @@ export function LogSheet({ onClose, onOpen }: { onClose: () => void; onOpen: (l:
     {days.map(d => (<section key={d.day} className="lgday">
       <h3>{dayTitle(d.t)}</h3>
       <div className="lgcard">{d.rows.map(r => { const open = edit || openK === r.k
-        return (<div key={r.k} className={'lgrow' + (open ? ' open' : '')} style={{ ['--mc' as any]: r.color }}>
+        return (<div key={r.k} className={'lgrow' + (open ? ' open' : '')} style={{ ['--mc' as any]: `var(--m-${r.mode})` }}>
           <button className="lghead" onClick={() => setOpenK(openK === r.k ? null : r.k)} aria-expanded={open}>
-            <span className="mk">{r.label}</span><span className="rg">{r.ranges}</span><span className="tm">{hm(r.start)}</span><span className="chev" aria-hidden="true">{open ? '⌃' : '⌄'}</span>
+            <span className="mk">{MODE[r.mode].k}</span><span className="rg">{r.ranges}</span><span className="tm">{hm(r.start)}</span><span className="chev" aria-hidden="true">{open ? '⌃' : '⌄'}</span>
           </button>
-          {open && <div className="lgsits">{r.items.map(l => { const rv = l.reviewed || {}
-            return (<button key={l.id} className={'lgsit' + (sel.has(l.id) ? ' picked' : '')} onClick={() => edit ? toggle(l.id) : onOpen(l)}>
+          {open && <div className="lgsits">{r.items.map(l => (
+            <button key={l.id} className={'lgsit' + (sel.has(l.id) ? ' picked' : '')} onClick={() => edit ? toggle(l.id) : onOpen(l)}>
               {edit && <span className="ck" aria-hidden="true">{sel.has(l.id) ? '✓' : ''}</span>}
               <span className="tm">{hm(l.start)}</span><span className="rg">{sitRef(l)}</span>
-              {!edit && <span className="go">{rv.read || rv.pilsa ? '복습함 ✓' : '다시 보기 ›'}</span>}
-            </button>) })}</div>}
+              {!edit && <span className="go">다시 보기 ›</span>}
+            </button>))}</div>}
         </div>) })}</div>
     </section>))}
+    </>}
   </Sheet>)
+}
+
+/** 기록 → 전체: 나의 말씀 진도 (읽기·듣기·필사·낭독 모두), 방식별 장 수, 모두 지우기 */
+function AllRecords({ onReset }: { onReset: () => void }) {
+  const [ask, setAsk] = useState(0)
+  const p = myProgress(), ls = logs()
+  const per = MODES.map(m => [m, new Set(ls.filter(l => l.mode === m).map(l => l.b * 1000 + l.c)).size] as const)
+  return (<>
+    <div className="sub">나의 말씀 진도</div>
+    <div className="card"><ProgressView p={p} verb="마쳤어요" /></div>
+    <p className="empty small" style={{ margin: '6px 2px 0' }}>읽기·듣기·필사·낭독을 모두 합쳐, 한 장의 90% 이상을 보면 그 장을 마친 걸로 세요.</p>
+    <div className="sub">방식별로 함께한 장</div>
+    <div className="card permode">{per.map(([m, n]) => <div key={m} style={{ ['--mc' as any]: `var(--m-${m})` }}><span className="mk">{MODE[m].k}</span><b>{n.toLocaleString()}장</b></div>)}</div>
+    <div className="resetbox">{ask === 0 ? <button className="linkbtn" onClick={() => setAsk(1)}>기록 모두 지우기</button>
+      : <div className="card"><p style={{ margin: '0 0 10px' }}>{ask === 1 ? '읽기·듣기·필사·낭독 기록과 체크 표시를 모두 지우고 처음부터 시작할까요? 형광펜·메모·필사한 글은 그대로 남아요.' : '정말 지울까요? 되돌릴 수 없어요. 관리자가 보는 내 진도도 0%가 돼요.'}</p>
+        <div className="row" style={{ marginTop: 0 }}><button className="chip" onClick={() => setAsk(0)}>아니요</button>
+          <button className={'btn danger' + (ask === 2 ? ' sure' : '')} onClick={() => { if (ask === 1) { setAsk(2); return } resetRecords(); setAsk(0); onReset() }}>{ask === 1 ? '지우기' : '정말 모두 지우기'}</button></div></div>}
+    </div>
+  </>)
 }
 
 /** Book → chapter picker. Chapters show what you've done there. */

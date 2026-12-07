@@ -1,5 +1,5 @@
 // App data rules on top of the item store: settings, highlights, 필사, records.
-import { all, get, put, remove } from './items'
+import { all, get, put, remove, removeMany } from './items'
 import type { Chapter } from './bible'
 
 export type PaletteEntry = { key: string; name: string }
@@ -97,4 +97,10 @@ export function applyTheme(t = settings().theme) {
   if (t === 'auto') r.removeAttribute('data-theme'); else r.dataset.theme = t
   const dark = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches)
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#141615' : '#fbfbfa')
+}
+
+/** 기록 모두 지우기: 읽기·듣기·필사·낭독 기록과 읽기·낭독 체크 표시 */
+export function resetRecords() {
+  removeMany([...all('log').map(i => ['log', i.key] as ['log', string]), ...all('set').filter(i => /^(rd|rc):/.test(i.key)).map(i => ['set', i.key] as ['set', string])])
+  live = null
 }

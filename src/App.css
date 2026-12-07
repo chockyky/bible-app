@@ -713,3 +713,12 @@ select.field{appearance:auto;width:100%}
 .lgsit:has(.ck){grid-template-columns:auto auto minmax(0,1fr)}
 @media (max-width:420px){ .lgsits{padding-left:14px} }
 .fpfoot .linkbtn{white-space:nowrap;color:var(--muted)}
+.lgtabs{margin:0 0 10px}
+.lgmodes{flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px}
+.permode{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;text-align:center;padding:14px 8px}
+.permode div{display:grid;gap:4px}
+.permode .mk{font:700 12px var(--ui);color:var(--mc)}
+.permode .mk::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--mc);margin-right:5px;vertical-align:1px}
+.permode b{font:700 17px var(--ui);font-variant-numeric:tabular-nums}
+.resetbox{margin:22px 0 6px;display:grid;justify-items:center}
+.resetbox .card{width:100%;font:14px/1.6 var(--ui)}

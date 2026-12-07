@@ -55,6 +55,13 @@ export function remove(kind: Kind, key: string) {
   const i: Item = { ...old, deleted: true, updated: Date.now(), dirty: true }
   mem.set(i.id, i); write([i]); bump(); onDirty()
 }
+/** 한꺼번에 지우기 (기록 초기화) */
+export function removeMany(list: [Kind, string][]) {
+  const out: Item[] = []
+  list.forEach(([kind, key]) => { const old = mem.get(idOf(kind, key)); if (!old || old.deleted) return; const i: Item = { ...old, deleted: true, updated: Date.now(), dirty: true }; mem.set(i.id, i); out.push(i) })
+  if (!out.length) return
+  write(out); bump(); onDirty()
+}
 export function dirtyItems() { return [...mem.values()].filter(i => i.dirty) }
 export function markClean(ids: string[], at: Map<string, number>) {
   const changed: Item[] = []

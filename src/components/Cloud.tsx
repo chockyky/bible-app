@@ -4,8 +4,8 @@ import { changePin, cloudReady, loginNames, loginOf, sb, signIn, signInEmail, si
 import { Sheet, chapterRanges, dayLabel, dayTitle, span } from './Sheets'
 import { tut } from '../lib/tut'
 import { saveSettings, settings, type Log } from '../lib/model'
-import { BOOKS } from '../data/books'
-import { ALL_CH, NT_CH, OT, OT_CH, loginPrefix, myProgress, pct, progressFrom, sum, type Progress } from '../lib/church'
+import { ALL_CH, loginPrefix, pct, progressFrom, sum, type Progress } from '../lib/church'
+import { ProgressView } from './Progress'
 import { audioStats, clearAudio } from '../lib/audioCache'
 
 export const useSync = () => useSyncExternalStore(syncSubscribe, syncState)
@@ -82,27 +82,6 @@ export function AuthForms({ toast, onDone, start = 'join' }: { toast: (m: string
   </>)
 }
 
-/** 읽기 진도: 전체 → 구약·신약 → 책별 */
-export function ProgressView({ p }: { p: Progress }) {
-  const [open, setOpen] = useState<'ot' | 'nt' | null>(null)
-  const all = sum(p.books), P = pct(all, ALL_CH), C = 2 * Math.PI * 42
-  const parts = [['ot', '구약', sum(p.books, 0, OT), OT_CH, 0, OT], ['nt', '신약', sum(p.books, OT), NT_CH, OT, 66]] as const
-  return (<div className="prog2">
-    <div className="ring2">
-      <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" className="rt" /><circle cx="50" cy="50" r="42" className="rf" strokeDasharray={`${C * P / 100} ${C}`} transform="rotate(-90 50 50)" /><text x="50" y="58" textAnchor="middle">{P}%</text></svg>
-      <div><b>성경 전체</b><span>{ALL_CH.toLocaleString()}장 중 {all.toLocaleString()}장 읽었어요</span></div>
-    </div>
-    {parts.map(([k, t, n, d, a, b]) => <div key={k}>
-      <button className="pbar" aria-expanded={open === k} onClick={() => setOpen(open === k ? null : k)}>
-        <span className="pl"><b>{t} {open === k ? '⌃' : '›'}</b><span>{pct(n, d)}% <small>{n}/{d}장</small></span></span>
-        <span className="pt"><i style={{ width: pct(n, d) + '%' }} /></span>
-      </button>
-      {open === k && <div className="pbooks">{BOOKS.slice(a, b).map(bk => { const r = p.books[bk.no - 1], q = pct(r, bk.chapters)
-        return <div key={bk.no} className="pbook"><span className="pbn">{bk.name}</span><span className="pt"><i style={{ width: q + '%' }} /></span><span className="pv">{q}%</span></div> })}</div>}
-    </div>)}
-  </div>)
-}
-
 function AudioCard({ toast }: { toast: (m: string) => void }) {
   const [s, setS] = useState<{ n: number; bytes: number } | null>(null)
   useEffect(() => { audioStats().then(setS) }, [])
@@ -117,13 +96,11 @@ export function AccountSheet({ onClose, toast, onTutorial }: { onClose: () => vo
   const st = useSync()
   const [me, setMe] = useState<Prof | null>(null)
   const [fb, setFb] = useState(false), [out, setOut] = useState(false), [pinOpen, setPinOpen] = useState(false), [np, setNp] = useState(''), [busy, setBusy] = useState(false)
-  const prog = useMemo(() => myProgress(), [])
   useEffect(() => {
     if (!st.session || !sb) return
     sb.from('profiles').select('*').eq('id', st.session.user.id).maybeSingle().then(({ data }) => setMe((data as Prof) || { id: st.session!.user.id, nickname: st.session!.user.user_metadata?.name || '' }))
   }, [st.session])
   const th = settings().theme
-  const mine = <><div className="sub">내 성경 읽기</div><div className="card"><ProgressView p={prog} /></div></>
   const menu = (<><div className="card thcard"><span><b>화면</b><small>밤에는 어둡게 보면 눈이 편해요</small></span>
     <div className="seg small">{([['auto', '자동'], ['light', '밝게'], ['dark', '어둡게']] as const).map(([k, t]) => <button key={k} aria-pressed={th === k} onClick={() => saveSettings({ theme: k })}>{t}</button>)}</div></div>
     <AudioCard toast={toast} />
@@ -132,11 +109,11 @@ export function AccountSheet({ onClose, toast, onTutorial }: { onClose: () => vo
       {st.session && <button onClick={() => setFb(!fb)} aria-expanded={fb}><span><b>문의 · 건의하기</b><small>불편한 점이나 바라는 기능을 알려 주세요</small></span>{fb ? '⌄' : '›'}</button>}
     </div><AppVersion toast={toast} /></>)
   if (!cloudReady) return (<Sheet onClose={onClose}><h2>내 정보</h2>
-    <p className="empty">로그인 서버가 아직 연결되지 않았어요. 지금은 이 기기에만 저장돼요.</p>{mine}{menu}</Sheet>)
+    <p className="empty">로그인 서버가 아직 연결되지 않았어요. 지금은 이 기기에만 저장돼요.</p>{menu}</Sheet>)
   if (!st.session) return (<Sheet onClose={onClose}>
     <h2>내 정보</h2>
     <AuthForms toast={toast} start="login" />
-    {mine}{menu}
+    {menu}
   </Sheet>)
   const login = loginOf(st.session.user.email)
   const savePin = async (e: React.FormEvent) => {
@@ -159,7 +136,6 @@ export function AccountSheet({ onClose, toast, onTutorial }: { onClose: () => vo
         ? <><span>정말 로그아웃할까요?</span><button className="chip" onClick={() => setOut(false)}>아니요</button><button className="btn danger" onClick={async () => { await signOut(); toast('로그아웃했어요'); onClose() }}>로그아웃</button></>
         : <button className="linkbtn" onClick={() => setOut(true)}>로그아웃</button>}</div>
     </div>
-    {mine}
     {menu}
     {fb && <Feedback toast={toast} email={st.session.user.email || ''} onDone={() => setFb(false)} />}
   </Sheet>)

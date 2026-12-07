@@ -45,11 +45,10 @@ export function progressFrom(rows: { b: number; c: number; n: number; last?: num
   for (const r of rows) { if (isRead(r.b, r.c, r.n)) books[r.b - 1]++; if (r.last && r.last > last) last = r.last }
   return { books, last }
 }
-/** 이 기기에 있는 내 '읽기' 기록으로 */
+/** 내 기록으로 (읽기·듣기·필사·낭독을 모두 합쳐서) */
 export function myProgress(): Progress {
   const m = new Map<string, { b: number; c: number; v: Set<number>; last: number }>()
   for (const l of logs()) {
-    if (l.mode !== 'read') continue
     const k = l.b + ':' + l.c; let e = m.get(k); if (!e) m.set(k, e = { b: l.b, c: l.c, v: new Set(), last: 0 })
     l.verses.forEach(v => e!.v.add(v)); e.last = Math.max(e.last, l.end)
   }
