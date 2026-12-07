@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import './App.css'
 import { BOOKS, audioUrl, loadBook, loadTimings, makeChapter, nextChapter, prevChapter, unit, type Chapter, type Timing } from './lib/bible'
 import { getVersion, subscribe } from './lib/items'
@@ -62,22 +62,27 @@ export default function App() {
   }
   const toastT = useRef<number>(0)
   const [liveFs, setLiveFs] = useState<number | null>(null)   // 글자 크기를 바꾸는 동안의 임시 크기
-  // 휴대폰의 뒤로가기로 페이지(목록·기록·그룹 등)를 닫음
-  const pageOpen = !wide && typeof sheet === 'string' && sheet !== null
-  useEffect(() => {
-    if (!pageOpen) return
-    history.pushState({ mdPage: 1 }, '')
-    const f = () => setSheet(null)
-    addEventListener('popstate', f)
-    return () => { removeEventListener('popstate', f); if (history.state?.mdPage) history.back() }
-  }, [pageOpen])
   // 휴대폰: 옆으로 밀면 탭 이동 (성경 → 기록 → 그룹 → 모아보기 → 내 정보)
+  // 화면 왼쪽 절반을 잡고 오른쪽으로 끌면 앞 탭, 오른쪽 절반을 잡고 왼쪽으로 끌면 다음 탭.
+  // 끄는 동안 화면이 손가락을 따라오고, 아래 탭 막대의 표시도 함께 움직여요.
   const [swDir, setSwDir] = useState<'' | 'l' | 'r'>('')
+  const tabRef = useRef<HTMLElement>(null), indRef = useRef<HTMLElement>(null)
+  const TAB_ORDER: SheetKind[] = [null, 'log', 'group', 'collect', 'account']
+  const tabIdx = sheet === 'books' ? 0 : TAB_ORDER.indexOf(sheet)
+  /** 탭 막대 표시를 pos(0~4, 소수도 돼요) 자리로 */
+  const placeInd = (pos: number, anim: boolean) => {
+    const nav = tabRef.current, ind = indRef.current; if (!nav || !ind || pos < 0) return
+    const bs = nav.querySelectorAll('button'), i = Math.floor(pos), j = Math.min(bs.length - 1, i + 1), f = pos - i
+    const c = (k: number) => { const b = bs[k] as HTMLElement; return b.offsetLeft + b.offsetWidth / 2 }
+    ind.style.transition = anim ? '' : 'none'
+    ind.style.transform = `translateX(${c(i) + (c(j) - c(i)) * f}px)`
+  }
+  useLayoutEffect(() => { placeInd(tabIdx, true) })
   useEffect(() => {
     if (wide || menuH || (sheet !== null && typeof sheet === 'object')) return
-    const ORDER: (SheetKind)[] = [null, 'log', 'group', 'collect', 'account']
-    let x0 = 0, y0 = 0, t0 = 0, ok = false
-    // 가로로 움직이는 것(형광펜 고르기·가로 목록·슬라이더 등) 위에서는 밀기를 쓰지 않아요
+    const cur = tabIdx; if (cur < 0) return
+    let x0 = 0, y0 = 0, t0 = 0, st: '' | 'wait' | 'h' = '', dir = 0, dx = 0
+    // 가로로 움직이는 것(가로 목록·슬라이더·팝업 등) 위에서는 밀기를 쓰지 않아요
     const blocked = (el: Element | null) => {
       for (let e = el; e && e !== document.body; e = e.parentElement) {
         if (e.matches('input,textarea,select,[contenteditable="true"],.fpanel,.fscrim,#menu,.popmenu,.player,.scpop,.tabbar,.loupe,dialog,[role="dialog"]')) return true
@@ -85,25 +90,52 @@ export default function App() {
       }
       return false
     }
+    const movers = () => [...document.querySelectorAll<HTMLElement>('.app > main, .app > header')]
+    const paint = (x: number, anim: boolean) => movers().forEach(m => { m.style.transition = anim ? 'transform .2s ease-out' : 'none'; m.style.transform = x ? `translateX(${x}px)` : '' })
+    const reset = (anim: boolean) => {
+      paint(0, anim); placeInd(cur, true)
+      if (anim) setTimeout(() => movers().forEach(m => { m.style.transition = '' }), 220)
+    }
     const ts = (e: TouchEvent) => {
-      ok = false; if (e.touches.length !== 1) return
-      const t = e.touches[0]; if (t.clientX < 24 || t.clientX > innerWidth - 24) return   // 화면 끝은 휴대폰 뒤로 가기 몸짓
-      if (blocked(e.target as Element)) return
-      x0 = t.clientX; y0 = t.clientY; t0 = Date.now(); ok = true
+      st = ''; if (e.touches.length !== 1) return
+      const t = e.touches[0]; if (blocked(e.target as Element)) return
+      // 화면 끝에서 시작하면 브라우저가 화면을 통째로 넘기지 않게 막아요 (버튼은 그대로 눌러져요)
+      if ((t.clientX < 22 || t.clientX > innerWidth - 22) && e.cancelable && !(e.target as Element).closest('button,a,label,[role="button"]')) e.preventDefault()
+      x0 = t.clientX; y0 = t.clientY; t0 = Date.now(); st = 'wait'
+      dir = x0 < innerWidth / 2 ? -1 : 1   // 왼쪽 절반 → 앞 탭, 오른쪽 절반 → 다음 탭
+      if (cur + dir < 0 || cur + dir >= TAB_ORDER.length) st = ''
     }
-    const tm = (e: TouchEvent) => { if (e.defaultPrevented || e.touches.length !== 1) ok = false }   // 형광펜 칠하는 중
-    const te = (e: TouchEvent) => {
-      if (!ok) return; ok = false
-      const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0
-      if (Date.now() - t0 > 700 || Math.abs(dx) < 70 || Math.abs(dy) > Math.abs(dx) * 0.5) return
-      if (getSelection()?.toString()) return
-      const cur = sheet === 'books' ? 0 : ORDER.indexOf(sheet), nx = cur + (dx < 0 ? 1 : -1)
-      if (cur < 0 || nx < 0 || nx >= ORDER.length) return
-      setSwDir(dx < 0 ? 'l' : 'r'); setSheet(ORDER[nx])
-      if (ORDER[nx] !== null) window.scrollTo(0, 0)
+    const tm = (e: TouchEvent) => {
+      if (!st) return
+      if (e.touches.length !== 1 || (e.defaultPrevented && st === 'wait')) { if (st === 'h') reset(true); st = ''; return }   // 형광펜 칠하는 중
+      const t = e.touches[0]; dx = t.clientX - x0; const dy = t.clientY - y0
+      if (st === 'wait') {
+        if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return
+        // 잡은 쪽에서 가운데로 끌 때만 (왼쪽 절반은 오른쪽으로, 오른쪽 절반은 왼쪽으로)
+        if (Math.abs(dx) > Math.abs(dy) * 1.2 && Math.sign(dx) === -dir && !getSelection()?.toString()) st = 'h'
+        else { st = ''; return }
+      }
+      if (e.cancelable) e.preventDefault()
+      const d = dir < 0 ? Math.max(0, dx) : Math.min(0, dx)
+      paint(d, false); placeInd(cur + dir * Math.min(1, Math.abs(d) / (innerWidth * 0.55)), false)
     }
-    document.addEventListener('touchstart', ts, { passive: true }); document.addEventListener('touchmove', tm, { passive: true }); document.addEventListener('touchend', te)
-    return () => { document.removeEventListener('touchstart', ts); document.removeEventListener('touchmove', tm); document.removeEventListener('touchend', te) }
+    const te = () => {
+      if (st !== 'h') { st = ''; return }
+      st = ''
+      const dist = Math.abs(dx), v = dist / Math.max(1, Date.now() - t0)
+      if (dist > innerWidth * 0.22 || (v > 0.35 && dist > 40)) {
+        movers().forEach(m => { m.style.transition = ''; m.style.transform = '' })
+        setSwDir(dir > 0 ? 'l' : 'r'); setSheet(TAB_ORDER[cur + dir])
+        if (TAB_ORDER[cur + dir] !== null) window.scrollTo(0, 0)
+      } else reset(true)
+    }
+    const tc = () => { if (st === 'h') reset(true); st = '' }
+    document.addEventListener('touchstart', ts, { passive: false }); document.addEventListener('touchmove', tm, { passive: false })
+    document.addEventListener('touchend', te); document.addEventListener('touchcancel', tc)
+    return () => {
+      document.removeEventListener('touchstart', ts); document.removeEventListener('touchmove', tm)
+      document.removeEventListener('touchend', te); document.removeEventListener('touchcancel', tc)
+    }
   }, [wide, sheet, menuH])
   useEffect(() => { if (!swDir) return; const t = setTimeout(() => setSwDir(''), 300); return () => clearTimeout(t) }, [swDir, sheet])
   // 아래로 읽어 내려가면 위쪽 영역을 숨기고, 조금이라도 위로 올리면 다시 보여줌
@@ -379,7 +411,8 @@ export default function App() {
       </InPanel.Provider>
     </main>}
 
-    {!wide && <nav className="tabbar" aria-label="메뉴">
+    {!wide && <nav className="tabbar" aria-label="메뉴" ref={tabRef}>
+      <i className="tabind" ref={indRef} aria-hidden="true" />
       <button aria-current={!page} onClick={() => setSheet(null)}><IcBook />성경</button>
       <button aria-current={sheet === 'log'} onClick={() => setSheet('log')}><IcHistory />기록</button>
       <button aria-current={sheet === 'group'} onClick={() => setSheet('group')}><IcUsers />그룹</button>

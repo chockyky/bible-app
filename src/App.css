@@ -772,3 +772,11 @@ select.field{appearance:auto;width:100%}
 .mgrow .mgmt2 .linkbtn{font-size:16px;padding:8px 2px}
 .linkbtn.danger{color:#c63a3a}
 .mgrow .badge2{margin-left:6px;vertical-align:2px}
+/* 탭 막대: 지금 탭 뒤의 둥근 표시 (밀 때 손가락을 따라 움직여요) */
+.tabbar{position:fixed}
+.tabbar .tabind{position:absolute;left:-28px;top:6px;width:56px;height:30px;border-radius:999px;background:color-mix(in srgb,var(--accent) 15%,transparent);pointer-events:none;transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+.tabbar button{position:relative}
+.page.sw-l{animation:swl .24s cubic-bezier(.2,.8,.2,1)}
+.page.sw-r{animation:swr .24s cubic-bezier(.2,.8,.2,1)}
+@keyframes swl{from{transform:translateX(28vw);opacity:.2}}
+@keyframes swr{from{transform:translateX(-28vw);opacity:.2}}
