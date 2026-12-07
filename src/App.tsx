@@ -66,7 +66,7 @@ export default function App() {
   const toastT = useRef<number>(0)
   const [liveFs, setLiveFs] = useState<number | null>(null)   // 글자 크기를 바꾸는 동안의 임시 크기
   // 휴대폰: 옆으로 밀면 탭 이동 (성경 → 기록 → 그룹 → 모아보기 → 내 정보)
-  // 화면 왼쪽 절반을 잡고 오른쪽으로 끌면 앞 탭, 오른쪽 절반을 잡고 왼쪽으로 끌면 다음 탭.
+  // 화면 어디서든 오른쪽으로 끌면 앞 탭, 왼쪽으로 끌면 다음 탭.
   // 끄는 동안 화면이 손가락을 따라오고, 아래 탭 막대의 표시도 함께 움직여요.
   const [swDir, setSwDir] = useState<'' | 'l' | 'r'>('')
   const tabRef = useRef<HTMLElement>(null), indRef = useRef<HTMLElement>(null)
@@ -107,8 +107,6 @@ export default function App() {
       // 화면 끝에서 시작하면 브라우저가 화면을 통째로 넘기지 않게 막아요 (버튼은 그대로 눌러져요)
       if ((t.clientX < 22 || t.clientX > innerWidth - 22) && e.cancelable && !(e.target as Element).closest('button,a,label,[role="button"]')) e.preventDefault()
       x0 = t.clientX; y0 = t.clientY; t0 = Date.now(); st = 'wait'
-      dir = x0 < innerWidth / 2 ? -1 : 1   // 왼쪽 절반 → 앞 탭, 오른쪽 절반 → 다음 탭
-      if (cur + dir < 0 || cur + dir >= TAB_ORDER.length) st = ''
     }
     const tm = (e: TouchEvent) => {
       if (!st) return
@@ -116,8 +114,9 @@ export default function App() {
       const t = e.touches[0]; dx = t.clientX - x0; const dy = t.clientY - y0
       if (st === 'wait') {
         if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return
-        // 잡은 쪽에서 가운데로 끌 때만 (왼쪽 절반은 오른쪽으로, 오른쪽 절반은 왼쪽으로)
-        if (Math.abs(dx) >= 12 && Math.abs(dx) > Math.abs(dy) * 0.5 && Math.sign(dx) === -dir && !getSelection()?.toString()) st = 'h'   // 비스듬히 밀어도 돼요
+        // 끄는 방향으로 정해요: 왼쪽으로 끌면 다음 탭, 오른쪽으로 끌면 앞 탭 (그쪽에 탭이 있을 때만)
+        dir = dx < 0 ? 1 : -1
+        if (Math.abs(dx) >= 12 && Math.abs(dx) > Math.abs(dy) * 0.5 && cur + dir >= 0 && cur + dir < TAB_ORDER.length && !getSelection()?.toString()) st = 'h'   // 비스듬히 밀어도 돼요
         else if (Math.abs(dy) < 40 && Math.abs(dx) < 12) return   // 아직 정하지 않고 더 지켜봐요
         else { st = ''; return }
       }
