@@ -1,5 +1,5 @@
 // App data rules on top of the item store: settings, highlights, 필사, records.
-import { all, get, put, remove, removeMany } from './items'
+import { all, get, getVersion, put, remove, removeMany } from './items'
 import type { Chapter } from './bible'
 
 export type PaletteEntry = { key: string; name: string }
@@ -66,7 +66,12 @@ export const chapterPilsaDone = (b: number, c: number, n: number) => { let k = 0
 export type Mode = 'read' | 'listen' | 'pilsa' | 'recite'
 export type Log = { mode: Mode; b: number; c: number; verses: number[]; start: number; end: number; reviewOf?: string; reviewed?: { read?: number; pilsa?: number } }
 export type LogItem = Log & { id: string }
-export const logs = (): LogItem[] => all<Log>('log').map(i => ({ ...i.data, id: i.key })).sort((a, b) => b.start - a.start)
+// 화면이 그릴 때마다 여러 번 불려요: 저장소가 바뀌지 않았으면 지난번 목록을 그대로 써요 (고치지 말고 읽기만 하세요)
+let logsAt = -1, logsC: LogItem[] = []
+export const logs = (): LogItem[] => {
+  const v = getVersion(); if (v !== logsAt) { logsAt = v; logsC = all<Log>('log').map(i => ({ ...i.data, id: i.key })).sort((a, b) => b.start - a.start) }
+  return logsC
+}
 let live: LogItem | null = null, savedAt = 0
 export const endLive = () => { live = null }
 /** Add one verse to the current sitting (a new record starts after 5 min idle, a mode change or a chapter change). */
@@ -80,7 +85,7 @@ export function track(mode: Mode, b: number, c: number, vi: number, reviewOf?: s
   if (added) { live.verses.push(vi); live.verses.sort((x, y) => x - y) }
   // 같은 절을 계속 듣는 동안(초마다 불려요)은 저장하지 않고, 새 절이 더해지거나 30초마다 한 번만 저장
   live.end = t
-  if (fresh || added || t - savedAt > 30000) { savedAt = t; const { id, ...d } = live; put('log', id, d) }
+  if (fresh || added || t - savedAt > 30000) { savedAt = t; const { id, ...d } = live; put('log', id, { ...d, verses: [...d.verses] }) }
 }
 export function deleteLog(id: string) { if (live?.id === id) live = null; remove('log', id) }
 export function markReviewed(id: string, kind: 'read' | 'pilsa') {

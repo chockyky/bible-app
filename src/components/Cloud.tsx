@@ -96,7 +96,7 @@ export function AccountSheet({ onClose, toast, onTutorial }: { onClose: () => vo
   const st = useSync()
   const [me, setMe] = useState<Prof | null>(null)
   const [inbox, setInbox] = useState(false), [newFb, setNewFb] = useState(0)
-  const [fb, setFb] = useState(false), [out, setOut] = useState(false), [pinOpen, setPinOpen] = useState(false), [np, setNp] = useState(''), [busy, setBusy] = useState(false)
+  const [fb, setFb] = useState(false), [out, setOut] = useState<boolean | 'unsaved'>(false), [pinOpen, setPinOpen] = useState(false), [np, setNp] = useState(''), [busy, setBusy] = useState(false)
   useEffect(() => {
     if (!st.session || !sb) return
     sb.from('profiles').select('*').eq('id', st.session.user.id).maybeSingle().then(({ data }) => setMe((data as Prof) || { id: st.session!.user.id, nickname: st.session!.user.user_metadata?.name || '' }))
@@ -143,7 +143,12 @@ export function AccountSheet({ onClose, toast, onTutorial }: { onClose: () => vo
             <button type="button" className="chip" onClick={() => { setPinOpen(false); setNp('') }}>취소</button><button className="btn" disabled={busy}>바꾸기</button></form>
         : <button className="linkbtn" style={{ justifySelf: 'start' }} onClick={() => setPinOpen(true)}>비밀번호 바꾸기</button>)}
       <div className="profout">{out
-        ? <><span>정말 로그아웃할까요?</span><button className="chip" onClick={() => setOut(false)}>아니요</button><button className="btn danger" onClick={async () => { await signOut(); toast('로그아웃했어요'); onClose() }}>로그아웃</button></>
+        ? <><span>{out === 'unsaved' ? '아직 서버에 저장되지 않은 기록이 있어요. 인터넷을 확인하고 다시 해 주세요' : '정말 로그아웃할까요?'}</span><button className="chip" onClick={() => setOut(false)}>아니요</button><button className="btn danger" disabled={busy} onClick={async () => {
+            setBusy(true)
+            try { await signOut(out === 'unsaved'); toast('로그아웃했어요'); onClose() }
+            catch (e: any) { if (e?.message === 'unsaved') setOut('unsaved'); else toast('잘 안 됐어요. 잠시 후 다시 해 주세요') }
+            finally { setBusy(false) }
+          }}>{out === 'unsaved' ? '그래도 로그아웃' : '로그아웃'}</button></>
         : <button className="linkbtn" onClick={() => setOut(true)}>로그아웃</button>}</div>
     </div>
     {menu}
@@ -160,14 +165,15 @@ const dayStart = (t: number) => new Date(t).setHours(0, 0, 0, 0)
 function TodayList({ members, me }: { members: Member[]; me: string }) {
   const [day, setDay] = useState(() => dayStart(Date.now()))
   const [rows, setRows] = useState<Row[] | null>(null)
+  const [err, setErr] = useState(false), [retry, setRetry] = useState(0)
   useEffect(() => {
-    let alive = true; setRows(null)
+    let alive = true; setRows(null); setErr(false)
     const end = new Date(day); end.setDate(end.getDate() + 1)
     sb!.from('items').select('user_id,data').eq('kind', 'log').eq('deleted', false)
       .in('user_id', members.map(m => m.id)).gte('data->>start', String(day)).lt('data->>start', String(end.getTime())).limit(3000)
-      .then(({ data }) => { if (alive) setRows((data || []) as Row[]) })
+      .then(({ data, error }) => { if (!alive) return; if (error) setErr(true); else setRows((data || []) as Row[]) }, () => { if (alive) setErr(true) })
     return () => { alive = false }
-  }, [day, members])
+  }, [day, members, retry])
   const people = useMemo(() => {
     const m = new Map<string, Log[]>()
     ;(rows || []).forEach(r => { if (!r.data.verses?.length || r.data.reviewOf) return; if (!m.has(r.user_id)) m.set(r.user_id, []); m.get(r.user_id)!.push(r.data) })
@@ -180,7 +186,7 @@ function TodayList({ members, me }: { members: Member[]; me: string }) {
   const isToday = day >= dayStart(Date.now())
   return (<>
     <div className="daynav"><button className="chip" onClick={prev} aria-label="전날">‹</button><b>{dayTitle(day)}{rows && ` · ${people.length}명`}</b><button className="chip" onClick={next} disabled={isToday} aria-label="다음날">›</button></div>
-    {rows === null ? <p className="empty">불러오는 중…</p> : !people.length ? <p className="empty">이 날 읽은 멤버가 아직 없어요.</p> :
+    {err ? <p className="empty">불러오지 못했어요. 인터넷 연결을 확인해 주세요. <button className="linkbtn" onClick={() => setRetry(r => r + 1)}>다시 시도</button></p> : rows === null ? <p className="empty">불러오는 중…</p> : !people.length ? <p className="empty">이 날 읽은 멤버가 아직 없어요.</p> :
       <div className="tlist">{people.map(p => <div key={p.u} className="trow">
         <b>{name(p.u)}{p.u === me && <small> (나)</small>}</b><span className="tm">{span(p.start, p.end)}</span><span className="rg"><Rg s={p.ranges} /></span>
         <span className="mds">{p.modes.map(k => <span key={k} className="md" style={{ ['--mc' as any]: `var(--m-${k})` }}>{MODE[k].k}</span>)}</span>
@@ -208,7 +214,8 @@ const EMPTY: Progress = { books: new Array(66).fill(0), last: 0 }
 
 export function GroupSheet({ onClose, toast, openAccount }: { onClose: () => void; toast: (m: string) => void; openAccount: () => void }) {
   const st = useSync()
-  const [gid, setGid] = useState<string | null | undefined>(undefined)
+  const [gid, setGid] = useState<string | null | undefined | false>(undefined)   // false = 불러오지 못함(인터넷)
+  const [retry, setRetry] = useState(0)
   const [members, setMembers] = useState<Member[]>([])
   const [view, setView] = useState<'home' | 'today' | 'members' | 'manage'>('home')
   const [sel, setSel] = useState<Member | null>(null)
@@ -220,19 +227,22 @@ export function GroupSheet({ onClose, toast, openAccount }: { onClose: () => voi
   useEffect(() => {
     if (!st.session) return
     let alive = true
+    setGid(undefined)
     ;(async () => {
-      const { data: g } = await sb!.from('groups').select('id').eq('code', 'HAKJANG').maybeSingle()
+      const { data: g, error: e0 } = await sb!.from('groups').select('id').eq('code', 'HAKJANG').maybeSingle()
+      if (e0) throw e0
       if (!g) { if (alive) setGid(null); return }
-      const { data: ms } = await sb!.from('group_members').select('user_id').eq('group_id', g.id)
+      const { data: ms, error: e1 } = await sb!.from('group_members').select('user_id').eq('group_id', g.id)
       const ids = (ms || []).map(m => m.user_id as string)
-      const { data: ps } = await sb!.from('profiles').select('*').in('id', ids)
+      const { data: ps, error: e2 } = await sb!.from('profiles').select('*').in('id', ids)
+      if (e1 || e2) throw e1 || e2
       if (!alive) return
       setMembers(ids.map(id => { const p = (ps as Prof[] | null)?.find(x => x.id === id); return { id, nickname: p?.nickname || '이름 없음', login: p?.login ?? null, role: p?.role || 'member' } })
         .sort((a, b) => a.nickname.localeCompare(b.nickname, 'ko')))
       setGid(g.id)
-    })()
+    })().catch(() => { if (alive) setGid(false) })
     return () => { alive = false }
-  }, [st.session])
+  }, [st.session, retry])
   const me = st.session?.user.id || ''
   const admin = isAdm(members.find(m => m.id === me)?.role)
   useEffect(() => { if (admin && view === 'members' && !prog) loadProgress().then(setProg, () => toast('진도를 불러오지 못했어요')) }, [admin, view, prog])
@@ -240,6 +250,8 @@ export function GroupSheet({ onClose, toast, openAccount }: { onClose: () => voi
     <p className="empty">로그인하면 오늘 누가 얼마나 읽었는지 함께 볼 수 있어요. 형광펜과 메모는 공유되지 않아요.</p>
     <div className="row">{cloudReady ? <button className="btn" onClick={openAccount}>로그인하고 시작하기</button> : <span className="empty">로그인 서버가 연결되면 쓸 수 있어요.</span>}</div></Sheet>)
   if (gid === undefined) return <Sheet onClose={onClose}><h2>학장교회</h2><p className="empty">불러오는 중…</p></Sheet>
+  if (gid === false) return (<Sheet onClose={onClose}><h2>학장교회</h2>
+    <p className="empty">불러오지 못했어요. 인터넷 연결을 확인해 주세요.</p><div className="row"><button className="btn" onClick={() => setRetry(r => r + 1)}>다시 시도</button></div></Sheet>)
   if (gid === null) return (<Sheet onClose={onClose}><h2>학장교회</h2>
     <p className="empty">아직 학장교회 멤버로 들어와 있지 않아요. 내 정보에서 로그아웃한 뒤 <b>처음 왔어요</b>에서 이름으로 가입해 주세요.</p></Sheet>)
   const head = <div className="ref" style={{ margin: '0 0 12px' }}>멤버 {members.length}명</div>

@@ -39,7 +39,10 @@ export async function syncNow() {
       if (error) throw error
       markClean(part.map(p => p.id), at)
     }
+    // 서버 시각이 같거나 거의 같은 줄을 놓치지 않게, 처음에는 몇 초 앞에서부터 다시 받아요 (같은 줄을 또 받아도 괜찮아요)
     let since = getLP()
+    const back = Date.parse(since) - 5000
+    if (back > 0) since = new Date(back).toISOString()
     for (;;) {
       const { data, error } = await sb.from('items').select('kind,key,data,updated,deleted,synced_at').eq('user_id', uid).gt('synced_at', since).order('synced_at').limit(1000)
       if (error) throw error
@@ -113,9 +116,12 @@ export async function changePin(pin: string) {
   const { error } = await sb.auth.updateUser({ password: pinPw(pin) })
   if (error) throw new Error(ko(error))
 }
-export async function signOut() {
+/** 서버에 아직 못 올린 기록이 있으면 로그아웃하지 않고 알려요 (force면 그래도 로그아웃) */
+export async function signOut(force = false) {
   if (!sb) return
+  for (let i = 0; running && i < 50; i++) await new Promise(r => setTimeout(r, 200))
   await syncNow()
+  if (!force && dirtyItems().length) throw new Error('unsaved')
   await sb.auth.signOut()
   clearAll(); setLP('1970-01-01T00:00:00Z')
 }

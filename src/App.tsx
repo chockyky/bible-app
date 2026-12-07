@@ -127,7 +127,7 @@ export default function App() {
     const te = () => {
       if (st !== 'h') { st = ''; return }
       st = ''
-      const dist = Math.abs(dx), v = dist / Math.max(1, Date.now() - t0)
+      const dist = Math.max(0, dir < 0 ? dx : -dx), v = dist / Math.max(1, Date.now() - t0)   // 끌다가 반대로 되돌아오면 넘기지 않아요
       if (dist > innerWidth * 0.22 || (v > 0.35 && dist > 40)) {
         movers().forEach(m => { m.style.transition = ''; m.style.transform = '' })
         setSwDir(dir > 0 ? 'l' : 'r'); setSheet(TAB_ORDER[cur + dir])
@@ -246,6 +246,7 @@ export default function App() {
   useEffect(() => {
     // 저장된 장이면 휴대폰 안의 파일로, 아니면 인터넷으로 (처음 재생할 때 통째로 받아 저장해요)
     const a = au.current, url = audioUrl(pos.b, pos.c); let alive = true
+    setPlaying(-1)   // 새 장 본문이 먼저 그려져도 앞 장의 절 번호를 쓰지 않게 바로 비워요
     const start = (src: string) => {
       if (!alive) return
       a.preload = 'metadata'; a.dataset.k = pos.b + ':' + pos.c; a.src = src; a.playbackRate = speed; setPlaying(-1)
@@ -258,7 +259,7 @@ export default function App() {
   useEffect(() => {
     const a = au.current
     const tu = () => {
-      if (!tm) return
+      if (!tm || tmFor.current !== pos.b + ':' + pos.c) return   // 다음 장 시간표를 받는 중이면 앞 장 시간표로 기록하지 않아요
       let i = -1; for (let k = 0; k < tm.s.length; k++) if (tm.s[k] <= a.currentTime + 0.05) i = k
       setPlaying(i)
       if (!a.paused && i >= 0) track('listen', pos.b, pos.c, i)
@@ -274,7 +275,7 @@ export default function App() {
     try {
       if (!('mediaSession' in navigator) || !ch) return
       const ms = navigator.mediaSession
-      ms.metadata = new MediaMetadata({ title: `${ch.name} ${ch.c}${unit(ch.b)}${playing >= 0 ? ` ${ch.verses[playing][0]}절` : ''}`, artist: '개역한글 · 말씀동행' })
+      ms.metadata = new MediaMetadata({ title: `${ch.name} ${ch.c}${unit(ch.b)}${ch.verses[playing] ? ` ${ch.verses[playing][0]}절` : ''}`, artist: '개역한글 · 말씀동행' })
       ms.setActionHandler('play', () => au.current.play()); ms.setActionHandler('pause', () => au.current.pause())
       ms.setActionHandler('previoustrack', () => seekVerse(playing - 1)); ms.setActionHandler('nexttrack', () => seekVerse(playing + 1))
     } catch { /* */ }
@@ -400,15 +401,15 @@ export default function App() {
         {next && <button className="nextbtn" onClick={() => { if (listening) autoplay.current = !au.current.paused; go(next[0], next[1]) }}>
           <span><small>다음 {unit(next[0]) === '편' ? '편' : '장'}</small>{BOOKS[next[0] - 1].name} {next[1]}{unit(next[0])}</span><IcRight size={22} /></button>}
         {prev && <button className="prevbtn" onClick={() => go(prev[0], prev[1])}><IcLeft size={16} />이전: {BOOKS[prev[0] - 1].name} {prev[1]}{unit(prev[0])}</button>}
-        <p className="hint2">본문을 옆으로 밀어도 장을 넘길 수 있어요</p>
+        {wide && <p className="hint2">본문을 옆으로 밀거나 키보드 ← → 로도 장을 넘길 수 있어요</p>}
       </div>
     </main>}
 
     {!page && listening && !withRead && <main><div className="lcard">
       <div className="lref">{ch.name} {ch.c}{unit(ch.b)}</div>
-      <div className="lnum">{playing < 0 ? '장 안내' : `${ch.verses[playing][0]}절`}</div>
-      <p className="ltext">{playing < 0 ? `${ch.name} ${ch.c}${unit(ch.b)}` : ch.verses[playing][2]}</p>
-      {playing + 1 < ch.verses.length && <p className="lnext">다음 {ch.verses[playing + 1][0]}절 · {ch.verses[playing + 1][2]}</p>}
+      <div className="lnum">{!ch.verses[playing] ? '장 안내' : `${ch.verses[playing][0]}절`}</div>
+      <p className="ltext">{!ch.verses[playing] ? `${ch.name} ${ch.c}${unit(ch.b)}` : ch.verses[playing][2]}</p>
+      {playing + 1 < ch.verses.length && ch.verses[playing + 1] && <p className="lnext">다음 {ch.verses[playing + 1][0]}절 · {ch.verses[playing + 1][2]}</p>}
     </div></main>}
 
     {!page && mode === 'pilsa' && <main>
