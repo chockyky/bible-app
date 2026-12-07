@@ -35,7 +35,7 @@ export function InstallScreen({ onBrowse, toast }: { onBrowse: () => void; toast
     else if (isAndroid) location.href = `intent://${location.host}${location.pathname}#Intent;scheme=https;package=com.android.chrome;end`
   }
   let body: React.ReactNode
-  if (installed) body = <div className="steps"><p className="big">설치됐어요! 🎉</p><p>휴대폰 홈 화면에 생긴 <b>말씀동행</b> 아이콘을 눌러 열어 주세요. 거기서 회원가입하면 돼요.</p></div>
+  if (installed) body = <div className="steps"><p className="big">설치됐어요! 🎉</p><p>휴대폰 홈 화면에 생긴 <b>말씀동행</b> 아이콘을 눌러 열어 주세요. 거기서 이름을 넣고 시작하면 돼요.</p></div>
   else if (inApp) body = (<div className="steps">
     <p className="big">다른 브라우저로 열어 주세요</p>
     <p>{isKakao ? '카카오톡' : '지금 이 앱'} 안의 브라우저에서는 홈 화면에 추가가 안 돼요. Safari나 크롬으로 열면 돼요.</p>
@@ -91,7 +91,7 @@ export function AuthScreen({ onDone, onBrowse, toast }: { onDone: (joined: boole
     <div className="gin">
       <img src="/icon-192.png" alt="" width="64" height="64" className="glogo" />
       <h1>말씀동행</h1>
-      <p className="gsub">가입하면 형광펜·메모·필사·기록이 휴대폰과 PC에 똑같이 맞춰지고, 지인들과 함께 읽을 수 있어요.</p>
+      <p className="gsub">학장교회 성경 읽기 · 이름만 넣으면 시작해요</p>
       <AuthForms toast={toast} onDone={onDone} start="join" />
       <button className="linkbtn gskip" onClick={onBrowse}>로그인 없이 둘러보기</button>
     </div>

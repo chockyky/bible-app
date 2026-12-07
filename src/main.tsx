@@ -13,6 +13,7 @@ registerSW({
   immediate: true,
   onRegisteredSW(_url, r) {
     if (!r) return
+    r.pushManager?.getSubscription().then(s => s?.unsubscribe()).catch(() => {})   // 알림 기능을 없앴어요: 예전에 켠 알림은 꺼요
     const check = () => { if (!document.hidden && navigator.onLine) r.update().catch(() => {}) }
     document.addEventListener('visibilitychange', check)
     setInterval(check, 60 * 60 * 1000)

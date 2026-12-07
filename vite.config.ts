@@ -29,7 +29,6 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png}'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//],
-        importScripts: ['push-sw.js'],   // 알림(push) 받기
         runtimeCaching: [
           { urlPattern: /\/(bible|timings)\/\d+\.json$/, handler: 'CacheFirst', options: { cacheName: 'bible-text', expiration: { maxEntries: 200 } } },
           { urlPattern: /\/(names|names-desc|terms)\.json$/, handler: 'StaleWhileRevalidate', options: { cacheName: 'dict' } },

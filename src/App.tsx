@@ -8,6 +8,7 @@ import PilsaView from './components/PilsaView'
 import ReciteView from './components/ReciteView'
 import { BookPicker, CollectPanel, DictSheet, HLMenu, InPanel, LogSheet, MemoSheet, MODE, dayLabel, hm, logRef } from './components/Sheets'
 import { AccountSheet, GroupSheet, useSync } from './components/Cloud'
+import { cachedAudio, keepAudio } from './lib/audioCache'
 import { AuthScreen, InstallScreen, isMobile, isStandalone } from './components/Gate'
 import Tutorial from './components/Tutorial'
 import { tut } from './lib/tut'
@@ -18,7 +19,7 @@ import { IcBook, IcDown, IcHistory, IcLeft, IcMarker, IcRight, IcUser, IcUsers }
 type SheetKind = null | 'books' | 'log' | 'collect' | 'group' | 'account' | { memo: HLItem } | { dict: HLItem }
 type LeftTab = 'books' | 'log' | 'group' | 'account'
 const LEFT_TABS: { k: LeftTab; i: () => React.ReactNode; t: string }[] = [{ k: 'books', i: () => <IcBook size={26} />, t: '성경' }, { k: 'log', i: () => <IcHistory size={26} />, t: '기록' }, { k: 'group', i: () => <IcUsers size={26} />, t: '그룹' }, { k: 'account', i: () => <IcUser size={26} />, t: '내 정보' }]
-const PAGE_TITLE: Record<string, string> = { books: '성경 목록', log: '기록', collect: '모아보기', group: '그룹', account: '내 정보' }
+const PAGE_TITLE: Record<string, string> = { books: '성경 목록', log: '기록', collect: '모아보기', group: '학장교회', account: '내 정보' }
 const lsGet = (k: string, d: string) => { try { return localStorage.getItem(k) ?? d } catch { return d } }
 const lsSet = (k: string, v: string) => { try { localStorage.setItem(k, v) } catch { /* */ } }
 type Review = { log: LogItem; kind: 'read' | 'pilsa'; set: Set<number>; since: number }
@@ -155,8 +156,15 @@ export default function App() {
   useEffect(() => { if (!sleepAt) return; const i = setInterval(() => tick(n => n + 1), 20000); return () => clearInterval(i) }, [sleepAt])
   const autoplay = useRef(false)
   useEffect(() => {
-    const a = au.current; a.preload = 'metadata'; a.src = audioUrl(pos.b, pos.c); a.playbackRate = speed; setPlaying(-1)
-    if (autoplay.current) { autoplay.current = false; a.play().catch(() => {}) }
+    // 저장된 장이면 휴대폰 안의 파일로, 아니면 인터넷으로 (처음 재생할 때 통째로 받아 저장해요)
+    const a = au.current, url = audioUrl(pos.b, pos.c); let alive = true
+    const start = (src: string) => {
+      if (!alive) return
+      a.preload = 'metadata'; a.src = src; a.playbackRate = speed; setPlaying(-1)
+      if (autoplay.current) { autoplay.current = false; a.play().catch(() => {}) }
+    }
+    cachedAudio(url).then(src => start(src || url), () => start(url))
+    return () => { alive = false }
   }, [pos.b, pos.c])
   useEffect(() => {
     const a = au.current
@@ -167,7 +175,7 @@ export default function App() {
       if (!a.paused && i >= 0) track('listen', pos.b, pos.c, i)
       if (sleepAt && Date.now() >= sleepAt) { a.pause(); setSleepAt(0); toast('수면 타이머로 멈췄어요') }
     }
-    const pl = () => setPaused(false), pa = () => setPaused(true)
+    const pl = () => { setPaused(false); if (!a.src.startsWith('blob:')) keepAudio(audioUrl(pos.b, pos.c)) }, pa = () => setPaused(true)
     const en = () => { const n = nextChapter(pos.b, pos.c); if (n) { autoplay.current = true; setPos({ b: n[0], c: n[1] }) } else toast('요한계시록까지 다 들었어요') }
     const er = () => { if (mode === 'listen') toast('이 장의 음성을 불러오지 못했어요') }
     a.addEventListener('timeupdate', tu); a.addEventListener('play', pl); a.addEventListener('pause', pa); a.addEventListener('ended', en); a.addEventListener('error', er)

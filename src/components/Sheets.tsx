@@ -115,15 +115,25 @@ export function Pop({ label, aria, children, right = true }: { label: React.Reac
 }
 
 const chCache = new Map<string, Chapter>()
+type Order = 'bible' | 'new' | 'old'
+const ORDERS: [Order, string, string][] = [['bible', '성경순', '창세기 1장 1절부터'], ['new', '최신순', '최근에 칠한 것부터'], ['old', '오래된순', '처음 칠한 것부터']]
+/** 형광펜을 처음 칠한 때 (아이디 앞 8자리가 그 시각) */
+const madeAt = (h: HLItem) => { const t = parseInt(h.id.slice(0, 8), 36); return t > 1.5e12 && t < 4e12 ? t : h.t || 0 }
 /** 모아보기 — every highlight across the Bible. Tapping a card opens 사전·컬러·메모·삭제 right inside the card. */
 export function CollectPanel({ onGo, toast }: { onGo: (b: number, c: number, v: number) => void; ver: number; toast: (m: string) => void }) {
   const [f, setF] = useState<string | null>(null)
+  const [bk, setBk] = useState<number | null>(() => { try { const n = Number(localStorage.getItem('md.colBook')); return n >= 1 && n <= 66 ? n : null } catch { return null } })
+  const [ord, setOrd] = useState<Order>(() => { try { const o = localStorage.getItem('md.colOrder') as Order; return ORDERS.some(x => x[0] === o) ? o : 'bible' } catch { return 'bible' } })
+  const pickBk = (n: number | null) => { setBk(n); try { localStorage.setItem('md.colBook', n ? String(n) : '') } catch { /* */ } }
+  const pickOrd = (o: Order) => { setOrd(o); try { localStorage.setItem('md.colOrder', o) } catch { /* */ } }
   const [edit, setEdit] = useState(false)
   const [openId, setOpenId] = useState<string | null>(null)
   const [act, setAct] = useState<'dict' | 'color' | 'memo' | null>(null)
   const [memo, setMemo] = useState('')
   const [, loaded] = useState(0)
-  const list = allHLs().filter(h => !f || h.color === f).sort((x, y) => x.b - y.b || x.c - y.c || x.s - y.s)
+  const inBook = allHLs().filter(h => !bk || h.b === bk)
+  const list = inBook.filter(h => !f || h.color === f).sort(ord === 'bible' ? (x, y) => x.b - y.b || x.c - y.c || x.s - y.s
+    : ord === 'new' ? (x, y) => madeAt(y) - madeAt(x) : (x, y) => madeAt(x) - madeAt(y))
   // 장 본문은 한 번 만들면 계속 써요 (형광펜이 바뀔 때마다 다시 만들지 않게)
   const chs = (k: string) => chCache.get(k)
   const missing = [...new Set(list.filter(h => !chCache.has(`${h.b}:${h.c}`)).map(h => `${h.b}:${h.c}`))]
@@ -134,16 +144,26 @@ export function CollectPanel({ onGo, toast }: { onGo: (b: number, c: number, v: 
       .then(() => { if (alive) loaded(n => n + 1) })
     return () => { alive = false }
   }, [missing.join(',')])
-  const palette = settings().palette, all = allHLs()
+  const palette = settings().palette, all = inBook, every = allHLs()
+  const books = [...new Set(every.map(h => h.b))].sort((x, y) => x - y)
   const toggle = (h: HLItem) => { if (openId === h.id) { setOpenId(null); setAct(null) } else { setOpenId(h.id); setAct(null); setMemo(h.memo || '') } }
   return (<>
     <div className="ph"><h2>모아보기</h2>
       {!edit && <div className="phr">
+        <Pop aria="책으로 골라 보기" right={false} label={<>{bk ? <>{bookName(bk)} <small>{every.filter(h => h.b === bk).length}</small></> : '모든 책'} ▾</>}>
+          {close => <>
+            <button role="menuitem" aria-checked={!bk} onClick={() => { pickBk(null); close() }}>모든 책<small>{every.length}</small></button>
+            {books.map(b => <button key={b} role="menuitem" aria-checked={bk === b} onClick={() => { pickBk(b); close() }}>{bookName(b)}<small>{every.filter(h => h.b === b).length}</small></button>)}
+          </>}
+        </Pop>
         <Pop aria="색으로 골라 보기" label={<>{f ? <><span className="dot" style={{ background: `var(--dot-${f})` }} />{pal(f).name}</> : '전체'} <small>{f ? all.filter(h => h.color === f).length : all.length}</small> ▾</>}>
           {close => <>
             <button role="menuitem" aria-checked={!f} onClick={() => { setF(null); close() }}>전체<small>{all.length}</small></button>
             {palette.map(p => <button key={p.key} role="menuitem" aria-checked={f === p.key} onClick={() => { setF(p.key); close() }}><span className="dot" style={{ background: `var(--dot-${p.key})` }} />{p.name}<small>{all.filter(h => h.color === p.key).length}</small></button>)}
           </>}
+        </Pop>
+        <Pop aria="순서" label={<>{ORDERS.find(o => o[0] === ord)![1]} ▾</>}>
+          {close => ORDERS.map(([k, t, d]) => <button key={k} role="menuitem" aria-checked={ord === k} onClick={() => { pickOrd(k); close() }}>{t}<small>{d}</small></button>)}
         </Pop>
         <Pop aria="모아보기 메뉴" label="⋯">{close => <button role="menuitem" onClick={() => { setEdit(true); close() }}>✎ 형광펜 종류 편집</button>}</Pop>
       </div>}
@@ -154,7 +174,7 @@ export function CollectPanel({ onGo, toast }: { onGo: (b: number, c: number, v: 
         const isOpen = openId === h.id
         return (<div key={h.id} className={'card hlcard' + (isOpen ? ' open' : '')}>
           <button className="hlhead" onClick={() => toggle(h)} aria-expanded={isOpen}>
-            <span className="ref">{hlRef(ch, h)} · {pal(h.color).name}</span>
+            <span className="ref">{hlRef(ch, h)} · {pal(h.color).name}{ord !== 'bible' && <span className="hdate">{dayLabel(madeAt(h))}</span>}</span>
             <span className="quote" style={{ ['--c' as any]: `var(--hl-${h.color})` }}>{hlText(ch, h)}</span>
             {h.memo && !isOpen && <span className="m">{h.memo}</span>}
           </button>
@@ -174,7 +194,7 @@ export function CollectPanel({ onGo, toast }: { onGo: (b: number, c: number, v: 
             </div>}
           </div>}
         </div>) })}</div>
-        : <p className="empty">{f ? '이 색으로 칠한 부분이 아직 없어요.' : '본문을 꾹 눌러 끌면(PC는 마우스로 끌면) 형광펜이 칠해지고, 여기에 모여요. 카드를 누르면 사전·컬러·메모·삭제를 할 수 있어요.'}</p>}
+        : <p className="empty">{f || bk ? '고른 책·색으로 칠한 부분이 아직 없어요.' : '본문을 꾹 눌러 끌면(PC는 마우스로 끌면) 형광펜이 칠해지고, 여기에 모여요. 카드를 누르면 사전·컬러·메모·삭제를 할 수 있어요.'}</p>}
     </>}
   </>)
 }

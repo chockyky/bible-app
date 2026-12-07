@@ -1,6 +1,5 @@
 // Cloudflare Workers 배포 설정 (GitHub에 올리면 자동 배포)
-// 화면은 dist의 정적 파일, /api/* 와 10분마다 알림은 worker/app.js
-// 비밀 값 VAPID_PRIVATE, PUSH_KEY 는 Cloudflare 대시보드에서 따로 넣어요 (이 파일에 쓰지 않음)
+// 화면은 dist의 정적 파일 (worker/app.js는 그대로 넘겨 주기만 해요)
 {
   "name": "malsseum",
   "main": "worker/app.js",
@@ -8,13 +7,6 @@
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*"]
-  },
-  "triggers": { "crons": ["*/10 * * * *"] },
-  "vars": {
-    "SUPABASE_URL": "https://zfmwigdhrkpoqtmlcqwr.supabase.co",
-    "SUPABASE_ANON": "sb_publishable_R8CSjXj3Esu7BVxnV_XunQ_1rt4_ref",
-    "VAPID_PUBLIC": "BPJLqm96tyyHEqaWqnZpAUtL9dTLhtg9XQonNtbuihgT3qjNB9yuM6yD9krqmbcCEyMlvCJiSNBnlszU0QVt2fQ"
+    "not_found_handling": "single-page-application"
   }
 }

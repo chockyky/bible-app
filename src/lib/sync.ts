@@ -73,27 +73,38 @@ export async function initSync() {
   setInterval(syncNow, 60000)
 }
 const KO: Record<string, string> = {
-  'Invalid login credentials': '이메일이나 비밀번호가 맞지 않아요',
-  'User already registered': '이미 가입된 이메일이에요. 로그인해 주세요',
-  'Email not confirmed': '이메일 확인이 필요해요(관리자 설정 확인)',
+  'Invalid login credentials': '비밀번호가 맞지 않아요',
 }
-const ko = (e: any) => { const m = e?.message || ''; return KO[m] || (m.includes('Password should') ? '비밀번호는 6자 이상이어야 해요' : m.includes('rate limit') ? '잠시 후 다시 해 주세요' : m || '잘 안 됐어요') }
-export async function signIn(email: string, password: string) {
-  const sb = await client(); if (!sb) throw new Error('no cloud')
-  const { error } = await sb.auth.signInWithPassword({ email, password })
+const ko = (e: any) => { const m = e?.message || ''; return KO[m] || (m.includes('rate limit') ? '잠시 후 다시 해 주세요' : m || '잘 안 됐어요') }
+// 학장교회: 이름만으로 가입. 아이디는 성의 영어 표기 + 번호(kim1), 이메일은 kim1@hakjang.kr, 비밀번호는 숫자 4자리(서버로는 뒤에 '-hakjang'을 붙여 보내요)
+export const DOMAIN = '@hakjang.kr'
+const pinPw = (pin: string) => `${pin}-hakjang`
+export const loginOf = (email?: string | null) => email?.endsWith(DOMAIN) ? email.slice(0, -DOMAIN.length) : ''
+/** 이 이름으로 가입한 아이디들 (같은 이름이 여럿일 수 있어요) */
+export async function loginNames(name: string): Promise<string[]> {
+  const sb = await client(); if (!sb) throw new Error('인터넷 연결을 확인해 주세요')
+  const { data, error } = await sb.rpc('login_names', { p_name: name.trim() })
+  if (error) throw new Error('잠시 후 다시 해 주세요')
+  return (data || []) as string[]
+}
+export async function signIn(login: string, pin: string) {
+  const sb = await client(); if (!sb) throw new Error('인터넷 연결을 확인해 주세요')
+  const { error } = await sb.auth.signInWithPassword({ email: login + DOMAIN, password: pinPw(pin) })
   if (error) throw new Error(ko(error))
 }
-/** 회원가입: 이름과 교회는 계정 정보(user_metadata)에 저장하고, 그룹에서 보일 이름(profiles)도 같이 만든다 */
-export async function signUp(email: string, password: string, name: string, church: string) {
-  const sb = await client(); if (!sb) throw new Error('no cloud')
-  const { data, error } = await sb.auth.signUp({ email, password, options: { data: { name, church } } })
+/** 가입: 서버에서 아이디 번호를 받아 계정을 만들어요. 프로필과 학장교회 그룹은 서버가 알아서 넣어요. → 아이디 */
+export async function signUpName(name: string, prefix: string): Promise<string> {
+  const sb = await client(); if (!sb) throw new Error('인터넷 연결을 확인해 주세요')
+  const { data: login, error: e1 } = await sb.rpc('claim_login', { p_prefix: prefix })
+  if (e1 || !login) throw new Error('가입 준비가 아직 안 됐어요. 관리자에게 알려 주세요')
+  const { data, error } = await sb.auth.signUp({ email: login + DOMAIN, password: pinPw('0000'), options: { data: { name, church: '학장교회' } } })
   if (error) throw new Error(ko(error))
   if (!data.session) throw new Error('가입은 됐지만 이메일 확인이 켜져 있어요. 관리자에게 알려 주세요')
-  await sb.from('profiles').upsert({ id: data.session.user.id, nickname: name.slice(0, 20) })
+  return login as string
 }
-export async function updateChurch(church: string) {
+export async function changePin(pin: string) {
   if (!sb) return
-  const { error } = await sb.auth.updateUser({ data: { church } })
+  const { error } = await sb.auth.updateUser({ password: pinPw(pin) })
   if (error) throw new Error(ko(error))
 }
 export async function signOut() {
