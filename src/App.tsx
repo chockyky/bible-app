@@ -77,8 +77,10 @@ export default function App() {
     const nav = tabRef.current, ind = indRef.current; if (!nav || !ind || pos < 0) return
     const bs = nav.querySelectorAll('button'), i = Math.floor(pos), j = Math.min(bs.length - 1, i + 1), f = pos - i
     const c = (k: number) => { const b = bs[k] as HTMLElement; return b.offsetLeft + b.offsetWidth / 2 }
+    const w = Math.min(96, (bs[i] as HTMLElement).offsetWidth - 8)   // 버튼 하나를 통째로 덮는 크기
     ind.style.transition = anim ? '' : 'none'
-    ind.style.transform = `translateX(${c(i) + (c(j) - c(i)) * f}px)`
+    ind.style.width = w + 'px'
+    ind.style.transform = `translateX(${c(i) + (c(j) - c(i)) * f - w / 2}px)`
   }
   useLayoutEffect(() => { placeInd(tabIdx, true) })
   useEffect(() => {
@@ -113,9 +115,10 @@ export default function App() {
       if (e.touches.length !== 1 || (e.defaultPrevented && st === 'wait')) { if (st === 'h') reset(true); st = ''; return }   // 형광펜 칠하는 중
       const t = e.touches[0]; dx = t.clientX - x0; const dy = t.clientY - y0
       if (st === 'wait') {
-        if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return
+        if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return
         // 잡은 쪽에서 가운데로 끌 때만 (왼쪽 절반은 오른쪽으로, 오른쪽 절반은 왼쪽으로)
-        if (Math.abs(dx) > Math.abs(dy) * 1.2 && Math.sign(dx) === -dir && !getSelection()?.toString()) st = 'h'
+        if (Math.abs(dx) >= 12 && Math.abs(dx) > Math.abs(dy) * 0.5 && Math.sign(dx) === -dir && !getSelection()?.toString()) st = 'h'   // 비스듬히 밀어도 돼요
+        else if (Math.abs(dy) < 40 && Math.abs(dx) < 12) return   // 아직 정하지 않고 더 지켜봐요
         else { st = ''; return }
       }
       if (e.cancelable) e.preventDefault()
