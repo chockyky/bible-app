@@ -65,7 +65,7 @@ export default function ReciteView(p: Props) {
   const P = useMemo(() => prep(cur), [ch, cur])
 
   // 음성 인식 상태 (렌더와 상관없이 이어지는 값들)
-  const S = useRef({ rec: null as any, on: false, committed: '', sess: '', anchor: 0, cur, got: 0 })
+  const S = useRef({ rec: null as any, on: false, committed: '', sess: '', anchor: 0, cur, got: 0, quick: 0 })
   S.current.cur = cur; S.current.got = got
   const heardAll = () => S.current.committed + S.current.sess
 
@@ -105,11 +105,24 @@ export default function ReciteView(p: Props) {
       s.sess = norm(t); process()
     }
     rec.onerror = (e: any) => {
-      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { p.toast('마이크 사용을 허용해 주세요'); stop() }
-      else if (e.error === 'network') { p.toast('인터넷 연결을 확인해 주세요'); stop() }
+      const samsung = /SamsungBrowser/i.test(navigator.userAgent)
+      const msg: Record<string, string> = {
+        'not-allowed': '마이크 사용을 허용해 주세요',
+        'service-not-allowed': samsung ? '삼성 인터넷은 음성 인식이 안 될 수 있어요. 크롬으로 열어 주세요' : '마이크 사용을 허용해 주세요',
+        'network': '인터넷 연결을 확인해 주세요',
+        'audio-capture': '마이크를 찾지 못했어요',
+        'language-not-supported': '이 브라우저는 한국어 음성 인식이 안 돼요. 크롬으로 열어 주세요',
+      }
+      if (msg[e.error]) { p.toast(msg[e.error]); stop() }
     }
+    let t0 = Date.now()
+    rec.onstart = () => { t0 = Date.now() }
+    rec.onresult = ((f: any) => (e: any) => { s.quick = 0; f(e) })(rec.onresult)
     rec.onend = () => {
       s.committed += s.sess; s.sess = ''
+      // 켜자마자 꺼지기를 계속 되풀이하면(마이크를 못 쓰는 경우) 멈추고 알려요
+      s.quick = Date.now() - t0 < 800 ? (s.quick || 0) + 1 : 0
+      if (s.on && s.quick >= 5) { p.toast('음성 인식이 자꾸 멈춰요. 마이크 권한을 확인하거나 크롬으로 열어 주세요'); stop(); return }
       if (s.on) setTimeout(() => { if (s.on) try { rec.start() } catch { /* */ } }, 30)   // 말을 멈춰도 계속 듣기
     }
     s.rec = rec; s.on = true; s.anchor = heardAll().length

@@ -813,3 +813,18 @@ select.field{appearance:auto;width:100%}
 .hlhead .m{display:block;font:500 15px/1.6 var(--ui);color:var(--fg);border-left:3px solid var(--accent);padding:2px 0 2px 10px}
 .hlhead .m small{display:block;font:700 11px var(--ui);color:var(--accent);margin-bottom:1px}
 .fsum>span{font-size:14px}
+
+:root[data-theme="light"]{color-scheme:light}
+/* 옛 안드로이드 브라우저(color-mix를 모름): 고른 표시·재생 중인 절 등이 사라지지 않게 */
+@supports not (background: color-mix(in srgb, red 50%, transparent)) {
+  .seg{background:rgba(128,128,128,.13)}
+  .tabbar .tabind{background:rgba(47,93,80,.15)}
+  .v.playing{background:rgba(47,93,80,.1);box-shadow:0 0 0 6px rgba(47,93,80,.1)}
+  .v.now{background:rgba(242,183,5,.17)}
+  .v.rec,.pv.rec{background:rgba(128,128,128,.09)}
+  .actrow button[aria-pressed="true"],.fpanel .chip[aria-pressed="true"],.popmenu button[aria-checked="true"],.mgrow.open,.lg.picked,#rail button[aria-pressed="true"]{background:rgba(47,93,80,.1)}
+  .dict .sense.best{background:rgba(47,93,80,.07)}
+  .lines .tc.bad.bg{background:rgba(179,38,30,.2)}
+  .lines .tc.fixing{background:rgba(47,93,80,.14)}
+  .lines .g{color:var(--muted);opacity:.55}
+}
