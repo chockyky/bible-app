@@ -95,18 +95,25 @@ type Prof = { id: string; nickname: string; login?: string | null; role?: string
 export function AccountSheet({ onClose, toast, onTutorial }: { onClose: () => void; toast: (m: string) => void; onTutorial: () => void }) {
   const st = useSync()
   const [me, setMe] = useState<Prof | null>(null)
+  const [inbox, setInbox] = useState(false), [newFb, setNewFb] = useState(0)
   const [fb, setFb] = useState(false), [out, setOut] = useState(false), [pinOpen, setPinOpen] = useState(false), [np, setNp] = useState(''), [busy, setBusy] = useState(false)
   useEffect(() => {
     if (!st.session || !sb) return
     sb.from('profiles').select('*').eq('id', st.session.user.id).maybeSingle().then(({ data }) => setMe((data as Prof) || { id: st.session!.user.id, nickname: st.session!.user.user_metadata?.name || '' }))
   }, [st.session])
+  const isSuper = me?.role === 'super'
+  useEffect(() => {
+    if (!isSuper || inbox) return
+    sb!.from('feedback').select('id', { count: 'exact', head: true }).eq('done', false).then(({ count }) => setNewFb(count || 0))
+  }, [isSuper, inbox])
   const th = settings().theme
   const menu = (<><div className="card thcard"><span><b>화면</b><small>밤에는 어둡게 보면 눈이 편해요</small></span>
     <div className="seg small">{([['auto', '자동'], ['light', '밝게'], ['dark', '어둡게']] as const).map(([k, t]) => <button key={k} aria-pressed={th === k} onClick={() => saveSettings({ theme: k })}>{t}</button>)}</div></div>
     <AudioCard toast={toast} />
     <div className="mlist">
       <button onClick={onTutorial}><span><b>사용법 배우기</b><small>형광펜·사전·메모·글자 크기를 직접 해 보며 배워요</small></span>›</button>
-      {st.session && <button onClick={() => setFb(!fb)} aria-expanded={fb}><span><b>문의 · 건의하기</b><small>불편한 점이나 바라는 기능을 알려 주세요</small></span>{fb ? '⌄' : '›'}</button>}
+      {st.session && isSuper && <button onClick={() => setInbox(true)}><span><b>문의 · 건의함</b><small>{newFb ? `새로 온 글 ${newFb}개` : '성도들이 보낸 문의와 건의'}</small></span>{newFb > 0 && <span className="badge2 newb">{newFb}</span>}›</button>}
+      {st.session && !isSuper && <button onClick={() => setFb(!fb)} aria-expanded={fb}><span><b>문의 · 건의하기</b><small>불편한 점이나 바라는 기능을 알려 주세요</small></span>{fb ? '⌄' : '›'}</button>}
     </div><AppVersion toast={toast} /></>)
   if (!cloudReady) return (<Sheet onClose={onClose}><h2>내 정보</h2>
     <p className="empty">로그인 서버가 아직 연결되지 않았어요. 지금은 이 기기에만 저장돼요.</p>{menu}</Sheet>)
@@ -115,6 +122,7 @@ export function AccountSheet({ onClose, toast, onTutorial }: { onClose: () => vo
     <AuthForms toast={toast} start="login" />
     {menu}
   </Sheet>)
+  if (inbox) return (<Sheet onClose={onClose}><FeedbackInbox toast={toast} onBack={() => setInbox(false)} /></Sheet>)
   const login = loginOf(st.session.user.email)
   const savePin = async (e: React.FormEvent) => {
     e.preventDefault(); if (!/^\d{4}$/.test(np)) { toast('숫자 4자리를 넣어 주세요'); return }
@@ -300,6 +308,50 @@ function Feedback({ toast, onDone, email }: { toast: (m: string) => void; onDone
     <textarea required maxLength={2000} value={body} onChange={e => setBody(e.target.value)} placeholder="편하게 적어 주세요. 어떤 화면에서 무엇을 하다가 그랬는지 적어 주시면 더 빨리 고칠 수 있어요." />
     <div className="row"><button type="button" className="btn ghost" onClick={onDone}>취소</button><button className="btn" disabled={busy || !body.trim()}>보내기</button></div>
   </form>)
+}
+
+/** 문의 · 건의함 (최고 관리자 계정에만 보여요) */
+type Fb = { id: number; user_id: string | null; email: string | null; kind: string | null; body: string; created_at: string; done: boolean }
+function FeedbackInbox({ toast, onBack }: { toast: (m: string) => void; onBack: () => void }) {
+  const [list, setList] = useState<Fb[] | null>(null), [names, setNames] = useState<Record<string, string>>({})
+  const [show, setShow] = useState<'new' | 'all'>('new'), [del, setDel] = useState<number | null>(null)
+  useEffect(() => {
+    sb!.from('feedback').select('id,user_id,email,kind,body,created_at,done').order('created_at', { ascending: false }).limit(300).then(async ({ data, error }) => {
+      if (error) { toast('불러오지 못했어요'); setList([]); return }
+      const fs = (data || []) as Fb[]; setList(fs)
+      const ids = [...new Set(fs.map(f => f.user_id).filter(Boolean))] as string[]
+      if (ids.length) { const { data: ps } = await sb!.from('profiles').select('id,nickname').in('id', ids); setNames(Object.fromEntries((ps || []).map((p: any) => [p.id, p.nickname]))) }
+    })
+  }, [])
+  const setDone = async (f: Fb, done: boolean) => {
+    const { error } = await sb!.from('feedback').update({ done }).eq('id', f.id)
+    if (error) { toast('바꾸지 못했어요'); return }
+    setList(l => l!.map(x => x.id === f.id ? { ...x, done } : x))
+  }
+  const remove = async (f: Fb) => {
+    const { error } = await sb!.from('feedback').delete().eq('id', f.id)
+    if (error) { toast('지우지 못했어요'); return }
+    setList(l => l!.filter(x => x.id !== f.id)); setDel(null); toast('지웠어요')
+  }
+  const fresh = (list || []).filter(f => !f.done), shown = show === 'new' ? fresh : list || []
+  const who = (f: Fb) => (f.user_id && names[f.user_id]) || loginOf(f.email || '') || f.email || '알 수 없음'
+  return (<>
+    <button className="backbtn" onClick={onBack}><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>내 정보로</button>
+    <h2>문의 · 건의함</h2>
+    <div className="seg authseg lgtabs" role="tablist">
+      <button role="tab" aria-selected={show === 'new'} onClick={() => setShow('new')}>새 글 {fresh.length}</button>
+      <button role="tab" aria-selected={show === 'all'} onClick={() => setShow('all')}>전체 {list?.length ?? 0}</button>
+    </div>
+    {!list ? <p className="empty">불러오는 중…</p> : !shown.length ? <p className="empty">{show === 'new' ? '새로 온 글이 없어요.' : '아직 들어온 글이 없어요.'}</p>
+      : <div className="fblist">{shown.map(f => (<article key={f.id} className={'fbitem' + (f.done ? ' done' : '')}>
+        <div className="fbh"><b>{who(f)}</b>{f.kind && <span className="fbk">{f.kind}</span>}<span className="tm">{dayLabel(+new Date(f.created_at))} {new Date(f.created_at).toTimeString().slice(0, 5)}</span></div>
+        <p>{f.body}</p>
+        <div className="fba">{del === f.id
+          ? <><span>이 글을 지울까요?</span><button className="chip" onClick={() => setDel(null)}>아니요</button><button className="btn danger sm" onClick={() => remove(f)}>지우기</button></>
+          : <><button className="linkbtn" onClick={() => setDel(f.id)}>지우기</button>
+            <button className={'chip' + (f.done ? '' : ' on')} onClick={() => setDone(f, !f.done)}>{f.done ? '다시 새 글로' : '✓ 확인했어요'}</button></>}</div>
+      </article>))}</div>}
+  </>)
 }
 
 /** 앱 버전 + 새 버전 확인 */

@@ -105,11 +105,11 @@ export default function ReadView(p: Props) {
   const rd = useMemo(() => getRD(ch.b, ch.c), [ch, p.ver])
   const ckOn = p.checking && settings().checkRead
   const nextOpen = (v: number[], from: number) => { for (let k = from + 1; k < ch.verses.length; k++) if (!v.includes(k) && !isNoVerse(ch, k)) return k; return -1 }
-  // 체크하면 다음 읽을 절을 설정한 자리로 옮겨요 (손가락 위치 = 방금 누른 높이에 다음 절 첫 줄이 오게)
-  const follow = (vi: number, y?: number) => requestAnimationFrame(() => {
+  // 체크하면 다음 읽을 절을 설정한 자리로 옮겨요 (내가 정한 높이에 다음 절 첫 줄이 오게)
+  const follow = (vi: number, _y?: number) => requestAnimationFrame(() => {
     const el = document.getElementById('v' + vi), s = settings(); if (!el || !s.autoScroll) return
-    const r = el.getBoundingClientRect(), line = parseFloat(getComputedStyle(el).lineHeight) || 36
-    const want = s.scrollAt < 0 ? (y ?? innerHeight * 0.4) - line / 2 : innerHeight * s.scrollAt
+    const r = el.getBoundingClientRect()
+    const want = innerHeight * (s.scrollAt < 0 ? 0.4 : s.scrollAt)
     window.scrollTo({ top: Math.max(0, scrollY + r.top - want), behavior: 'smooth' })
   })
   function check(vi: number, y?: number) {
@@ -201,18 +201,14 @@ function CheckBar({ on, done, total }: { on: boolean; done: number; total: numbe
     {on && open && <div className="scpop">
       <label className="sw"><input type="checkbox" checked={s.autoScroll} onChange={e => saveSettings({ autoScroll: e.target.checked })} /><span className="swk" />체크하면 다음 절로 자동 스크롤</label>
       {s.autoScroll && <>
-        <div className="sub">다음 절이 올 자리</div>
-        <div className="chips">
-          <button className="chip" aria-pressed={s.scrollAt < 0} onClick={() => saveSettings({ scrollAt: -1 })}>체크한 손가락 자리</button>
-          <button className="chip" aria-pressed={s.scrollAt >= 0} onClick={() => saveSettings({ scrollAt: pct / 100 })}>내가 정한 높이</button>
-        </div>
-        {s.scrollAt >= 0 && <div className="scrow">
+        <div className="sub">다음 절이 올 높이</div>
+        <div className="scrow">
           <span>위</span>
           <input type="range" min={5} max={85} step={1} value={pct} aria-label="다음 절이 올 높이"
             onChange={e => { const v = +e.target.value; setGuide(v); saveSettings({ scrollAt: v / 100 }) }}
             onPointerUp={() => setGuide(null)} onTouchEnd={() => setGuide(null)} onBlur={() => setGuide(null)} />
           <span>아래</span>
-        </div>}
+        </div>
       </>}
       <div className="row"><button className="btn sm" onClick={() => setOpen(false)}>닫기</button></div>
     </div>}

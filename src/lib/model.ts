@@ -8,7 +8,7 @@ export type Settings = {
   mode: Mode; speed: number; withRead: boolean; fontSize: number
   checkRead: boolean       // 읽기: 체크하면서 읽기
   autoScroll: boolean      // 체크하면 다음 절로 자동 스크롤
-  scrollAt: number         // 다음 절이 올 높이(화면 위에서 0~1), -1 = 누른 손가락 자리
+  scrollAt: number         // 다음 절이 올 높이(화면 위에서 0~1), -1 = 기본(40%)
   theme: 'auto' | 'light' | 'dark'   // 화면: 휴대폰 설정 따라 / 밝게 / 어둡게
 }
 export const DEFAULT_PALETTE: PaletteEntry[] = [

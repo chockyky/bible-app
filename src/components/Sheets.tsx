@@ -249,18 +249,18 @@ const sitRef = (l: LogItem) => l.verses.length >= (VCOUNT[l.b - 1]?.[l.c - 1] ||
 type LogRow = { k: string; mode: Mode; ranges: string; start: number; items: LogItem[] }
 export function LogSheet({ onClose, onOpen }: { onClose: () => void; onOpen: (l: LogItem) => void }) {
   const [tab, setTab] = useState<'day' | 'all'>('day')
-  const [f, setF] = useState<string | null>(null)
-  const [edit, setEdit] = useState(false)
+    const [edit, setEdit] = useState(false)
   const [sel, setSel] = useState<Set<string>>(new Set())
   const [confirm, setConfirm] = useState(false)
   const [openK, setOpenK] = useState<string | null>(null)
+  const [openD, setOpenD] = useState<string | null>(null)
   const [, redraw] = useState(0)
-  const list = logs().filter(l => !l.reviewOf && (!f || l.mode === f)).slice(0, 400)
+  const list = logs().filter(l => !l.reviewOf).slice(0, 400)
   // 날마다: 읽음·들음·필사·낭독 한 줄씩
   const byDay = new Map<string, LogItem[]>()
   list.forEach(l => { const k = dayKey(l.start); if (!byDay.has(k)) byDay.set(k, []); byDay.get(k)!.push(l) })
   const days = [...byDay.entries()].sort((a, b) => a[0] < b[0] ? 1 : -1).map(([day, ls]) => ({
-    day, t: ls[0].start,
+    day, t: ls[0].start, ranges: chapterRanges(ls), first: Math.min(...ls.map(l => l.start)), last: Math.max(...ls.map(l => l.end)),
     rows: MODES.map(m => { const it = ls.filter(l => l.mode === m).sort((a, b) => a.start - b.start); return it.length ? { k: day + m, mode: m, ranges: chapterRanges(it), start: it[0].start, items: it } : null }).filter(Boolean) as LogRow[],
   }))
   const toggle = (id: string) => { const n = new Set(sel); n.has(id) ? n.delete(id) : n.add(id); setSel(n); setConfirm(false) }
@@ -272,18 +272,21 @@ export function LogSheet({ onClose, onOpen }: { onClose: () => void; onOpen: (l:
       <button role="tab" aria-selected={tab === 'all'} onClick={() => { finish(); setTab('all') }}>전체</button>
     </div>
     {tab === 'all' ? <AllRecords onReset={() => redraw(n => n + 1)} /> : <>
-    <div className="chips lgmodes"><button className="chip" aria-pressed={!f} onClick={() => setF(null)}>모두</button>
-      {MODES.map(k => <button key={k} className="chip" aria-pressed={f === k} onClick={() => setF(k)}><span className="dot" style={{ background: `var(--m-${k})` }} />{MODE[k].k}</button>)}</div>
-    {!list.length && <p className="empty">아직 기록이 없어요. 읽거나 듣거나 필사·낭독하면 여기에 하루 단위로 쌓여요. 줄을 누르면 그때 본 부분을 다시 볼 수 있어요.</p>}
+    {!list.length && <p className="empty">아직 기록이 없어요. 읽거나 듣거나 필사·낭독하면 여기에 하루 단위로 쌓여요. 날짜를 누르면 읽음·들음·필사·낭독을 자세히 볼 수 있어요.</p>}
     {edit && list.length > 0 && <div className="selbar">
       <button className="chip" onClick={() => { setSel(sel.size === list.length ? new Set() : new Set(list.map(l => l.id))); setConfirm(false) }}>{sel.size === list.length ? '선택 해제' : '전체 선택'}</button>
       <span>{sel.size}개 선택</span>
       <button className={'btn danger' + (confirm ? ' sure' : '')} disabled={!sel.size}
         onClick={() => { if (!confirm) { setConfirm(true); return } sel.forEach(id => deleteLog(id)); finish() }}>{confirm ? `${sel.size}개 정말 삭제` : '삭제'}</button>
     </div>}
-    {days.map(d => (<section key={d.day} className="lgday">
-      <h3>{dayTitle(d.t)}</h3>
-      <div className="lgcard">{d.rows.map(r => { const open = edit || openK === r.k
+    {days.map(d => { const dOpen = edit || openD === d.day
+      return (<section key={d.day} className={'lgday' + (dOpen ? ' open' : '')}>
+      <button className="lgsum" onClick={() => { setOpenD(openD === d.day ? null : d.day); setOpenK(null) }} aria-expanded={dOpen}>
+        <span className="dt">{dayTitle(d.t)}</span><span className="chev" aria-hidden="true">{dOpen ? '⌃' : '⌄'}</span>
+        <span className="rg">{d.ranges}</span>
+        <span className="meta">{d.rows.map(r => <span key={r.mode} className="md" style={{ ['--mc' as any]: `var(--m-${r.mode})` }}>{MODE[r.mode].k}</span>)}<span className="tm">{span(d.first, d.last)}</span></span>
+      </button>
+      {dOpen && <div className="lgcard">{d.rows.map(r => { const open = edit || openK === r.k
         return (<div key={r.k} className={'lgrow' + (open ? ' open' : '')} style={{ ['--mc' as any]: `var(--m-${r.mode})` }}>
           <button className="lghead" onClick={() => setOpenK(openK === r.k ? null : r.k)} aria-expanded={open}>
             <span className="mk">{MODE[r.mode].k}</span><span className="rg">{r.ranges}</span><span className="tm">{hm(r.start)}</span><span className="chev" aria-hidden="true">{open ? '⌃' : '⌄'}</span>
@@ -294,8 +297,8 @@ export function LogSheet({ onClose, onOpen }: { onClose: () => void; onOpen: (l:
               <span className="tm">{hm(l.start)}</span><span className="rg">{sitRef(l)}</span>
               {!edit && <span className="go">다시 보기 ›</span>}
             </button>))}</div>}
-        </div>) })}</div>
-    </section>))}
+        </div>) })}</div>}
+    </section>) })}
     </>}
   </Sheet>)
 }
