@@ -1,4 +1,4 @@
-// 진도: 전체 → 구약·신약 → 책별 (내 기록 · 관리자의 성도 진도에서 같이 써요)
+// 진도: 전체 → 구약·신약 → 책별 (내 기록 · 관리자의 멤버 진도에서 같이 써요)
 import { useState } from 'react'
 import { BOOKS } from '../data/books'
 import { ALL_CH, NT_CH, OT, OT_CH, pct, sum, type Progress } from '../lib/church'
