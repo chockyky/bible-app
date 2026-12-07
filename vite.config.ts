@@ -18,8 +18,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'icon-192.png', 'apple-touch-icon.png'],
       manifest: {
-        name: '말씀동행', short_name: '말씀동행', lang: 'ko',
-        description: '개역한글 성경을 읽고, 듣고, 필사하며 함께 걷는 말씀동행',
+        name: '학장교회성경읽기', short_name: '학장교회성경읽기', lang: 'ko',
+        description: '학장교회가 함께 개역한글 성경을 읽고, 듣고, 필사해요',
         theme_color: '#2f5d50', background_color: '#fbfbfa', display: 'standalone', start_url: '/',
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },

@@ -35,7 +35,7 @@ export function InstallScreen({ onBrowse, toast }: { onBrowse: () => void; toast
     else if (isAndroid) location.href = `intent://${location.host}${location.pathname}#Intent;scheme=https;package=com.android.chrome;end`
   }
   let body: React.ReactNode
-  if (installed) body = <div className="steps"><p className="big">설치됐어요! 🎉</p><p>휴대폰 홈 화면에 생긴 <b>말씀동행</b> 아이콘을 눌러 열어 주세요. 거기서 이름을 넣고 시작하면 돼요.</p></div>
+  if (installed) body = <div className="steps"><p className="big">설치됐어요! 🎉</p><p>휴대폰 홈 화면에 생긴 <b>학장교회성경읽기</b> 아이콘을 눌러 열어 주세요. 거기서 이름을 넣고 시작하면 돼요.</p></div>
   else if (inApp) body = (<div className="steps">
     <p className="big">다른 브라우저로 열어 주세요</p>
     <p>{isKakao ? '카카오톡' : '지금 이 앱'} 안의 브라우저에서는 홈 화면에 추가가 안 돼요. Safari나 크롬으로 열면 돼요.</p>
@@ -59,11 +59,11 @@ export function InstallScreen({ onBrowse, toast }: { onBrowse: () => void; toast
       <li><span className="ic"><Plus /></span> <b>홈 화면에 추가</b>를 눌러요</li>
       <li>오른쪽 위 <b>추가</b>를 눌러요</li>
     </ol>}
-    <p>홈 화면에 생긴 <b>말씀동행</b> 아이콘으로 열면 돼요.</p>
+    <p>홈 화면에 생긴 <b>학장교회성경읽기</b> 아이콘으로 열면 돼요.</p>
   </div>)
   else if (bip) body = (<div className="steps">
     <p className="big">앱을 설치해 주세요</p>
-    <p>버튼 하나로 홈 화면에 말씀동행이 생겨요.</p>
+    <p>버튼 하나로 홈 화면에 학장교회성경읽기가 생겨요.</p>
     <button className="btn wide" onClick={async () => { bip.prompt(); const r = await bip.userChoice; if (r?.outcome === 'accepted') setInstalled(true) }}>앱 설치하기</button>
   </div>)
   else body = (<div className="steps">
@@ -71,13 +71,13 @@ export function InstallScreen({ onBrowse, toast }: { onBrowse: () => void; toast
     <ol>
       <li>오른쪽 위(삼성 인터넷은 아래) <b>⋮ 메뉴</b>를 눌러요</li>
       <li><b>{isSamsung ? '현재 페이지 추가 → 홈 화면' : '앱 설치'}</b> 또는 <b>홈 화면에 추가</b>를 눌러요</li>
-      <li>홈 화면의 <b>말씀동행</b> 아이콘으로 열어요</li>
+      <li>홈 화면의 <b>학장교회성경읽기</b> 아이콘으로 열어요</li>
     </ol>
   </div>)
   return (<div className="gate">
     <div className="gin">
       <img src="/icon-192.png" alt="" width="72" height="72" className="glogo" />
-      <h1>말씀동행</h1>
+      <h1>학장교회성경읽기</h1>
       <p className="gsub">개역한글 성경을 읽고 · 듣고 · 필사하며 함께 걸어요</p>
       <div className="card">{body}</div>
       <button className="linkbtn gskip" onClick={onBrowse}>설치하지 않고 둘러보기</button>
@@ -90,7 +90,7 @@ export function AuthScreen({ onDone, onBrowse, toast }: { onDone: (joined: boole
   return (<div className="gate">
     <div className="gin">
       <img src="/icon-192.png" alt="" width="64" height="64" className="glogo" />
-      <h1>말씀동행</h1>
+      <h1>학장교회성경읽기</h1>
       <p className="gsub">학장교회 성경 읽기 · 이름만 넣으면 시작해요</p>
       <AuthForms toast={toast} onDone={onDone} start="join" />
       <button className="linkbtn gskip" onClick={onBrowse}>로그인 없이 둘러보기</button>

@@ -276,7 +276,7 @@ export default function App() {
     try {
       if (!('mediaSession' in navigator) || !ch) return
       const ms = navigator.mediaSession
-      ms.metadata = new MediaMetadata({ title: `${ch.name} ${ch.c}${unit(ch.b)}${ch.verses[playing] ? ` ${ch.verses[playing][0]}절` : ''}`, artist: '개역한글 · 말씀동행' })
+      ms.metadata = new MediaMetadata({ title: `${ch.name} ${ch.c}${unit(ch.b)}${ch.verses[playing] ? ` ${ch.verses[playing][0]}절` : ''}`, artist: '개역한글 · 학장교회성경읽기' })
       ms.setActionHandler('play', () => au.current.play()); ms.setActionHandler('pause', () => au.current.pause())
       ms.setActionHandler('previoustrack', () => seekVerse(playing - 1)); ms.setActionHandler('nexttrack', () => seekVerse(playing + 1))
     } catch { /* */ }
@@ -344,7 +344,7 @@ export default function App() {
 
   if (!ch) return <div className="loading">{loadErr
     ? <div className="lderr"><b>본문을 불러오지 못했어요</b><span>인터넷 연결을 확인해 주세요</span><button className="btn" onClick={() => setRetry(r => r + 1)}>다시 시도</button></div>
-    : '말씀동행'}</div>
+    : '학장교회성경읽기'}</div>
   const listening = mode === 'listen'
   const pm = prevPlace.current[mode]
   const lastMark = pm && pm.b === ch.b && pm.c === ch.c && (mode === 'read' || mode === 'listen')
