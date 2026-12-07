@@ -23,7 +23,8 @@ registerSW({
 // remember the install prompt (Android Chrome) until the install screen asks for it
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); (window as any).__bip = e })
 
-loadItems().then(() => {
+// 저장소를 못 열어도 빈 화면으로 멈추지 않고 앱은 열어요
+loadItems().catch(e => console.warn('loadItems failed', e)).then(() => {
   applyTheme()
   createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>)
   initSync()

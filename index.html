@@ -16,6 +16,28 @@
   </head>
   <body>
     <div id="root"></div>
+    <script>
+      // 앱이 열리지 않으면(옛 휴대폰에서 읽지 못하는 코드 등) 빈 화면 대신 '다시 열기'를 보여 줘요
+      (function () {
+        var shown = false
+        function show() {
+          var r = document.getElementById('root')
+          if (shown || !r || r.hasChildNodes()) return
+          shown = true
+          r.innerHTML = '<div style="font:16px/1.6 sans-serif;padding:48px 24px;text-align:center;color:#333">' +
+            '<b style="font-size:20px">앱을 여는 중에 문제가 생겼어요</b><p>아래 버튼을 눌러 다시 열어 주세요.</p>' +
+            '<button id="mdre" style="font:700 17px sans-serif;padding:12px 28px;border:0;border-radius:12px;background:#2f5d50;color:#fff">다시 열기</button></div>'
+          document.getElementById('mdre').onclick = function () {
+            var p = []
+            try { if (navigator.serviceWorker) p.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (x) { return x.unregister() })) })) } catch (e) {}
+            try { if (window.caches) p.push(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k !== 'audio-v1' }).map(function (k) { return caches.delete(k) })) })) } catch (e) {}
+            Promise.all(p).then(function () { location.reload() }, function () { location.reload() })
+          }
+        }
+        addEventListener('error', function () { setTimeout(show, 1500) })
+        setTimeout(show, 12000)
+      })()
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

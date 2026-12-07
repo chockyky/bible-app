@@ -226,7 +226,12 @@ export function chapterRanges(chs: { b: number; c: number }[]) {
   return [...by.entries()].map(([b, segs]) => `${BOOKS[b - 1].name} ${segs.join(', ')}${unit(b)}`).join(', ')
 }
 /** 장 목록 글: '마태복음 2장'처럼 책 단위로만 줄을 바꿔요 */
-export const Rg = ({ s }: { s: string }) => <>{s.split(/(?<=[장편]), /).map((x, i, a) => <span key={i}><span className="nw">{x}{i < a.length - 1 ? ',' : ''}</span>{i < a.length - 1 ? ' ' : ''}</span>)}</>
+export const Rg = ({ s }: { s: string }) => {
+  // (옛 아이폰은 정규식 뒤보기를 못 읽어서 앱이 안 열려요: 직접 나눠요)
+  const parts: string[] = []
+  for (const x of s.split(', ')) { const last = parts[parts.length - 1]; if (last !== undefined && !/[장편]$/.test(last)) parts[parts.length - 1] = last + ', ' + x; else parts.push(x) }
+  return <>{parts.map((x, i, a) => <span key={i}><span className="nw">{x}{i < a.length - 1 ? ',' : ''}</span>{i < a.length - 1 ? ' ' : ''}</span>)}</>
+}
 const WD = '일월화수목금토'
 /** '오늘 · 12월 7일 (월)', '12월 5일 (토)' */
 export const dayTitle = (t: number) => { const d = new Date(t), l = dayLabel(t); return `${l.includes('월') ? l : `${l} · ${d.getMonth() + 1}월 ${d.getDate()}일`} (${WD[d.getDay()]})` }

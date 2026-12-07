@@ -9,6 +9,8 @@ let rev = ''; try { rev = execSync('git rev-parse --short HEAD').toString().trim
 const APP_VERSION = `${kst.slice(0, 10).replace(/-/g, '.')} ${kst.slice(11, 16)}${rev ? ' · ' + rev : ''}`
 
 export default defineConfig({
+  // 옛 아이폰(사파리 14)에서도 열리게: 그 브라우저가 못 읽는 문법은 빌드할 때 바꾸거나 알려 줘요
+  build: { target: ['es2020', 'safari14', 'chrome87', 'firefox78'] },
   define: { __APP_VERSION__: JSON.stringify(APP_VERSION) },
   plugins: [
     react(),
