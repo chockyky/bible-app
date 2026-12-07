@@ -37,7 +37,12 @@ export default function PilsaView(p: Props) {
   const saveT = useRef<{ t: number; v: number; r: PS } | null>(null)
   const flush = () => { const x = saveT.current; if (x) { clearTimeout(x.t); saveT.current = null; savePS(ch.b, ch.c, x.v, x.r) } }
   const saveSoon = (v: number, r: PS) => { if (saveT.current) clearTimeout(saveT.current.t); saveT.current = { v, r, t: window.setTimeout(flush, 700) } }
-  useEffect(() => () => flush(), [])
+  useEffect(() => {
+    // 앱을 닫거나 다른 앱으로 갈 때도 쓰던 글을 바로 저장해요
+    const f = () => { if (document.visibilityState === 'hidden') flush() }
+    addEventListener('pagehide', flush); document.addEventListener('visibilitychange', f)
+    return () => { removeEventListener('pagehide', flush); document.removeEventListener('visibilitychange', f); flush() }
+  }, [])
 
   function fresh(v: number): PS {
     const r = getPS(ch.b, ch.c, v)

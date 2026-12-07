@@ -29,8 +29,10 @@ export const pal = (k: string) => settings().palette.find(p => p.key === k) || {
 export type HL = { b: number; c: number; s: number; e: number; color: string; memo: string; t: number }
 export type HLItem = HL & { id: string }
 export const chapterHLs = (b: number, c: number): HLItem[] =>
-  all<HL>('hl').filter(i => i.data.b === b && i.data.c === c).map(i => ({ ...i.data, id: i.key })).sort((x, y) => x.s - y.s)
-export const allHLs = (): HLItem[] => all<HL>('hl').map(i => ({ ...i.data, id: i.key }))
+  allHLs().filter(h => h.b === b && h.c === c).sort((x, y) => x.s - y.s)
+let hlAt = -1, hlC: HLItem[] = []
+/** 모든 형광펜 (저장소가 바뀌지 않았으면 지난번 목록을 그대로 써요. 고치지 말고 읽기만 하세요) */
+export const allHLs = (): HLItem[] => { const v = getVersion(); if (v !== hlAt) { hlAt = v; hlC = all<HL>('hl').map(i => ({ ...i.data, id: i.key })) } return hlC }
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7)
 /** Paint [s,e] with a color; the new range replaces whatever it overlaps. */
 export function paint(b: number, c: number, s: number, e: number, color: string) {

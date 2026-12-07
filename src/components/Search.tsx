@@ -4,13 +4,17 @@ import { BOOKS, loadBook, type BookData } from '../lib/bible'
 
 let all: BookData[] | null = null
 let allP: Promise<BookData[]> | null = null
+// 받는 중에 검색 화면을 닫았다 다시 열어도 몇 권 받았는지 이어서 보여요
+let got = 0
+const watchers = new Set<(n: number) => void>()
 function loadAll(onProgress: (n: number) => void) {
+  watchers.add(onProgress); onProgress(got)
   if (all) return Promise.resolve(all)
   if (!allP) {
-    let n = 0
+    got = 0
     const out: BookData[] = new Array(66)
     const queue = BOOKS.map(b => b.no)
-    const worker = async () => { for (let no = queue.shift(); no; no = queue.shift()) { out[no - 1] = await loadBook(no); onProgress(++n) } }
+    const worker = async () => { for (let no = queue.shift(); no; no = queue.shift()) { out[no - 1] = await loadBook(no); got++; watchers.forEach(w => w(got)) } }
     allP = Promise.all(Array.from({ length: 6 }, worker)).then(() => (all = out)).catch(e => { allP = null; throw e })
   }
   return allP
@@ -29,6 +33,8 @@ export function BibleSearch({ onGo, onActive }: { onGo: (b: number, c: number, v
   const [prog, setProg] = useState(0)
   const [err, setErr] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [retry, setRetry] = useState(0)
+  useEffect(() => () => { watchers.delete(setProg) }, [])
   const inp = useRef<HTMLInputElement>(null)
   const terms = q.trim().split(/\s+/).filter(t => t.length > 0)
   const active = terms.join('').length >= 2
@@ -38,7 +44,7 @@ export function BibleSearch({ onGo, onActive }: { onGo: (b: number, c: number, v
     if (!active || ready || busy) return
     setBusy(true); setErr(false)
     loadAll(setProg).then(() => setReady(true), () => setErr(true)).finally(() => setBusy(false))
-  }, [active, ready])
+  }, [active, ready, retry])
   const { hits, total, books } = useMemo(() => {
     const hits: Hit[] = []; let total = 0; const books = new Map<number, number>()
     if (!ready || !active || !all) return { hits, total, books }
@@ -65,7 +71,7 @@ export function BibleSearch({ onGo, onActive }: { onGo: (b: number, c: number, v
     {active && <>
       <div className="chips sscope">{([['all', '전체'], ['ot', '구약'], ['nt', '신약']] as [Scope, string][]).map(([k, t]) => <button key={k} className="chip" aria-pressed={scope === k} onClick={() => setScope(k)}>{t}</button>)}
         {ready && <span className="scount">{total.toLocaleString()}절{total > MAX ? ` · 앞 ${MAX}절만 보여요` : ''}</span>}</div>
-      {err ? <p className="empty">성경 본문을 받지 못했어요. 인터넷 연결을 확인해 주세요.</p>
+      {err ? <p className="empty">성경 본문을 받지 못했어요. 인터넷 연결을 확인해 주세요. <button className="linkbtn" onClick={() => setRetry(r => r + 1)}>다시 시도</button></p>
         : !ready ? <p className="empty">처음 한 번만 성경 전체를 받아요… {prog} / 66권</p>
         : !total ? <p className="empty">찾는 말이 없어요. 띄어쓰기를 바꾸거나 낱말을 줄여 보세요.</p>
         : <>

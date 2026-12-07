@@ -16,12 +16,21 @@ export function AuthForms({ toast, onDone, start = 'join' }: { toast: (m: string
   const [name, setName] = useState(''), [pin, setPin] = useState(''), [busy, setBusy] = useState(false)
   const [ids, setIds] = useState<string[] | null>(null), [pick, setPick] = useState('')
   const [byEmail, setByEmail] = useState(false), [email, setEmail] = useState(''), [pw, setPw] = useState('')
+  const [dup, setDup] = useState(0)   // 가입하려는 이름으로 이미 가입한 사람 수 (새 휴대폰에서 다시 가입해 기록이 나뉘지 않게 먼저 물어봐요)
   const nm = name.trim()
-  const onName = (v: string) => { setName(v); setIds(null); setPick('') }
-  const join = async (e: React.FormEvent) => {
-    e.preventDefault(); if (nm.length < 2) { toast('이름을 넣어 주세요'); return }
+  const onName = (v: string) => { setName(v); setIds(null); setPick(''); setDup(0) }
+  const join = async (e: React.FormEvent | null, sure = false) => {
+    e?.preventDefault()
+    const jn = nm.replace(/\s+/g, '')   // 이름 사이 띄어쓰기는 빼고 저장해요
+    if (jn.length < 2) { toast('이름을 넣어 주세요'); return }
     setBusy(true)
-    try { const id = await signUpName(nm, loginPrefix(nm)); toast(`${nm}님, 환영해요! 비밀번호는 0000이에요 (아이디 ${id})`); onDone?.(true) } catch (er: any) { toast(er.message) }
+    try {
+      if (!sure) {
+        const had = await loginNames(jn).catch(() => [] as string[])
+        if (had.length) { setDup(had.length); setBusy(false); return }
+      }
+      const id = await signUpName(jn, loginPrefix(jn)); toast(`${jn}님, 환영해요! 비밀번호는 0000이에요 (아이디 ${id})`); onDone?.(true)
+    } catch (er: any) { toast(er.message) }
     setBusy(false)
   }
   const login = async (e: React.FormEvent) => {
@@ -31,7 +40,8 @@ export function AuthForms({ toast, onDone, start = 'join' }: { toast: (m: string
     try {
       let id = pick
       if (!id) {
-        const list = await loginNames(nm)
+        let list = await loginNames(nm)
+        if (!list.length && /\s/.test(nm)) list = await loginNames(nm.replace(/\s+/g, ''))   // 띄어쓰기를 넣어 쳐도 찾아요
         if (!list.length) throw new Error('그 이름으로 가입한 분이 없어요. 처음이면 가입해 주세요')
         if (list.length > 1) { setIds(list); setBusy(false); toast('같은 이름이 여러 명이에요. 내 아이디를 골라 주세요'); return }
         id = list[0]
@@ -54,7 +64,12 @@ export function AuthForms({ toast, onDone, start = 'join' }: { toast: (m: string
       <form className="card authform" onSubmit={join}>
         <label className="sub" htmlFor="nm">이름</label>
         <input id="nm" className="field big" required maxLength={20} autoComplete="name" value={name} onChange={e => onName(e.target.value)} placeholder="예: 홍길동" />
-        <button className="btn wide big" disabled={busy}>{busy ? '가입하는 중…' : '시작하기'}</button>
+        {dup > 0 ? <div className="dupask">
+          <b>'{nm}' 이름으로 이미 가입한 분이 있어요</b>
+          <span>전에 가입하셨다면(휴대폰을 바꾼 경우도) <b>로그인</b>해 주세요. 새로 가입하면 기록이 따로 쌓여요.</span>
+          <button type="button" className="btn wide big" onClick={() => { setDup(0); setTab('login') }}>로그인하기</button>
+          <button type="button" className="linkbtn" disabled={busy} onClick={() => join(null, true)}>저는 처음이에요 (이름이 같은 다른 사람)</button>
+        </div> : <button className="btn wide big" disabled={busy}>{busy ? '가입하는 중…' : '시작하기'}</button>}
         <p className="empty small">이름만 넣으면 학장교회로 들어가요. 처음 비밀번호는 <b>0000</b>이에요.</p>
       </form>
     ) : byEmail ? (

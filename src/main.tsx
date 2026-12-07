@@ -6,11 +6,23 @@ import { loadItems } from './lib/items'
 import { applyTheme } from './lib/model'
 import { initSync } from './lib/sync'
 import { registerSW } from 'virtual:pwa-register'
+import { busy } from './lib/busy'
 
 // 새 버전 확인: 앱을 열 때·다시 볼 때·1시간마다. 새 버전이 있으면 받아서 바로 바꿔요
 // (홈 화면 앱은 꺼지지 않고 다시 열리는 경우가 많아서, 다시 볼 때도 확인해요)
+// 새 버전이 오면 바로 다시 열지 않고, 듣거나 읽는 중이 아닐 때 바꿔요
+// (앱을 막 연 참이면 바로, 아니면 화면을 벗어났을 때 — 백그라운드에서 듣는 중이면 기다려요)
+const t0 = Date.now()
+let pending = false
+const reloadWhenSafe = () => {
+  if (!pending) return
+  if ((Date.now() - t0 < 15000 && !busy.touched) || (document.hidden && !busy.audio)) { pending = false; location.reload() }
+}
+document.addEventListener('visibilitychange', reloadWhenSafe)
+addEventListener('pointerdown', () => { busy.touched = true }, { once: true, capture: true })
 registerSW({
   immediate: true,
+  onNeedReload() { pending = true; reloadWhenSafe() },
   onRegisteredSW(_url, r) {
     if (!r) return
     r.pushManager?.getSubscription().then(s => s?.unsubscribe()).catch(() => {})   // 알림 기능을 없앴어요: 예전에 켠 알림은 꺼요

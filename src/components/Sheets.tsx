@@ -97,7 +97,8 @@ export function PaletteEditor({ onDone }: { onDone: () => void }) {
     <div className="palette">{s.palette.map((p, i) => (
       <label key={p.key}>
         <button className="pill" style={{ padding: 6 }} aria-label={`${p.name}을 기본 색으로`} onClick={() => save({ lastColor: p.key })}><span className={'dot' + (p.key === s.lastColor ? ' sel' : '')} style={{ background: `var(--dot-${p.key})`, width: 18, height: 18 }} /></button>
-        <input value={p.name} aria-label="색 이름" onChange={e => save({ palette: s.palette.map(q => q.key === p.key ? { ...q, name: e.target.value || '이름 없음' } : q) })} />
+        <input value={p.name} maxLength={12} aria-label="색 이름" onChange={e => save({ palette: s.palette.map(q => q.key === p.key ? { ...q, name: e.target.value } : q) })}
+          onBlur={e => { if (!e.target.value.trim()) save({ palette: settings().palette.map(q => q.key === p.key ? { ...q, name: '이름 없음' } : q) }) }} />
         <button className="mv" aria-label="위로" onClick={() => move(i, -1)}>↑</button><button className="mv" aria-label="아래로" onClick={() => move(i, 1)}>↓</button>
         <button className="mv" aria-label="이 색 빼기" disabled={s.palette.length <= 1} onClick={() => { const pa = s.palette.filter(q => q.key !== p.key); save({ palette: pa, lastColor: s.lastColor === p.key ? pa[0].key : s.lastColor }) }}>✕</button>
       </label>))}</div>
@@ -136,12 +137,14 @@ export function CollectPanel({ onGo, toast }: { onGo: (b: number, c: number, v: 
   const [act, setAct] = useState<'dict' | 'color' | 'memo' | null>(null)
   const [memo, setMemo] = useState('')
   const [, loaded] = useState(0)
+  const [more, setMore] = useState(1)   // 100개씩 더 보기 (한꺼번에 많이 그리면 휴대폰이 느려져요)
   const inBook = allHLs().filter(h => !bk || h.b === bk)
   const list = inBook.filter(h => !f || h.color === f).sort(ord === 'bible' ? (x, y) => x.b - y.b || x.c - y.c || x.s - y.s
     : ord === 'new' ? (x, y) => madeAt(y) - madeAt(x) : (x, y) => madeAt(x) - madeAt(y))
   // 장 본문은 한 번 만들면 계속 써요 (형광펜이 바뀔 때마다 다시 만들지 않게)
   const chs = (k: string) => chCache.get(k)
-  const missing = [...new Set(list.filter(h => !chCache.has(`${h.b}:${h.c}`)).map(h => `${h.b}:${h.c}`))]
+  const shownList = list.slice(0, 100 * more)
+  const missing = [...new Set(shownList.filter(h => !chCache.has(`${h.b}:${h.c}`)).map(h => `${h.b}:${h.c}`))]
   useEffect(() => {
     if (!missing.length) return
     let alive = true
@@ -174,7 +177,7 @@ export function CollectPanel({ onGo, toast }: { onGo: (b: number, c: number, v: 
         <div className="fpfoot"><button className="linkbtn" onClick={() => { setFOpen(false); setEdit(true) }}>✎ 형광펜 종류 편집</button><button className="btn" onClick={() => setFOpen(false)}>다 됐어요</button></div>
       </div></>, document.body)}
     {edit ? <div className="card"><PaletteEditor onDone={() => setEdit(false)} /></div> : <>
-      {list.length ? <div className="cards">{list.slice(0, 300).map(h => { const ch = chs(`${h.b}:${h.c}`); if (!ch) return null
+      {list.length ? <><div className="cards">{shownList.map(h => { const ch = chs(`${h.b}:${h.c}`); if (!ch) return null
         let v = ch.offs.length - 1; while (v > 0 && ch.offs[v] > h.s) v--
         const isOpen = openId === h.id
         return (<div key={h.id} className={'card hlcard' + (isOpen ? ' open' : '')}>
@@ -199,6 +202,8 @@ export function CollectPanel({ onGo, toast }: { onGo: (b: number, c: number, v: 
             </div>}
           </div>}
         </div>) })}</div>
+        {missing.length > 0 && <p className="empty">본문을 불러오는 중…</p>}
+        {list.length > shownList.length && <div className="row"><button className="btn ghost wide" onClick={() => setMore(m => m + 1)}>더 보기 ({(list.length - shownList.length).toLocaleString()}개 남음)</button></div>}</>
         : <p className="empty">{f || bk ? '고른 책·색으로 칠한 부분이 아직 없어요.' : '본문을 꾹 눌러 끌면(PC는 마우스로 끌면) 형광펜이 칠해지고, 여기에 모여요. 카드를 누르면 사전·컬러·메모·삭제를 할 수 있어요.'}</p>}
     </>}
   </>)
@@ -262,11 +267,14 @@ export function LogSheet({ onClose, onOpen }: { onClose: () => void; onOpen: (l:
   const [openK, setOpenK] = useState<string | null>(null)
   const [openD, setOpenD] = useState<string | null>(null)
   const [, redraw] = useState(0)
-  const list = logs().filter(l => !l.reviewOf).slice(0, 400)
+  const [nDays, setNDays] = useState(30)   // 날짜 30일씩 더 보기
+  const all = logs().filter(l => !l.reviewOf)
   // 날마다: 읽음·들음·필사·낭독 한 줄씩
   const byDay = new Map<string, LogItem[]>()
-  list.forEach(l => { const k = dayKey(l.start); if (!byDay.has(k)) byDay.set(k, []); byDay.get(k)!.push(l) })
-  const days = [...byDay.entries()].sort((a, b) => a[0] < b[0] ? 1 : -1).map(([day, ls]) => ({
+  all.forEach(l => { const k = dayKey(l.start); if (!byDay.has(k)) byDay.set(k, []); byDay.get(k)!.push(l) })
+  const dayList = [...byDay.entries()].sort((a, b) => a[0] < b[0] ? 1 : -1), moreDays = dayList.length - nDays
+  const list = dayList.slice(0, nDays).flatMap(d => d[1])
+  const days = dayList.slice(0, nDays).map(([day, ls]) => ({
     day, t: ls[0].start, ranges: chapterRanges(ls), first: Math.min(...ls.map(l => l.start)), last: Math.max(...ls.map(l => l.end)),
     rows: MODES.map(m => { const it = ls.filter(l => l.mode === m).sort((a, b) => a.start - b.start); return it.length ? { k: day + m, mode: m, ranges: chapterRanges(it), start: it[0].start, items: it } : null }).filter(Boolean) as LogRow[],
   }))
@@ -306,6 +314,7 @@ export function LogSheet({ onClose, onOpen }: { onClose: () => void; onOpen: (l:
             </button>))}</div>}
         </div>) })}</div>}
     </section>) })}
+    {moreDays > 0 && <div className="row"><button className="btn ghost wide" onClick={() => setNDays(n => n + 30)}>지난 기록 더 보기 ({moreDays}일 남음)</button></div>}
     </>}
   </Sheet>)
 }

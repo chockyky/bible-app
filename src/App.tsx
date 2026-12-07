@@ -14,6 +14,7 @@ import { AuthScreen, InstallScreen, isMobile, isStandalone } from './components/
 import Tutorial from './components/Tutorial'
 import { tut } from './lib/tut'
 import { cloudReady } from './lib/sync'
+import { busy } from './lib/busy'
 import { FontButton, usePinchFont } from './components/FontControl'
 import { IcBook, IcDown, IcHistory, IcLeft, IcMarker, IcRight, IcUser, IcUsers } from './components/Icons'
 
@@ -265,7 +266,7 @@ export default function App() {
       if (!a.paused && i >= 0) track('listen', pos.b, pos.c, i)
       if (sleepAt && Date.now() >= sleepAt) { a.pause(); setSleepAt(0); toast('수면 타이머로 멈췄어요') }
     }
-    const pl = () => { setPaused(false); if (!a.src.startsWith('blob:')) keepAudio(audioUrl(pos.b, pos.c)) }, pa = () => setPaused(true)
+    const pl = () => { busy.audio = true; setPaused(false); if (!a.src.startsWith('blob:')) keepAudio(audioUrl(pos.b, pos.c)) }, pa = () => { busy.audio = false; setPaused(true) }
     const en = () => { const n = nextChapter(pos.b, pos.c); if (n) { autoplay.current = true; setPos({ b: n[0], c: n[1] }) } else toast('요한계시록까지 다 들었어요') }
     const er = () => { if (mode === 'listen') toast('이 장의 음성을 불러오지 못했어요') }
     a.addEventListener('timeupdate', tu); a.addEventListener('play', pl); a.addEventListener('pause', pa); a.addEventListener('ended', en); a.addEventListener('error', er)
