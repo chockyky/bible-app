@@ -179,9 +179,9 @@ export function CollectPanel({ onGo, toast }: { onGo: (b: number, c: number, v: 
         const isOpen = openId === h.id
         return (<div key={h.id} className={'card hlcard' + (isOpen ? ' open' : '')}>
           <button className="hlhead" onClick={() => toggle(h)} aria-expanded={isOpen}>
-            <span className="ref">{hlRef(ch, h)} · {pal(h.color).name}{ord !== 'bible' && <span className="hdate">{dayLabel(madeAt(h))}</span>}</span>
+            <span className="ref"><b>{hlRef(ch, h)}</b><span className="hcol"><i style={{ background: `var(--dot-${h.color})` }} />{pal(h.color).name}</span>{ord !== 'bible' && <span className="hdate">{dayLabel(madeAt(h))}</span>}</span>
             <span className="quote" style={{ ['--c' as any]: `var(--hl-${h.color})` }}>{hlText(ch, h)}</span>
-            {h.memo && !isOpen && <span className="m">{h.memo}</span>}
+            {h.memo && !isOpen && <span className="m"><small>메모</small>{h.memo}</span>}
           </button>
           {isOpen && <div className="acts">
             <div className="actrow">
@@ -225,6 +225,8 @@ export function chapterRanges(chs: { b: number; c: number }[]) {
   }
   return [...by.entries()].map(([b, segs]) => `${BOOKS[b - 1].name} ${segs.join(', ')}${unit(b)}`).join(', ')
 }
+/** 장 목록 글: '마태복음 2장'처럼 책 단위로만 줄을 바꿔요 */
+export const Rg = ({ s }: { s: string }) => <>{s.split(/(?<=[장편]), /).map((x, i, a) => <span key={i}><span className="nw">{x}{i < a.length - 1 ? ',' : ''}</span>{i < a.length - 1 ? ' ' : ''}</span>)}</>
 const WD = '일월화수목금토'
 /** '오늘 · 12월 7일 (월)', '12월 5일 (토)' */
 export const dayTitle = (t: number) => { const d = new Date(t), l = dayLabel(t); return `${l.includes('월') ? l : `${l} · ${d.getMonth() + 1}월 ${d.getDate()}일`} (${WD[d.getDay()]})` }
@@ -283,13 +285,13 @@ export function LogSheet({ onClose, onOpen }: { onClose: () => void; onOpen: (l:
       return (<section key={d.day} className={'lgday' + (dOpen ? ' open' : '')}>
       <button className="lgsum" onClick={() => { setOpenD(openD === d.day ? null : d.day); setOpenK(null) }} aria-expanded={dOpen}>
         <span className="dt">{dayTitle(d.t)}</span><span className="chev" aria-hidden="true">{dOpen ? '⌃' : '⌄'}</span>
-        <span className="rg">{d.ranges}</span>
-        <span className="meta">{d.rows.map(r => <span key={r.mode} className="md" style={{ ['--mc' as any]: `var(--m-${r.mode})` }}>{MODE[r.mode].k}</span>)}<span className="tm">{span(d.first, d.last)}</span></span>
+        <span className="rg"><Rg s={d.ranges} /></span>
+        <span className="meta"><span className="tm">{span(d.first, d.last)}</span><span className="mds">{d.rows.map(r => <span key={r.mode} className="md" style={{ ['--mc' as any]: `var(--m-${r.mode})` }}>{MODE[r.mode].k}</span>)}</span></span>
       </button>
       {dOpen && <div className="lgcard">{d.rows.map(r => { const open = edit || openK === r.k
         return (<div key={r.k} className={'lgrow' + (open ? ' open' : '')} style={{ ['--mc' as any]: `var(--m-${r.mode})` }}>
           <button className="lghead" onClick={() => setOpenK(openK === r.k ? null : r.k)} aria-expanded={open}>
-            <span className="mk">{MODE[r.mode].k}</span><span className="rg">{r.ranges}</span><span className="tm">{hm(r.start)}</span><span className="chev" aria-hidden="true">{open ? '⌃' : '⌄'}</span>
+            <span className="mk">{MODE[r.mode].k}</span><span className="rg"><Rg s={r.ranges} /></span><span className="tm">{hm(r.start)}</span><span className="chev" aria-hidden="true">{open ? '⌃' : '⌄'}</span>
           </button>
           {open && <div className="lgsits">{r.items.map(l => (
             <button key={l.id} className={'lgsit' + (sel.has(l.id) ? ' picked' : '')} onClick={() => edit ? toggle(l.id) : onOpen(l)}>

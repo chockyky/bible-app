@@ -11,6 +11,7 @@ type Props = {
   onSeen: (vi: number) => void; trackReading: boolean; toast: (m: string) => void; onCloseMenu: () => void
   onSwipe?: (dir: 'next' | 'prev') => void
   checking: boolean   // 읽기: 절마다 읽음 체크
+  mark?: { vi: number; label: string } | null   // 지난번에 멈춘 곳 표시
 }
 const LONG = 380, SLOP = 8
 
@@ -182,7 +183,8 @@ export default function ReadView(p: Props) {
         let sig = cls + (rec ? p.review!.mode : '') + (ckOn ? 'c' : '')
         for (let k = base, last: unknown = undefined; k < base + n; k++) { const h = at[k]; if (h !== last) { sig += '|' + (k - base) + (h === 'tmp' ? 't' + lastColor : h ? h.id + h.color + (h.id === p.activeId ? '*' : '') : '-'); last = h } }
         for (const h of memos) sig += '#' + h.id + pal(h.color).name + h.memo
-        return <Verse key={vi} ch={ch} vi={vi} at={at} cls={cls} sig={sig} rec={rec ? p.review!.mode : null} ckOn={ckOn && !nov} checked={checked} memos={memos} activeId={p.activeId} lastColor={lastColor} />
+        const v = <Verse key={vi} ch={ch} vi={vi} at={at} cls={cls} sig={sig} rec={rec ? p.review!.mode : null} ckOn={ckOn && !nov} checked={checked} memos={memos} activeId={p.activeId} lastColor={lastColor} />
+        return p.mark?.vi === vi ? [v, <div key="mark" className="lastmark" role="note"><span>{p.mark.label}</span></div>] : v
       })}
     </div>)
 }

@@ -104,3 +104,10 @@ export function resetRecords() {
   removeMany([...all('log').map(i => ['log', i.key] as ['log', string]), ...all('set').filter(i => /^(rd|rc):/.test(i.key)).map(i => ['set', i.key] as ['set', string])])
   live = null
 }
+
+/** 방식(읽기·듣기·필사·낭독)마다 가장 최근에 멈춘 곳: 그 장과 마지막 절(0부터), 시각 */
+export function lastPlace(mode: Mode): { b: number; c: number; v: number; t: number } | null {
+  let best: LogItem | null = null
+  for (const l of logs()) if (l.mode === mode && !l.reviewOf && l.verses.length && (!best || l.end > best.end)) best = l
+  return best ? { b: best.b, c: best.c, v: Math.max(...best.verses), t: best.end } : null
+}

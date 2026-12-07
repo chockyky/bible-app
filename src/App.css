@@ -736,7 +736,8 @@ select.field{appearance:auto;width:100%}
 .lgsum .chev{color:var(--muted);font-size:13px;grid-column:2;grid-row:1 / span 3;align-self:center;justify-self:end}
 .lgsum>.dt,.lgsum>.rg,.lgsum>.meta{grid-column:1}
 .lgsum .rg{font:700 17px/1.4 var(--ui);color:var(--accent)}
-.lgsum .meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font:500 12px var(--ui);color:var(--muted)}
+.lgsum .meta{display:flex;align-items:center;justify-content:space-between;gap:4px 10px;width:100%;font:500 12px var(--ui);color:var(--muted)}
+.lgsum .mds{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px 10px}
 .lgsum .md{color:var(--mc);font-weight:700}
 .lgsum .md::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--mc);margin-right:4px;vertical-align:1px}
 .lgsum .tm{font-variant-numeric:tabular-nums}
@@ -780,3 +781,35 @@ select.field{appearance:auto;width:100%}
 .page.sw-r{animation:swr .24s cubic-bezier(.2,.8,.2,1)}
 @keyframes swl{from{transform:translateX(28vw);opacity:.2}}
 @keyframes swr{from{transform:translateX(-28vw);opacity:.2}}
+
+.nw{white-space:nowrap}
+.trow .mds{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:2px 10px;font:600 12px var(--ui)}
+.trow .md,.lgsum .md{color:var(--mc)}
+.trow .md::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--mc);margin-right:4px;vertical-align:1px}
+.trow .rg{line-height:1.5}
+/* 지난번에 멈춘 곳 */
+.lastmark{display:flex;align-items:center;gap:10px;margin:6px 0 14px;color:var(--mc,var(--accent));font:700 13px var(--ui)}
+.lastmark::before,.lastmark::after{content:"";flex:1;border-top:2px dashed currentColor;opacity:.55}
+.lastmark span{white-space:nowrap}
+/* 이어서 하기 물음 */
+.resume{position:fixed;left:12px;right:12px;bottom:calc(70px + env(safe-area-inset-bottom,0px));z-index:17;display:grid;gap:4px;background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--mc);border-radius:14px;padding:14px 16px;box-shadow:0 8px 28px rgba(0,0,0,.16);animation:rsin .25s ease-out}
+.resume b{font:700 17px var(--ui)}
+.resume .rs1{font:500 14px var(--ui);color:var(--muted)}
+.resume .rs2{font:700 15px var(--ui);color:var(--mc)}
+.resume .row{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
+.resume .row .btn{min-height:44px;padding:0 18px;font-size:15px}
+.app.listening .resume{bottom:calc(70px + var(--plh,128px) + env(safe-area-inset-bottom,0px))}
+@keyframes rsin{from{transform:translateY(16px);opacity:0}}
+@media (min-width:1100px){ .resume{left:auto;right:calc(var(--sw,0px) + 24px);bottom:24px;width:420px} .app.listening .resume{bottom:calc(24px + var(--plh,128px))} }
+/* 모아보기: 더 잘 보이게 */
+.cards{gap:12px}
+.hlhead{gap:8px;padding:14px 16px}
+.hlcard .ref{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.hlcard .ref b{font:700 16px var(--ui);color:var(--fg)}
+.hcol{display:inline-flex;align-items:center;gap:5px;font:600 12px var(--ui);color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 9px 2px 7px}
+.hcol i{width:9px;height:9px;border-radius:50%}
+.hlcard .hdate{font:500 12px var(--ui);color:var(--muted)}
+.hlhead .quote{font-size:18px;line-height:1.75;padding:10px 12px;color:var(--fg);word-break:keep-all}
+.hlhead .m{display:block;font:500 15px/1.6 var(--ui);color:var(--fg);border-left:3px solid var(--accent);padding:2px 0 2px 10px}
+.hlhead .m small{display:block;font:700 11px var(--ui);color:var(--accent);margin-bottom:1px}
+.fsum>span{font-size:14px}

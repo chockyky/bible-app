@@ -1,7 +1,7 @@
 // 로그인·가입(이름만), 내 정보, 학장교회 그룹(오늘 읽은 성도 · 성도별 진도)
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { changePin, cloudReady, loginNames, loginOf, sb, signIn, signInEmail, signOut, signUpName, syncState, syncSubscribe } from '../lib/sync'
-import { Sheet, chapterRanges, dayLabel, dayTitle, span } from './Sheets'
+import { MODE, MODES, Rg, Sheet, chapterRanges, dayLabel, dayTitle, span } from './Sheets'
 import { tut } from '../lib/tut'
 import { saveSettings, settings, type Log } from '../lib/model'
 import { ALL_CH, loginPrefix, pct, progressFrom, sum, type Progress } from '../lib/church'
@@ -154,22 +154,22 @@ type Member = { id: string; nickname: string; login: string | null; role: string
 type Row = { user_id: string; data: Log }
 const dayStart = (t: number) => new Date(t).setHours(0, 0, 0, 0)
 
-/** 그 날 '읽기'를 한 성도: 가장 먼저 읽은 사람부터, 사람마다 하루치를 하나로 */
+/** 그 날 말씀을 읽은 성도 (읽기·듣기·필사·낭독 모두): 가장 먼저 읽은 사람부터, 사람마다 하루치를 하나로 */
 function TodayList({ members, me }: { members: Member[]; me: string }) {
   const [day, setDay] = useState(() => dayStart(Date.now()))
   const [rows, setRows] = useState<Row[] | null>(null)
   useEffect(() => {
     let alive = true; setRows(null)
     const end = new Date(day); end.setDate(end.getDate() + 1)
-    sb!.from('items').select('user_id,data').eq('kind', 'log').eq('deleted', false).eq('data->>mode', 'read')
+    sb!.from('items').select('user_id,data').eq('kind', 'log').eq('deleted', false)
       .in('user_id', members.map(m => m.id)).gte('data->>start', String(day)).lt('data->>start', String(end.getTime())).limit(3000)
       .then(({ data }) => { if (alive) setRows((data || []) as Row[]) })
     return () => { alive = false }
   }, [day, members])
   const people = useMemo(() => {
     const m = new Map<string, Log[]>()
-    ;(rows || []).forEach(r => { if (!r.data.verses?.length) return; if (!m.has(r.user_id)) m.set(r.user_id, []); m.get(r.user_id)!.push(r.data) })
-    return [...m.entries()].map(([u, ls]) => ({ u, start: Math.min(...ls.map(l => l.start)), end: Math.max(...ls.map(l => l.end)), ranges: chapterRanges(ls) })).sort((a, b) => a.start - b.start)
+    ;(rows || []).forEach(r => { if (!r.data.verses?.length || r.data.reviewOf) return; if (!m.has(r.user_id)) m.set(r.user_id, []); m.get(r.user_id)!.push(r.data) })
+    return [...m.entries()].map(([u, ls]) => ({ u, start: Math.min(...ls.map(l => l.start)), end: Math.max(...ls.map(l => l.end)), ranges: chapterRanges(ls), modes: MODES.filter(k => ls.some(l => l.mode === k)) })).sort((a, b) => a.start - b.start)
   }, [rows])
   const name = (u: string) => members.find(m => m.id === u)?.nickname || '…'
   const not = members.filter(m => !people.some(p => p.u === m.id))
@@ -180,7 +180,8 @@ function TodayList({ members, me }: { members: Member[]; me: string }) {
     <div className="daynav"><button className="chip" onClick={prev} aria-label="전날">‹</button><b>{dayTitle(day)}{rows && ` · ${people.length}명`}</b><button className="chip" onClick={next} disabled={isToday} aria-label="다음날">›</button></div>
     {rows === null ? <p className="empty">불러오는 중…</p> : !people.length ? <p className="empty">이 날 읽은 성도가 아직 없어요.</p> :
       <div className="tlist">{people.map(p => <div key={p.u} className="trow">
-        <b>{name(p.u)}{p.u === me && <small> (나)</small>}</b><span className="tm">{span(p.start, p.end)}</span><span className="rg">{p.ranges}</span>
+        <b>{name(p.u)}{p.u === me && <small> (나)</small>}</b><span className="tm">{span(p.start, p.end)}</span><span className="rg"><Rg s={p.ranges} /></span>
+        <span className="mds">{p.modes.map(k => <span key={k} className="md" style={{ ['--mc' as any]: `var(--m-${k})` }}>{MODE[k].k}</span>)}</span>
       </div>)}</div>}
     {rows && !!not.length && <details className="notyet"><summary>아직 안 읽은 성도 {not.length}명</summary><p>{not.map(m => m.nickname).join(', ')}</p></details>}
   </>)

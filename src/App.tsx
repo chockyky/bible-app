@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import './App.css'
+import { VCOUNT } from './data/vcount'
 import { BOOKS, audioUrl, loadBook, loadTimings, makeChapter, nextChapter, prevChapter, unit, type Chapter, type Timing } from './lib/bible'
 import { getVersion, subscribe } from './lib/items'
-import { applyTheme, endLive, getRD, logs, markReviewed, pal, saveSettings, settings, track, type HLItem, type LogItem, type Mode } from './lib/model'
+import { applyTheme, endLive, getRD, lastPlace, logs, markReviewed, pal, saveSettings, settings, track, type HLItem, type LogItem, type Mode } from './lib/model'
 import ReadView from './components/ReadView'
 import PilsaView from './components/PilsaView'
 import ReciteView from './components/ReciteView'
@@ -18,6 +19,8 @@ import { IcBook, IcDown, IcHistory, IcLeft, IcMarker, IcRight, IcUser, IcUsers }
 
 type SheetKind = null | 'books' | 'log' | 'collect' | 'group' | 'account' | { memo: HLItem } | { dict: HLItem }
 type LeftTab = 'books' | 'log' | 'group' | 'account'
+const ASK: Record<Mode, string> = { read: '읽을까요', listen: '들을까요', pilsa: '필사할까요', recite: '낭독할까요' }
+const DONE: Record<Mode, string> = { read: '읽었어요', listen: '들었어요', pilsa: '필사했어요', recite: '낭독했어요' }
 const LEFT_TABS: { k: LeftTab; i: () => React.ReactNode; t: string }[] = [{ k: 'books', i: () => <IcBook size={26} />, t: '성경' }, { k: 'log', i: () => <IcHistory size={26} />, t: '기록' }, { k: 'group', i: () => <IcUsers size={26} />, t: '그룹' }, { k: 'account', i: () => <IcUser size={26} />, t: '내 정보' }]
 const PAGE_TITLE: Record<string, string> = { books: '성경 목록', log: '기록', collect: '모아보기', group: '학장교회', account: '내 정보' }
 const lsGet = (k: string, d: string) => { try { return localStorage.getItem(k) ?? d } catch { return d } }
@@ -138,6 +141,12 @@ export default function App() {
     }
   }, [wide, sheet, menuH])
   useEffect(() => { if (!swDir) return; const t = setTimeout(() => setSwDir(''), 300); return () => clearTimeout(t) }, [swDir, sheet])
+  // 이어서 하기: 읽기·듣기·필사·낭독마다 지난번에 멈춘 곳을 따로 기억해요 (기록에서 찾아요)
+  type Resume = { mode: Mode; b: number; c: number; v: number; t: number; nb: number; nc: number; nv: number }
+  const [resume, setResume] = useState<Resume | null>(null)
+  const offered = useRef(new Set<Mode>())
+  const prevPlace = useRef<Partial<Record<Mode, { b: number; c: number; v: number; t: number }>>>({})
+  useEffect(() => { setResume(r => r && r.nb === pos.b && r.nc === pos.c ? r : null) }, [pos.b, pos.c])
   // 아래로 읽어 내려가면 위쪽 영역을 숨기고, 조금이라도 위로 올리면 다시 보여줌
   const [hideHead, setHideHead] = useState(false)
   // 처음 화면: 휴대폰은 설치 → 로그인 → 사용법. PC는 로그인 → 사용법
@@ -167,7 +176,7 @@ export default function App() {
     let alive = true
     setLoadErr(false)
     // 음성 시간표는 본문과 따로 받아요 (못 받아도 본문은 보여요)
-    loadTimings(pos.b).then(t => { if (alive) setTm(t[pos.c - 1]) }, () => { if (alive) setTm(null) })
+    loadTimings(pos.b).then(t => { if (alive) { tmFor.current = pos.b + ':' + pos.c; setTm(t[pos.c - 1]) } }, () => { if (alive) setTm(null) })
     loadBook(pos.b).then(bk => {
       if (!alive) return
       const nc = makeChapter(bk, pos.c)
@@ -210,7 +219,7 @@ export default function App() {
   const goSearch = (b: number, c: number, v: number) => { if (mode === 'pilsa' || mode === 'recite') setMode('read'); goFlash(b, c, v) }
   const go = useCallback((b: number, c: number, v?: number) => { setSheet(null); setMenuH(null); scrollTo.current = v ?? null; if (b === pos.b && c === pos.c) { if (v !== undefined) document.getElementById('v' + v)?.scrollIntoView({ block: 'center', behavior: 'smooth' }) } else setPos({ b, c }) }, [pos])
 
-  const setMode = (m: Mode) => { if (m === 'listen') tut('mode:listen'); if (m === 'pilsa') tut('mode:pilsa'); if (m === 'recite') tut('mode:recite'); setMenuH(null); setModeState(m); saveSettings({ mode: m }); endLive(); if (m !== 'listen') au.current.pause(); if (review && !((m === 'read' && review.kind === 'read') || (m === 'pilsa' && review.kind === 'pilsa'))) setReview(null) }
+  const setMode = (m: Mode) => { setResume(null); if (m === 'listen') tut('mode:listen'); if (m === 'pilsa') tut('mode:pilsa'); if (m === 'recite') tut('mode:recite'); setMenuH(null); setModeState(m); saveSettings({ mode: m }); endLive(); if (m !== 'listen') au.current.pause(); if (review && !((m === 'read' && review.kind === 'read') || (m === 'pilsa' && review.kind === 'pilsa'))) setReview(null) }
 
   // ---------- audio ----------
   const au = useRef<HTMLAudioElement>(new Audio())
@@ -222,12 +231,23 @@ export default function App() {
   const [, tick] = useState(0)   // 수면 타이머 남은 분 표시를 가끔 새로 고침
   useEffect(() => { if (!sleepAt) return; const i = setInterval(() => tick(n => n + 1), 20000); return () => clearInterval(i) }, [sleepAt])
   const autoplay = useRef(false)
+  // 이어 듣기: 그 장의 음성과 시간표가 준비되면 정한 절로 옮겨요
+  const tmFor = useRef(''), tmRef = useRef<Timing | null>(null); tmRef.current = tm
+  const pendingSeek = useRef<{ k: string; v: number } | null>(null)
+  const applySeek = () => {
+    const p = pendingSeek.current, a = au.current, t = tmRef.current
+    if (!p || a.dataset.k !== p.k || tmFor.current !== p.k || !t || a.readyState < 1) return
+    pendingSeek.current = null; a.currentTime = t.s[p.v] ?? 0; setPlaying(p.v)
+    document.getElementById('v' + p.v)?.scrollIntoView({ block: 'center' })
+  }
+  useEffect(applySeek, [tm])
   useEffect(() => {
     // 저장된 장이면 휴대폰 안의 파일로, 아니면 인터넷으로 (처음 재생할 때 통째로 받아 저장해요)
     const a = au.current, url = audioUrl(pos.b, pos.c); let alive = true
     const start = (src: string) => {
       if (!alive) return
-      a.preload = 'metadata'; a.src = src; a.playbackRate = speed; setPlaying(-1)
+      a.preload = 'metadata'; a.dataset.k = pos.b + ':' + pos.c; a.src = src; a.playbackRate = speed; setPlaying(-1)
+      a.addEventListener('loadedmetadata', applySeek, { once: true })
       if (autoplay.current) { autoplay.current = false; a.play().catch(() => {}) }
     }
     cachedAudio(url).then(src => start(src || url), () => start(url))
@@ -299,10 +319,31 @@ export default function App() {
         <button className="btn ghost" onClick={() => setReview(null)}>끝내기</button></div>
     </div>)
 
+  useEffect(() => {
+    if (!ch || tutOn || review || offered.current.has(mode)) return
+    const L = lastPlace(mode); if (!L) return   // 기록이 아직 없으면(다른 기기에서 받아 오는 중일 수도) 다음에 다시
+    offered.current.add(mode); prevPlace.current[mode] = L
+    let nb = L.b, nc = L.c, nv = L.v + 1
+    if (nv >= (VCOUNT[L.b - 1]?.[L.c - 1] || 0)) { const n = nextChapter(L.b, L.c); if (!n) return; nb = n[0]; nc = n[1]; nv = 0 }   // 그 장을 끝까지 했으면 다음 장 처음부터
+    if (nb === pos.b && nc === pos.c && nv === 0) return
+    setResume({ mode, ...L, nb, nc, nv })
+  }, [mode, !!ch, tutOn, review, ver])
+  const acceptResume = () => {
+    const r = resume; if (!r) return
+    setResume(null)
+    if (r.mode === 'listen') {
+      if (r.nb === pos.b && r.nc === pos.c) { seekVerse(r.nv); au.current.play().catch(() => toast('재생 버튼을 눌러 주세요')) }
+      else { pendingSeek.current = { k: r.nb + ':' + r.nc, v: r.nv }; autoplay.current = true; go(r.nb, r.nc, r.nv) }
+    } else go(r.nb, r.nc, r.nv)
+  }
+
   if (!ch) return <div className="loading">{loadErr
     ? <div className="lderr"><b>본문을 불러오지 못했어요</b><span>인터넷 연결을 확인해 주세요</span><button className="btn" onClick={() => setRetry(r => r + 1)}>다시 시도</button></div>
     : '말씀동행'}</div>
   const listening = mode === 'listen'
+  const pm = prevPlace.current[mode]
+  const lastMark = pm && pm.b === ch.b && pm.c === ch.c && (mode === 'read' || mode === 'listen')
+    ? { vi: pm.v, label: `여기까지 ${DONE[mode]} · ${dayLabel(pm.t)} ${hm(pm.t)}` } : null
   const page = !wide && typeof sheet === 'string' && sheet in PAGE_TITLE
   const showRead = mode === 'read' || (listening && withRead)
   const prev = prevChapter(ch.b, ch.c), next = nextChapter(ch.b, ch.c)
@@ -345,7 +386,7 @@ export default function App() {
 
     {!page && showRead && <main>
       {reviewHere?.kind === 'read' && reviewBar}
-      <ReadView ch={ch} ver={ver} playing={playing} listening={listening} activeId={menuH?.id || null}
+      <ReadView ch={ch} ver={ver} playing={playing} listening={listening} activeId={menuH?.id || null} mark={lastMark}
         review={reviewHere ? { set: reviewHere.set, mode: reviewHere.log.mode } : null}
         onTapHL={h => setMenuH(cur => cur?.id === h.id ? null : h)} onTapMemo={h => setSheet({ memo: h })} onSeekVerse={i => { seekVerse(i); if (au.current.paused) au.current.play().catch(() => {}) }}
         onSeen={vi => track('read', ch.b, ch.c, vi, reviewHere?.kind === 'read' ? reviewHere.log.id : undefined)} trackReading={mode === 'read' && (!!reviewHere || !s.checkRead)} checking={mode === 'read' && !reviewHere}  /* 체크하면서 읽을 때는 체크한 절만 읽은 기록으로 */
@@ -411,6 +452,12 @@ export default function App() {
       </InPanel.Provider>
     </main>}
 
+    {resume && !page && !menuH && <div className="resume" role="dialog" aria-label="이어서 하기" style={{ ['--mc' as any]: `var(--m-${resume.mode})` }}>
+      <b>이전에 {MODE[resume.mode].p} 곳부터 {ASK[resume.mode]}?</b>
+      <span className="rs1">{BOOKS[resume.b - 1].name} {resume.c}{unit(resume.b)} {resume.v + 1}절까지 {DONE[resume.mode]} · {dayLabel(resume.t)} {hm(resume.t)}</span>
+      <span className="rs2">→ {resume.nb === resume.b && resume.nc === resume.c ? `${resume.nv + 1}절부터` : `${BOOKS[resume.nb - 1].name} ${resume.nc}${unit(resume.nb)} ${resume.nv ? resume.nv + 1 + '절부터' : '처음부터'}`}</span>
+      <div className="row"><button className="btn ghost" onClick={() => setResume(null)}>아니요</button><button className="btn" onClick={acceptResume}>예, 이어서</button></div>
+    </div>}
     {!wide && <nav className="tabbar" aria-label="메뉴" ref={tabRef}>
       <i className="tabind" ref={indRef} aria-hidden="true" />
       <button aria-current={!page} onClick={() => setSheet(null)}><IcBook />성경</button>

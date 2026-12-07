@@ -76,12 +76,12 @@ begin
    where id = p_user and email like '%@hakjang.kr';
 end $$;
 
--- 8) 읽기 진도: 장마다 '읽기'로 본 절 수 (관리자는 학장교회 성도 모두, 나머지는 나만)
+-- 8) 읽기 진도: 장마다 본 절 수 (읽기·듣기·필사·낭독 모두) (관리자는 학장교회 성도 모두, 나머지는 나만)
 create or replace function public.read_chapters() returns table(user_id uuid, b int, c int, n int, last bigint)
 language sql stable security definer set search_path = public as $$
   select i.user_id, (i.data->>'b')::int, (i.data->>'c')::int, count(distinct v)::int, max((i.data->>'end')::bigint)
     from items i cross join lateral jsonb_array_elements_text(i.data->'verses') v
-   where i.kind = 'log' and not i.deleted and i.data->>'mode' = 'read'
+   where i.kind = 'log' and not i.deleted and i.data->>'reviewOf' is null
      and (i.user_id = auth.uid()
           or (is_admin() and i.user_id in (select m.user_id from group_members m where m.group_id = church_id())))
    group by 1, 2, 3 order by 1, 2, 3 $$;
