@@ -322,14 +322,15 @@ export default function App() {
     </div>)
 
   useEffect(() => {
-    if (!ch || tutOn || review || offered.current.has(mode)) return
+    if (!ch || tutOn || review || !s.askResume || offered.current.has(mode)) return
     const L = lastPlace(mode); if (!L) return   // 기록이 아직 없으면(다른 기기에서 받아 오는 중일 수도) 다음에 다시
     offered.current.add(mode); prevPlace.current[mode] = L
     let nb = L.b, nc = L.c, nv = L.v + 1
     if (nv >= (VCOUNT[L.b - 1]?.[L.c - 1] || 0)) { const n = nextChapter(L.b, L.c); if (!n) return; nb = n[0]; nc = n[1]; nv = 0 }   // 그 장을 끝까지 했으면 다음 장 처음부터
     if (nb === pos.b && nc === pos.c && nv === 0) return
     setResume({ mode, ...L, nb, nc, nv })
-  }, [mode, !!ch, tutOn, review, ver])
+  }, [mode, !!ch, tutOn, review, ver, s.askResume])
+  useEffect(() => { if (!s.askResume) setResume(null) }, [s.askResume])
   const acceptResume = () => {
     const r = resume; if (!r) return
     setResume(null)

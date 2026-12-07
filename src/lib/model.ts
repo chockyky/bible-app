@@ -9,13 +9,19 @@ export type Settings = {
   checkRead: boolean       // 읽기: 체크하면서 읽기
   autoScroll: boolean      // 체크하면 다음 절로 자동 스크롤
   scrollAt: number         // 다음 절이 올 높이(화면 위에서 0~1), -1 = 기본(40%)
-  theme: 'auto' | 'light' | 'dark'   // 화면: 휴대폰 설정 따라 / 밝게 / 어둡게
+  theme: 'auto' | 'light' | 'dark'   // 화면: 밝게 / 어둡게 ('auto'는 예전 값: 처음 한 번 휴대폰 설정을 따라요)
+  askResume: boolean       // 앱을 열거나 방식을 바꿀 때 '이전에 읽은 곳부터 읽을까요?' 묻기
 }
 export const DEFAULT_PALETTE: PaletteEntry[] = [
   { key: 'yellow', name: '중요' }, { key: 'pink', name: '모르는 부분' }, { key: 'green', name: '깨달음' },
   { key: 'blue', name: '기도 제목' }, { key: 'purple', name: '암송' }]
-const DEFAULTS: Settings = { palette: DEFAULT_PALETTE, lastColor: 'yellow', pos: { b: 40, c: 1 }, mode: 'read', speed: 1, withRead: true, fontSize: 19, checkRead: true, autoScroll: true, scrollAt: -1, theme: 'auto' }
-export const settings = (): Settings => ({ ...DEFAULTS, ...(get<Partial<Settings>>('set', 'main') || {}) })
+const DEFAULTS: Settings = { palette: DEFAULT_PALETTE, lastColor: 'yellow', pos: { b: 40, c: 1 }, mode: 'read', speed: 1, withRead: true, fontSize: 19, checkRead: true, autoScroll: true, scrollAt: -1, theme: 'auto', askResume: false }
+export const settings = (): Settings => {
+  const s: Settings = { ...DEFAULTS, ...(get<Partial<Settings>>('set', 'main') || {}) }
+  // 화면은 밝게·어둡게 둘 중 하나: 아직 안 골랐으면 휴대폰 설정에 맞춰 정해 줘요
+  if (s.theme === 'auto') s.theme = typeof matchMedia !== 'undefined' && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+  return s
+}
 export const saveSettings = (p: Partial<Settings>) => put('set', 'main', { ...settings(), ...p })
 export const pal = (k: string) => settings().palette.find(p => p.key === k) || { key: k, name: k }
 

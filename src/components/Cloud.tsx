@@ -107,8 +107,10 @@ export function AccountSheet({ onClose, toast, onTutorial }: { onClose: () => vo
     sb!.from('feedback').select('id', { count: 'exact', head: true }).eq('done', false).then(({ count }) => setNewFb(count || 0))
   }, [isSuper, inbox])
   const th = settings().theme
-  const menu = (<><div className="card thcard"><span><b>화면</b><small>밤에는 어둡게 보면 눈이 편해요</small></span>
-    <div className="seg small">{([['auto', '자동'], ['light', '밝게'], ['dark', '어둡게']] as const).map(([k, t]) => <button key={k} aria-pressed={th === k} onClick={() => saveSettings({ theme: k })}>{t}</button>)}</div></div>
+  const menu = (<><div className="card thcard"><span><b>화면</b></span>
+    <div className="seg small">{([['light', '밝게'], ['dark', '어둡게']] as const).map(([k, t]) => <button key={k} aria-pressed={th === k} onClick={() => saveSettings({ theme: k })}>{t}</button>)}</div></div>
+    <div className="card thcard"><span><b>이어서 읽기</b><small>앱을 열 때 "이전에 읽은 곳부터 읽을까요?" 물어봐요</small></span>
+      <label className="sw"><input type="checkbox" checked={settings().askResume} onChange={e => saveSettings({ askResume: e.target.checked })} aria-label="이어서 읽기 물어보기" /><span className="swk" /></label></div>
     <AudioCard toast={toast} />
     <div className="mlist">
       <button onClick={onTutorial}><span><b>사용법 배우기</b><small>형광펜·사전·메모·글자 크기를 직접 해 보며 배워요</small></span>›</button>
