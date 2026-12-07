@@ -191,7 +191,8 @@ async function loadProgress(): Promise<Map<string, Progress>> {
   return new Map([...by.entries()].map(([u, rs]) => [u, progressFrom(rs.map(r => ({ ...r, last: Number(r.last) })))]))
 }
 const isAdm = (r?: string) => r === 'admin' || r === 'super'
-const RoleBadge = ({ r }: { r?: string }) => r === 'super' ? <span className="badge2">최고 관리자</span> : r === 'admin' ? <span className="badge2">관리자</span> : null
+// 최고 관리자는 어디에도 표시하지 않아요 (성도에게는 그냥 한 사람으로 보여요)
+const RoleBadge = ({ r }: { r?: string }) => r === 'admin' ? <span className="badge2">관리자</span> : null
 const EMPTY: Progress = { books: new Array(66).fill(0), last: 0 }
 
 export function GroupSheet({ onClose, toast, openAccount }: { onClose: () => void; toast: (m: string) => void; openAccount: () => void }) {
@@ -230,7 +231,7 @@ export function GroupSheet({ onClose, toast, openAccount }: { onClose: () => voi
   if (gid === null) return (<Sheet onClose={onClose}><h2>학장교회</h2>
     <p className="empty">아직 학장교회 성도로 들어와 있지 않아요. 내 정보에서 로그아웃한 뒤 <b>처음 왔어요</b>에서 이름으로 가입해 주세요.</p></Sheet>)
   const head = <div className="ref" style={{ margin: '0 0 12px' }}>성도 {members.length}명</div>
-  const back = (to: () => void, label: string) => <button className="chip backchip" onClick={() => { setConfirm(null); to() }}>‹ {label}</button>
+  const back = (to: () => void, label: string) => <button className="backbtn" onClick={() => { setConfirm(null); to() }}><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>{label}</button>
 
   // 성도 한 명
   if (sel) {
@@ -245,9 +246,9 @@ export function GroupSheet({ onClose, toast, openAccount }: { onClose: () => voi
       setConfirm(null)
     }
     return (<Sheet onClose={onClose}>
-      {back(() => setSel(null), '성도별 진도')}
+      {back(() => setSel(null), '성도 목록으로')}
       <h2 className="gname">{sel.nickname}<RoleBadge r={sel.role} /></h2>
-      <div className="ref" style={{ margin: '2px 0 12px' }}>{sel.login ? `아이디 ${sel.login}` : '예전 계정'}{p.last ? ` · 마지막으로 읽은 때 ${dayLabel(p.last)}` : ' · 아직 읽은 기록이 없어요'}</div>
+      <div className="ref" style={{ margin: '2px 0 12px' }}>{[sel.login ? `아이디 ${sel.login}` : sel.role === 'super' ? '' : '예전 계정', p.last ? `마지막으로 읽은 때 ${dayLabel(p.last)}` : '아직 읽은 기록이 없어요'].filter(Boolean).join(' · ')}</div>
       <div className="card"><ProgressView p={p} /></div>
       {sel.id !== me && sel.role !== 'super' && <div className="card mgmt2">
         {confirm ? <><span>{confirm === 'pin' ? `${sel.nickname}님 비밀번호를 0000으로 되돌릴까요?` : isAdmin ? `${sel.nickname}님의 관리자 자격을 뺄까요?` : `${sel.nickname}님을 관리자로 정할까요? 성도별 진도를 보고 관리할 수 있어요.`}</span>
@@ -258,17 +259,17 @@ export function GroupSheet({ onClose, toast, openAccount }: { onClose: () => voi
     </Sheet>)
   }
   // 오늘 읽은 성도 (관리자 화면에서 들어옴)
-  if (view === 'today') return (<Sheet onClose={onClose}>{back(() => setView('home'), '학장교회')}<h2 className="gname">오늘 읽은 성도</h2><TodayList members={members} me={me} /></Sheet>)
+  if (view === 'today') return (<Sheet onClose={onClose}>{back(() => setView('home'), '뒤로')}<h2 className="gname">오늘 읽은 성도</h2><TodayList members={members} me={me} /></Sheet>)
   // 성도별 진도
   if (view === 'members') {
     const today = dayStart(Date.now())
     const list = members.map(m => ({ m, p: prog?.get(m.id) || EMPTY })).map(x => ({ ...x, all: sum(x.p.books) }))
     if (order === 'pct') list.sort((a, b) => b.all - a.all || a.m.nickname.localeCompare(b.m.nickname, 'ko'))
-    return (<Sheet onClose={onClose}>{back(() => setView('home'), '학장교회')}
+    return (<Sheet onClose={onClose}>{back(() => setView('home'), '뒤로')}
       <div className="ph" style={{ marginTop: 6 }}><h2 className="gname">성도별 진도</h2>
         <div className="seg small">{([['name', '이름순'], ['pct', '진도순']] as const).map(([k, t]) => <button key={k} aria-pressed={order === k} onClick={() => setOrder(k)}>{t}</button>)}</div></div>
       {!prog ? <p className="empty">불러오는 중…</p> : <div className="mlist plist">{list.map(({ m, p, all }) =>
-        <button key={m.id} onClick={() => setSel(m)}><span><b>{m.nickname}<RoleBadge r={m.role} /></b><small>{m.login || '예전 계정'}{p.last >= today ? ' · 오늘 읽음' : ''}</small></span>
+        <button key={m.id} onClick={() => setSel(m)}><span><b>{m.nickname}<RoleBadge r={m.role} /></b><small>{[m.login || (m.role === 'super' ? '' : '예전 계정'), p.last >= today ? '오늘 읽음' : ''].filter(Boolean).join(' · ')}</small></span>
           <span className="pv2"><b>{pct(all, ALL_CH)}%</b><span className="pt"><i style={{ width: pct(all, ALL_CH) + '%' }} /></span></span></button>)}</div>}
     </Sheet>)
   }
@@ -276,8 +277,12 @@ export function GroupSheet({ onClose, toast, openAccount }: { onClose: () => voi
   return (<Sheet onClose={onClose}>
     <h2>학장교회</h2>{head}
     {admin ? <div className="bigbtns">
-      <button className="bigbtn" onClick={() => setView('today')}><b>오늘 읽은 성도</b><span>누가 몇 시에 몇 장 읽었는지</span></button>
-      <button className="bigbtn" onClick={() => setView('members')}><b>성도별 진도</b><span>전체 · 구약 · 신약 · 책별 %</span></button>
+      <button className="bigbtn" onClick={() => setView('today')}>
+        <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4M8.5 15l2.2 2 4.8-4.5" /></svg>
+        <span><b>오늘 읽은 성도</b><small>누가 몇 시에 몇 장 읽었는지</small></span><i aria-hidden="true">›</i></button>
+      <button className="bigbtn" onClick={() => setView('members')}>
+        <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></svg>
+        <span><b>성도별 진도</b><small>성경을 몇 % 읽었는지</small></span><i aria-hidden="true">›</i></button>
     </div> : <TodayList members={members} me={me} />}
   </Sheet>)
 }
