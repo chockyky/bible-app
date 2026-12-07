@@ -50,7 +50,8 @@ export default function ReadView(p: Props) {
       if (!g.drag) { const d = Math.hypot(x - g.x0, y - g.y0); if (g.mouse && g.anchor !== null && d > 4) begin(); else { if (d > SLOP) { g.moved = true; clearTimeout(g.timer) } return } }
       if (!g.mouse) setLoupe({ x, y })
       const q = charAt(x, y); if (q === null) return
-      setTmp({ s: Math.min(g.anchor, q), e: Math.max(g.anchor, q) })
+      // 형광펜은 오른쪽(글 읽는 방향)으로만 칠해요. 시작한 곳보다 앞(왼쪽·위)으로 돌아가면 취소
+      if (q < g.anchor) { g.cancel = true; setTmp(null) } else { g.cancel = false; setTmp({ s: g.anchor, e: q }) }
     }
     const end = (x: number, y: number) => {
       if (!g) return; clearTimeout(g.timer); setLoupe(null)
@@ -58,8 +59,9 @@ export default function ReadView(p: Props) {
       const dx = x - g.x0, dy = y - g.y0
       if (!g.drag && !g.mouse && Math.abs(dx) > 70 && Math.abs(dy) < 45 && Date.now() - g.t0 < 700 && pr.current.onSwipe) { pr.current.onSwipe(dx < 0 ? 'next' : 'prev'); g = null; return }
       if (g.drag) {
-        const cur = tmpRef.current; setTmp(null)
-        if (cur) { const s = settings(); paint(ch.b, ch.c, cur.s, cur.e, s.lastColor); tut('hl:paint'); pr.current.toast(`${pal(s.lastColor).name}${josa(pal(s.lastColor).name)} 칠했어요`) }
+        const cur = g.cancel ? null : tmpRef.current; setTmp(null)
+        if (g.cancel) pr.current.toast('형광펜을 취소했어요')
+        else if (cur) { const s = settings(); paint(ch.b, ch.c, cur.s, cur.e, s.lastColor); tut('hl:paint'); pr.current.toast(`${pal(s.lastColor).name}${josa(pal(s.lastColor).name)} 칠했어요`) }
       } else if (!g.moved && Date.now() - g.t0 < LONG) {
         const t = document.elementFromPoint(x, y) as HTMLElement | null
         const m = t?.closest?.('.hl[data-h],.memo[data-h]') as HTMLElement | null
