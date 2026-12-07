@@ -207,11 +207,12 @@ export function GroupSheet({ onClose, toast, openAccount }: { onClose: () => voi
   const st = useSync()
   const [gid, setGid] = useState<string | null | undefined>(undefined)
   const [members, setMembers] = useState<Member[]>([])
-  const [view, setView] = useState<'home' | 'today' | 'members'>('home')
+  const [view, setView] = useState<'home' | 'today' | 'members' | 'manage'>('home')
   const [sel, setSel] = useState<Member | null>(null)
   const [prog, setProg] = useState<Map<string, Progress> | null>(null)
   const [order, setOrder] = useState<'name' | 'pct'>('name')
-  const [confirm, setConfirm] = useState<null | 'pin' | 'admin'>(null)
+  const [confirm, setConfirm] = useState<null | 'pin' | 'admin' | 'out'>(null)
+  const [openM, setOpenM] = useState<string | null>(null)
   useEffect(() => { tut('page:group') }, [])
   useEffect(() => {
     if (!st.session) return
@@ -241,29 +242,42 @@ export function GroupSheet({ onClose, toast, openAccount }: { onClose: () => voi
   const head = <div className="ref" style={{ margin: '0 0 12px' }}>성도 {members.length}명</div>
   const back = (to: () => void, label: string) => <button className="backbtn" onClick={() => { setConfirm(null); to() }}><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>{label}</button>
 
+  // 관리자가 성도에게 하는 일: 비밀번호 되돌리기 · 관리자 자격 · 내보내기
+  const canManage = (m: Member) => admin && m.id !== me && m.role !== 'super'
+  const ask = (m: Member) => confirm === 'pin' ? `${m.nickname}님 비밀번호를 0000으로 되돌릴까요?`
+    : confirm === 'out' ? `${m.nickname}님을 학장교회에서 내보낼까요? 성도 목록과 로그인 이름 목록에서 빠지고, 다른 성도의 읽기도 볼 수 없게 돼요.`
+    : isAdm(m.role) ? `${m.nickname}님의 관리자 자격을 뺄까요?` : `${m.nickname}님을 관리자로 정할까요? 성도별 진도를 보고 성도를 관리할 수 있어요.`
+  const act = async (m: Member) => {
+    const k = confirm; setConfirm(null)
+    if (k === 'pin') { const { error } = await sb!.rpc('reset_pin', { p_user: m.id }); toast(error ? '되돌리지 못했어요' : `${m.nickname}님 비밀번호를 0000으로 되돌렸어요`) }
+    if (k === 'admin') {
+      const on = !isAdm(m.role), { error } = await sb!.rpc('set_admin', { p_user: m.id, p_on: on })
+      if (error) { toast('바꾸지 못했어요'); return }
+      const n = { ...m, role: on ? 'admin' : 'member' }; if (sel) setSel(n); setMembers(ms => ms.map(x => x.id === n.id ? n : x)); toast(on ? `${m.nickname}님을 관리자로 정했어요` : '관리자 자격을 뺐어요')
+    }
+    if (k === 'out') {
+      const { error } = await sb!.rpc('remove_member', { p_user: m.id })
+      if (error) { toast(/function|schema/i.test(error.message) ? '서버 설정(SQL)을 먼저 해 주세요' : '내보내지 못했어요'); return }
+      setMembers(ms => ms.filter(x => x.id !== m.id)); setSel(null); setOpenM(null); toast(`${m.nickname}님을 내보냈어요`)
+    }
+  }
+  const actions = (m: Member) => (<div className="card mgmt2">
+    {confirm ? <><span>{ask(m)}</span>
+      <div className="row"><button className="chip" onClick={() => setConfirm(null)}>아니요</button><button className={'btn' + (confirm === 'out' ? ' danger' : '')} onClick={() => act(m)}>{confirm === 'out' ? '내보내기' : '네'}</button></div></>
+      : <><button className="linkbtn" onClick={() => setConfirm('admin')}>{isAdm(m.role) ? '관리자 자격 빼기' : '관리자 자격 주기'}</button>
+        <button className="linkbtn" onClick={() => setConfirm('pin')} disabled={!m.login}>비밀번호 0000으로 되돌리기</button>
+        <button className="linkbtn danger" onClick={() => setConfirm('out')}>학장교회에서 내보내기</button></>}
+  </div>)
+
   // 성도 한 명
   if (sel) {
-    const p = prog?.get(sel.id) || EMPTY, isAdmin = isAdm(sel.role)
-    const act = async () => {
-      if (confirm === 'pin') { const { error } = await sb!.rpc('reset_pin', { p_user: sel.id }); toast(error ? '되돌리지 못했어요' : `${sel.nickname}님 비밀번호를 0000으로 되돌렸어요`) }
-      if (confirm === 'admin') {
-        const { error } = await sb!.rpc('set_admin', { p_user: sel.id, p_on: !isAdmin })
-        if (error) toast('바꾸지 못했어요')
-        else { const m = { ...sel, role: isAdmin ? 'member' : 'admin' }; setSel(m); setMembers(ms => ms.map(x => x.id === m.id ? m : x)); toast(isAdmin ? '관리자 자격을 뺐어요' : `${sel.nickname}님을 관리자로 정했어요`) }
-      }
-      setConfirm(null)
-    }
+    const p = prog?.get(sel.id) || EMPTY
     return (<Sheet onClose={onClose}>
       {back(() => setSel(null), '성도 목록으로')}
       <h2 className="gname">{sel.nickname}<RoleBadge r={sel.role} /></h2>
       <div className="ref" style={{ margin: '2px 0 12px' }}>{[sel.login ? `아이디 ${sel.login}` : sel.role === 'super' ? '' : '예전 계정', p.last ? `마지막으로 읽은 때 ${dayLabel(p.last)}` : '아직 읽은 기록이 없어요'].filter(Boolean).join(' · ')}</div>
       <div className="card"><ProgressView p={p} /></div>
-      {sel.id !== me && sel.role !== 'super' && <div className="card mgmt2">
-        {confirm ? <><span>{confirm === 'pin' ? `${sel.nickname}님 비밀번호를 0000으로 되돌릴까요?` : isAdmin ? `${sel.nickname}님의 관리자 자격을 뺄까요?` : `${sel.nickname}님을 관리자로 정할까요? 성도별 진도를 보고 관리할 수 있어요.`}</span>
-          <div className="row"><button className="chip" onClick={() => setConfirm(null)}>아니요</button><button className="btn" onClick={act}>네</button></div></>
-          : <><button className="linkbtn" onClick={() => setConfirm('pin')} disabled={!sel.login}>비밀번호 0000으로 되돌리기</button>
-            <button className="linkbtn" onClick={() => setConfirm('admin')}>{isAdmin ? '관리자 자격 빼기' : '관리자 자격 주기'}</button></>}
-      </div>}
+      {canManage(sel) && actions(sel)}
     </Sheet>)
   }
   // 오늘 읽은 성도 (관리자 화면에서 들어옴)
@@ -281,6 +295,16 @@ export function GroupSheet({ onClose, toast, openAccount }: { onClose: () => voi
           <span className="pv2"><b>{pct(all, ALL_CH)}%</b><span className="pt"><i style={{ width: pct(all, ALL_CH) + '%' }} /></span></span></button>)}</div>}
     </Sheet>)
   }
+  // 성도 관리 (관리자): 이름을 누르면 할 일이 펼쳐져요
+  if (view === 'manage' && admin) return (<Sheet onClose={onClose}>{back(() => { setOpenM(null); setView('home') }, '뒤로')}
+    <h2 className="gname">성도 관리</h2>{head}
+    <div className="mglist">{members.map(m => { const open = openM === m.id
+      return (<div key={m.id} className={'mgrow' + (open ? ' open' : '')}>
+        <button onClick={() => { setConfirm(null); setOpenM(open ? null : m.id) }} disabled={!canManage(m)} aria-expanded={open}>
+          <span><b>{m.nickname}<RoleBadge r={m.role} /></b><small>{m.id === me ? '나' : m.login || (m.role === 'super' ? '' : '예전 계정')}</small></span>{canManage(m) && <i aria-hidden="true">{open ? '⌃' : '⌄'}</i>}</button>
+        {open && actions(m)}
+      </div>) })}</div>
+  </Sheet>)
   // 처음 화면
   return (<Sheet onClose={onClose}>
     <h2>학장교회</h2>{head}
@@ -291,6 +315,9 @@ export function GroupSheet({ onClose, toast, openAccount }: { onClose: () => voi
       <button className="bigbtn" onClick={() => setView('members')}>
         <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></svg>
         <span><b>성도별 진도</b><small>성경을 몇 % 읽었는지</small></span><i aria-hidden="true">›</i></button>
+      <button className="bigbtn" onClick={() => setView('manage')}>
+        <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 11h6M19 8v6" /></svg>
+        <span><b>성도 관리</b><small>관리자 자격 주기 · 내보내기</small></span><i aria-hidden="true">›</i></button>
     </div> : <TodayList members={members} me={me} />}
   </Sheet>)
 }
@@ -367,5 +394,5 @@ function AppVersion({ toast }: { toast: (m: string) => void }) {
       else toast('최신 버전이에요')
     } catch { toast('인터넷 연결을 확인해 주세요') } finally { setBusy(false) }
   }
-  return (<div className="appver"><span>앱 버전 {__APP_VERSION__}</span><button className="linkbtn" disabled={busy} onClick={check}>{busy ? '확인 중…' : '새 버전 확인'}</button></div>)
+  return (<div className="appver"><span>앱 버전 {__APP_VERSION__}<br /><small>낱말 뜻풀이 출처: 우리말샘(국립국어원, CC BY-SA)</small></span><button className="linkbtn" disabled={busy} onClick={check}>{busy ? '확인 중…' : '새 버전 확인'}</button></div>)
 }

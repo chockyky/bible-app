@@ -171,7 +171,7 @@ export function DictBody({ ch, h, onGo, quote = true }: { ch: Chapter; h: HLItem
     {tCards.map(termCard)}
     {gNotes.filter(t => !cards.some(c => !c.name && c.surf.includes(t.w))).map(t => <div className="dict" key={'g' + t.w}><h3>{t.w}<span>옛 말투</span></h3><p className="pdesc">{t.d}</p></div>)}
     {!loading && !cards.length && !tCards.length && !multi.length && <p className="empty">칠한 부분에서 사전에 있는 단어를 찾지 못했어요.</p>}
-    {(hasDict || cards.length > 0) && <p className="src">뜻풀이: 우리말샘(국립국어원, CC BY-SA) · 인물·지명·성경 용어: 말씀동행{cards.some(c => c.ord) ? ' · 맨 위 뜻은 이 구절의 문맥으로 고른 것이에요' : ''}</p>}
+    {(hasDict || cards.length > 0) && <p className="src">혹시 사실과 다른 부분이 있으면 <b>내 정보 → 문의 · 건의하기</b>로 알려 주세요.</p>}
     {near.length > 0 && <><div className="sub">이 절의 다른 성경 용어</div>{near.slice(0, 6).map(termCard)}</>}
     {notes.length > 0 && <><div className="sub">개역한글 각주</div>{notes.map(n => <div className="dict" key={n}><p>{n}</p></div>)}</>}
   </>)
