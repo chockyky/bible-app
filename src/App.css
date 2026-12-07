@@ -674,6 +674,42 @@ select.field{appearance:auto;width:100%}
 .mgmt2{display:grid;gap:8px;justify-items:start;margin-top:12px}
 .mgmt2 .row{justify-self:stretch;justify-content:flex-end;display:flex;gap:8px}
 /* 모아보기: 책 · 색 · 순서 */
-.phr{flex-wrap:wrap;justify-content:flex-end}
 .hlcard .ref{display:flex;gap:8px}
 .hdate{margin-left:auto;white-space:nowrap}
+.fsum{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:-2px 0 12px}
+.fsum>span{font:500 13px var(--ui);color:var(--muted);min-width:0}
+.fsum .linkbtn{margin-left:4px;color:var(--accent)}
+.fbtn{gap:6px;padding:8px 14px;font-weight:700}
+.fcount{display:inline-grid;place-items:center;min-width:18px;height:18px;border-radius:9px;background:var(--accent);color:var(--bg);font:700 11px var(--ui);padding:0 5px}
+.fscrim{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:41}
+.fpanel{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:min(560px,100%);max-height:82vh;overflow:auto;z-index:42;background:var(--surface);border-radius:18px 18px 0 0;box-shadow:var(--shadow);padding:6px 16px calc(14px + env(safe-area-inset-bottom,0px))}
+.fpanel .sub{margin-top:14px}
+.fseg{display:flex;width:100%}
+.fseg button{flex:1;padding:10px 0;font-size:15px}
+.fpanel .chips{flex-wrap:wrap;gap:8px}
+.fpanel .chip[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--surface));font-weight:700}
+.fpanel .chip small{color:var(--muted);font-weight:500}
+.fbooks{max-height:30vh;overflow:auto}
+.fpfoot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:16px}
+.fpfoot .btn{padding:13px 26px;font-size:15px}
+/* 기록: 날마다 카드 하나, 방식마다 한 줄 */
+.lgseg{display:flex;width:100%;margin-bottom:4px}
+.lgseg button{flex:1;padding:8px 0}
+.lgday h3{font:700 13px var(--ui);color:var(--muted);margin:18px 2px 6px}
+.lgcard{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.lgrow+.lgrow{border-top:1px solid var(--line)}
+.lghead{display:grid;grid-template-columns:3.4em minmax(0,1fr) auto 1em;gap:10px;align-items:center;width:100%;border:0;background:none;color:var(--fg);text-align:left;padding:13px 14px;cursor:pointer;font:inherit}
+.lghead .mk{font:700 13px var(--ui);color:var(--mc);white-space:nowrap}
+.lghead .mk::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--mc);margin-right:6px;vertical-align:1px}
+.lghead .rg{font:600 15px var(--ui)}
+.lghead .tm,.lgsit .tm{font:500 12px var(--ui);color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.lghead .chev{color:var(--muted);font-size:12px;text-align:center}
+.lgsits{display:grid;padding:0 14px 8px calc(3.4em + 24px)}
+.lgsit{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;border:0;border-top:1px dashed var(--line);background:none;color:var(--fg);text-align:left;padding:9px 0;cursor:pointer;font:inherit}
+.lgsit .rg{font:500 14px var(--ui)}
+.lgsit .go{font:500 12px var(--ui);color:var(--accent);white-space:nowrap}
+.lgsit .ck{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font:700 12px var(--ui);color:#fff}
+.lgsit.picked .ck{background:var(--accent);border-color:var(--accent)}
+.lgsit:has(.ck){grid-template-columns:auto auto minmax(0,1fr)}
+@media (max-width:420px){ .lgsits{padding-left:14px} }
+.fpfoot .linkbtn{white-space:nowrap;color:var(--muted)}

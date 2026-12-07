@@ -1,7 +1,7 @@
 // 로그인·가입(이름만), 내 정보, 학장교회 그룹(오늘 읽은 성도 · 성도별 진도)
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { changePin, cloudReady, loginNames, loginOf, sb, signIn, signInEmail, signOut, signUpName, syncState, syncSubscribe } from '../lib/sync'
-import { Sheet, chapterRanges, dayLabel, span } from './Sheets'
+import { Sheet, chapterRanges, dayLabel, dayTitle, span } from './Sheets'
 import { tut } from '../lib/tut'
 import { saveSettings, settings, type Log } from '../lib/model'
 import { BOOKS } from '../data/books'
@@ -168,9 +168,7 @@ export function AccountSheet({ onClose, toast, onTutorial }: { onClose: () => vo
 // ---------- 학장교회 그룹 ----------
 type Member = { id: string; nickname: string; login: string | null; role: string }
 type Row = { user_id: string; data: Log }
-const WD = '일월화수목금토'
 const dayStart = (t: number) => new Date(t).setHours(0, 0, 0, 0)
-const dayTitle = (t: number) => { const d = new Date(t), l = dayLabel(t); return `${l.includes('월') ? l : `${l} · ${d.getMonth() + 1}월 ${d.getDate()}일`} (${WD[d.getDay()]})` }
 
 /** 그 날 '읽기'를 한 성도: 가장 먼저 읽은 사람부터, 사람마다 하루치를 하나로 */
 function TodayList({ members, me }: { members: Member[]; me: string }) {

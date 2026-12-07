@@ -1,9 +1,11 @@
+import { createPortal } from 'react-dom'
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { BOOKS, bookName, loadBook, makeChapter, unit, type Chapter } from '../lib/bible'
 import { allHLs, deleteHL, deleteLog, hlText, logs, pal, saveSettings, settings, updateHL, type HLItem, type LogItem, type Mode } from '../lib/model'
 import { DictBody } from './Dict'
 import { tut } from '../lib/tut'
 import { BibleSearch } from './Search'
+import { VCOUNT } from '../data/vcount'
 
 /** On PC the same screens render inside the right-hand panel instead of a bottom sheet. */
 export const InPanel = createContext(false)
@@ -127,6 +129,7 @@ export function CollectPanel({ onGo, toast }: { onGo: (b: number, c: number, v: 
   const pickBk = (n: number | null) => { setBk(n); try { localStorage.setItem('md.colBook', n ? String(n) : '') } catch { /* */ } }
   const pickOrd = (o: Order) => { setOrd(o); try { localStorage.setItem('md.colOrder', o) } catch { /* */ } }
   const [edit, setEdit] = useState(false)
+  const [fOpen, setFOpen] = useState(false)
   const [openId, setOpenId] = useState<string | null>(null)
   const [act, setAct] = useState<'dict' | 'color' | 'memo' | null>(null)
   const [memo, setMemo] = useState('')
@@ -148,26 +151,26 @@ export function CollectPanel({ onGo, toast }: { onGo: (b: number, c: number, v: 
   const books = [...new Set(every.map(h => h.b))].sort((x, y) => x - y)
   const toggle = (h: HLItem) => { if (openId === h.id) { setOpenId(null); setAct(null) } else { setOpenId(h.id); setAct(null); setMemo(h.memo || '') } }
   return (<>
-    <div className="ph"><h2>모아보기</h2>
-      {!edit && <div className="phr">
-        <Pop aria="책으로 골라 보기" right={false} label={<>{bk ? <>{bookName(bk)} <small>{every.filter(h => h.b === bk).length}</small></> : '모든 책'} ▾</>}>
-          {close => <>
-            <button role="menuitem" aria-checked={!bk} onClick={() => { pickBk(null); close() }}>모든 책<small>{every.length}</small></button>
-            {books.map(b => <button key={b} role="menuitem" aria-checked={bk === b} onClick={() => { pickBk(b); close() }}>{bookName(b)}<small>{every.filter(h => h.b === b).length}</small></button>)}
-          </>}
-        </Pop>
-        <Pop aria="색으로 골라 보기" label={<>{f ? <><span className="dot" style={{ background: `var(--dot-${f})` }} />{pal(f).name}</> : '전체'} <small>{f ? all.filter(h => h.color === f).length : all.length}</small> ▾</>}>
-          {close => <>
-            <button role="menuitem" aria-checked={!f} onClick={() => { setF(null); close() }}>전체<small>{all.length}</small></button>
-            {palette.map(p => <button key={p.key} role="menuitem" aria-checked={f === p.key} onClick={() => { setF(p.key); close() }}><span className="dot" style={{ background: `var(--dot-${p.key})` }} />{p.name}<small>{all.filter(h => h.color === p.key).length}</small></button>)}
-          </>}
-        </Pop>
-        <Pop aria="순서" label={<>{ORDERS.find(o => o[0] === ord)![1]} ▾</>}>
-          {close => ORDERS.map(([k, t, d]) => <button key={k} role="menuitem" aria-checked={ord === k} onClick={() => { pickOrd(k); close() }}>{t}<small>{d}</small></button>)}
-        </Pop>
-        <Pop aria="모아보기 메뉴" label="⋯">{close => <button role="menuitem" onClick={() => { setEdit(true); close() }}>✎ 형광펜 종류 편집</button>}</Pop>
-      </div>}
-    </div>
+    <div className="ph"><h2>모아보기</h2></div>
+    {!edit && <div className="fsum">
+      <span>{[bk && bookName(bk), f && pal(f).name, ORDERS.find(o => o[0] === ord)![1]].filter(Boolean).join(' · ')} · {list.length}개
+        {(bk || f) && <button className="linkbtn" onClick={() => { pickBk(null); setF(null) }}>모두 보기</button>}</span>
+      <button className="chip fbtn" aria-expanded={fOpen} onClick={() => setFOpen(true)}>
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
+        골라 보기{(bk || f || ord !== 'bible') ? <b className="fcount">{[bk, f, ord !== 'bible'].filter(Boolean).length}</b> : null}</button>
+    </div>}
+    {fOpen && createPortal(<><div className="fscrim" onClick={() => setFOpen(false)} />
+      <div className="fpanel" role="dialog" aria-label="골라 보기">
+        <div className="sub">순서</div>
+        <div className="seg fseg">{ORDERS.map(([k, t]) => <button key={k} aria-pressed={ord === k} onClick={() => pickOrd(k)}>{t}</button>)}</div>
+        <div className="sub">색</div>
+        <div className="chips"><button className="chip big" aria-pressed={!f} onClick={() => setF(null)}>전체 <small>{all.length}</small></button>
+          {palette.map(p => <button key={p.key} className="chip big" aria-pressed={f === p.key} onClick={() => setF(p.key)}><span className="dot" style={{ background: `var(--dot-${p.key})` }} />{p.name} <small>{all.filter(h => h.color === p.key).length}</small></button>)}</div>
+        <div className="sub">책</div>
+        <div className="chips fbooks"><button className="chip big" aria-pressed={!bk} onClick={() => pickBk(null)}>모든 책 <small>{every.length}</small></button>
+          {books.map(b => <button key={b} className="chip big" aria-pressed={bk === b} onClick={() => pickBk(b)}>{bookName(b)} <small>{every.filter(h => h.b === b).length}</small></button>)}</div>
+        <div className="fpfoot"><button className="linkbtn" onClick={() => { setFOpen(false); setEdit(true) }}>✎ 형광펜 종류 편집</button><button className="btn" onClick={() => setFOpen(false)}>다 됐어요</button></div>
+      </div></>, document.body)}
     {edit ? <div className="card"><PaletteEditor onDone={() => setEdit(false)} /></div> : <>
       {list.length ? <div className="cards">{list.slice(0, 300).map(h => { const ch = chs(`${h.b}:${h.c}`); if (!ch) return null
         let v = ch.offs.length - 1; while (v > 0 && ch.offs[v] > h.s) v--
@@ -211,15 +214,18 @@ export const logRef = (l: { b: number; c: number; verses: number[] }) => refOf(l
 /** "창세기 1–3장, 마태복음 1장" from a set of chapters */
 export function chapterRanges(chs: { b: number; c: number }[]) {
   const u = [...new Map(chs.map(x => [x.b * 1000 + x.c, x])).values()].sort((x, y) => x.b - y.b || x.c - y.c)
-  const out: string[] = []; let i = 0
+  const by = new Map<number, string[]>(); let i = 0
   while (i < u.length) {
     let j = i; while (j + 1 < u.length && u[j + 1].b === u[i].b && u[j + 1].c === u[j].c + 1) j++
-    const b = u[i].b, nm = BOOKS[b - 1].name
-    out.push(i === j ? `${nm} ${u[i].c}${unit(b)}` : `${nm} ${u[i].c}–${u[j].c}${unit(b)}`)
+    const b = u[i].b; if (!by.has(b)) by.set(b, [])
+    by.get(b)!.push(i === j ? `${u[i].c}` : `${u[i].c}–${u[j].c}`)
     i = j + 1
   }
-  return out.join(', ')
+  return [...by.entries()].map(([b, segs]) => `${BOOKS[b - 1].name} ${segs.join(', ')}${unit(b)}`).join(', ')
 }
+const WD = '일월화수목금토'
+/** '오늘 · 12월 7일 (월)', '12월 5일 (토)' */
+export const dayTitle = (t: number) => { const d = new Date(t), l = dayLabel(t); return `${l.includes('월') ? l : `${l} · ${d.getMonth() + 1}월 ${d.getDate()}일`} (${WD[d.getDay()]})` }
 export const dayKey = (t: number) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 export type DaySum = { day: string; start: number; modes: { mode: Mode; ranges: string; start: number; end: number; items: LogItem[] }[] }
 /** group records by day, then by 읽음/들음/필사/낭독 */
@@ -236,6 +242,9 @@ export function summarize<T extends Omit<LogItem, 'id'> & { id: string }>(list: 
 }
 export const span = (a: number, b: number) => { const x = hm(a), y = hm(b); return x === y ? x : `${x} ~ ${y.replace(x.slice(0, 2), '').trim()}` }
 
+/** 한 번 앉아서 한 부분: 장을 다 했으면 '창세기 3장', 아니면 '창세기 3:1–11' */
+const sitRef = (l: LogItem) => l.verses.length >= (VCOUNT[l.b - 1]?.[l.c - 1] || 999) ? `${bookName(l.b)} ${l.c}${unit(l.b)}` : logRef(l)
+type LogRow = { k: string; label: string; color: string; ranges: string; start: number; items: LogItem[] }
 export function LogSheet({ onClose, onOpen }: { onClose: () => void; onOpen: (l: LogItem) => void }) {
   const [f, setF] = useState<string | null>(null)
   const [edit, setEdit] = useState(false)
@@ -243,35 +252,44 @@ export function LogSheet({ onClose, onOpen }: { onClose: () => void; onOpen: (l:
   const [confirm, setConfirm] = useState(false)
   const [openK, setOpenK] = useState<string | null>(null)
   const list = logs().filter(l => !f || l.mode === f).slice(0, 400)
-  const days = summarize(list)
+  // 날마다: 읽음·들음·필사·낭독 한 줄씩, 복습은 따로 한 줄
+  const byDay = new Map<string, LogItem[]>()
+  list.forEach(l => { const k = dayKey(l.start); if (!byDay.has(k)) byDay.set(k, []); byDay.get(k)!.push(l) })
+  const days = [...byDay.entries()].sort((a, b) => a[0] < b[0] ? 1 : -1).map(([day, ls]) => {
+    const rows: LogRow[] = []
+    const add = (k: string, label: string, color: string, it: LogItem[]) => { if (!it.length) return; it.sort((a, b) => a.start - b.start); rows.push({ k: day + k, label, color, ranges: chapterRanges(it), start: it[0].start, items: it }) }
+    MODES.forEach(m => add(m, MODE[m].k, `var(--m-${m})`, ls.filter(l => l.mode === m && !l.reviewOf)))
+    add('rv', '복습', 'var(--accent)', ls.filter(l => l.reviewOf))
+    return { day, t: ls[0].start, rows }
+  })
   const toggle = (id: string) => { const n = new Set(sel); n.has(id) ? n.delete(id) : n.add(id); setSel(n); setConfirm(false) }
   const finish = () => { setEdit(false); setSel(new Set()); setConfirm(false) }
   return (<Sheet onClose={onClose}>
     <div className="ph"><h2>기록</h2>{list.length > 0 && <button className="chip" aria-pressed={edit} onClick={() => edit ? finish() : setEdit(true)}>{edit ? '완료' : '편집'}</button>}</div>
-    <div className="chips"><button className="chip" aria-pressed={!f} onClick={() => setF(null)}>전체</button>
-      {(Object.keys(MODE) as (keyof typeof MODE)[]).map(k => <button key={k} className="chip" aria-pressed={f === k} onClick={() => setF(k)}><span className="dot" style={{ background: `var(--m-${k})` }} />{MODE[k].k}</button>)}</div>
-    {!list.length && <p className="empty">아직 기록이 없어요. 읽거나 듣거나 필사·낭독하면 여기에 하루 단위로 쌓여요. 줄을 누르면 그때 한 부분을 다시 읽거나 필사로 확인할 수 있어요.</p>}
+    <div className="seg lgseg"><button aria-pressed={!f} onClick={() => setF(null)}>전체</button>
+      {MODES.map(k => <button key={k} aria-pressed={f === k} onClick={() => setF(k)}>{MODE[k].k}</button>)}</div>
+    {!list.length && <p className="empty">아직 기록이 없어요. 읽거나 듣거나 필사·낭독하면 여기에 하루 단위로 쌓여요. 줄을 누르면 그때 읽은 부분을 다시 볼 수 있어요.</p>}
     {edit && list.length > 0 && <div className="selbar">
       <button className="chip" onClick={() => { setSel(sel.size === list.length ? new Set() : new Set(list.map(l => l.id))); setConfirm(false) }}>{sel.size === list.length ? '선택 해제' : '전체 선택'}</button>
       <span>{sel.size}개 선택</span>
       <button className={'btn danger' + (confirm ? ' sure' : '')} disabled={!sel.size}
         onClick={() => { if (!confirm) { setConfirm(true); return } sel.forEach(id => deleteLog(id)); finish() }}>{confirm ? `${sel.size}개 정말 삭제` : '삭제'}</button>
     </div>}
-    {days.map(d => (<div key={d.day} className="dayblk">
-      <div className="lg-day">{dayLabel(d.start)}</div>
-      {d.modes.map(m => { const k = d.day + m.mode, open = edit || openK === k
-        return (<div key={k} className={'sum' + (open ? ' open' : '')} style={{ ['--mc' as any]: `var(--m-${m.mode})` }}>
-          <button className="sumrow" onClick={() => setOpenK(openK === k ? null : k)} aria-expanded={open}>
-            <span className="mk">{MODE[m.mode].k}</span><span className="rg">{m.ranges}</span><span className="tm">{span(m.start, m.end)}</span>
+    {days.map(d => (<section key={d.day} className="lgday">
+      <h3>{dayTitle(d.t)}</h3>
+      <div className="lgcard">{d.rows.map(r => { const open = edit || openK === r.k
+        return (<div key={r.k} className={'lgrow' + (open ? ' open' : '')} style={{ ['--mc' as any]: r.color }}>
+          <button className="lghead" onClick={() => setOpenK(openK === r.k ? null : r.k)} aria-expanded={open}>
+            <span className="mk">{r.label}</span><span className="rg">{r.ranges}</span><span className="tm">{hm(r.start)}</span><span className="chev" aria-hidden="true">{open ? '⌃' : '⌄'}</span>
           </button>
-          {open && <div className="sumitems">{m.items.map(l => { const rv = l.reviewed || {}
-            return (<div key={l.id} className={'lg sub' + (edit ? ' editing' : '') + (sel.has(l.id) ? ' picked' : '')} onClick={() => edit ? toggle(l.id) : onOpen(l)}>
+          {open && <div className="lgsits">{r.items.map(l => { const rv = l.reviewed || {}
+            return (<button key={l.id} className={'lgsit' + (sel.has(l.id) ? ' picked' : '')} onClick={() => edit ? toggle(l.id) : onOpen(l)}>
               {edit && <span className="ck" aria-hidden="true">{sel.has(l.id) ? '✓' : ''}</span>}
-              <span className="tm">{hm(l.start)}</span><span className="rg">{logRef(l)}</span>
-              <span className="go">{rv.read || rv.pilsa ? '복습 ✓' : l.reviewOf ? '복습' : edit ? '' : '다시 보기 ›'}</span>
-            </div>) })}</div>}
-        </div>) })}
-    </div>))}
+              <span className="tm">{hm(l.start)}</span><span className="rg">{sitRef(l)}</span>
+              {!edit && <span className="go">{rv.read || rv.pilsa ? '복습함 ✓' : '다시 보기 ›'}</span>}
+            </button>) })}</div>}
+        </div>) })}</div>
+    </section>))}
   </Sheet>)
 }
 
