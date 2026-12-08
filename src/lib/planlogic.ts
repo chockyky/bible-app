@@ -5,7 +5,8 @@ import { GRACE_DAYS, addDays, calDate, calDay, diffDays, relDate, relDay, relEnd
 /** 한 번의 통독(시작부터 완독·중단까지). 1년 통독은 해마다 하나 */
 export type Run = {
   id: string; planId: string; created: number
-  start?: YMD          // 시작일형: 1일차 날짜
+  start?: YMD          // 시작일형: 1일차 날짜 (일정을 다시 맞추면 바뀌어요)
+  from?: YMD           // 일정을 다시 맞춘 적이 있으면 처음 시작한 날
   year?: number        // 날짜 고정형: 연도
   joined: YMD          // 처음 쓴 날 (날짜 고정형에서 그 전 날은 '참여 전')
   status: 'active' | 'done' | 'stopped'
@@ -89,7 +90,32 @@ export const stopRun = (run: Run, today: YMD): Run => ({ ...run, status: 'stoppe
 export const ackGrace = (run: Run): Run => ({ ...run, graceAck: true })
 /** 유예기간까지 지나서 물어봐야 할 때 */
 export const askGrace = (v: View) => v.phase === 'expired' && v.run.status === 'active' && !v.run.graceAck
+/** 처음 시작한 날 */
+export const startedOn = (r: Run) => r.from ?? r.start ?? r.joined
 /** 완독까지 걸린 날 수 */
-export const takenDays = (r: Run) => r.doneAt ? diffDays(r.start ?? r.joined, r.doneAt) + 1 : 0
+export const takenDays = (r: Run) => r.doneAt ? diffDays(startedOn(r), r.doneAt) + 1 : 0
+/** 가장 길게 이어서 읽은 날 수 */
+export function bestStreak(done: Set<number>, length: number) {
+  let b = 0, c = 0
+  for (let d = 1; d <= length; d++) if (done.has(d)) { c++; if (c > b) b = c } else c = 0
+  return b
+}
+
+/** 하루를 마친 뒤 이어서 읽을 날: 밀린 날 → 오늘 → 그다음 날 (다 읽었으면 null) */
+export function nextUp(v: View, day: number): { day: number; kind: 'late' | 'today' | 'next' } | null {
+  const L = v.plan.length
+  const late = v.late.find(d => d !== day && !v.done.has(d))
+  if (late) return { day: late, kind: 'late' }
+  if (v.today >= 1 && v.today <= L && v.today !== day && !v.done.has(v.today)) return { day: v.today, kind: 'today' }
+  for (let d = day + 1; d <= L; d++) if (!v.done.has(d)) return { day: d, kind: 'next' }
+  return null
+}
+
+/** 일정 다시 맞추기(시작일형만): 밀린 첫날이 오늘이 되게 시작일을 옮겨요. 읽은 기록은 그대로, 끝나는 날만 늦어져요 */
+export function shiftRun(v: View, today: YMD): Run | null {
+  if (v.plan.type !== 'relative' || !v.late.length || v.run.status !== 'active') return null
+  const { graceAck: _g, ...r } = v.run
+  return { ...r, start: addDays(today, -(v.late[0] - 1)), from: startedOn(v.run) }
+}
 /** 시작일형 종료 예정일 */
 export const planEnd = (plan: Plan, start: YMD) => relEnd(start, plan.length)

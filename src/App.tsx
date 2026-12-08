@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import './App.css'
 import { VCOUNT } from './data/vcount'
-import { BOOKS, audioUrl, loadBook, loadTimings, makeChapter, nextChapter, prevChapter, unit, type Chapter, type Timing } from './lib/bible'
+import { BOOKS, audioUrl, isNoVerse, loadBook, loadTimings, makeChapter, nextChapter, prevChapter, unit, type Chapter, type Timing } from './lib/bible'
 import { getVersion, subscribe } from './lib/items'
 import { applyTheme, endLive, getRD, lastPlace, logs, markReviewed, pal, saveSettings, settings, track, type HLItem, type LogItem, type Mode } from './lib/model'
 import ReadView from './components/ReadView'
@@ -17,12 +17,12 @@ import { cloudReady } from './lib/sync'
 import { busy } from './lib/busy'
 import { FontButton, usePinchFont } from './components/FontControl'
 import { IcBook, IcCal, IcDown, IcHistory, IcLeft, IcMarker, IcRight, IcUser, IcUsers } from './components/Icons'
-import Tongdok, { type TdFocus, type TdOpen } from './components/Tongdok'
+import Tongdok, { liveViews, nextLabel, type TdFocus, type TdOpen } from './components/Tongdok'
 import { pieces, rangeText, type Piece, type Plan } from './lib/plans.ts'
-import { verseIdx, idxOf } from './lib/planload'
+import { loadPlans, verseIdx, idxOf } from './lib/planload'
 import { dateLabel, seoulToday } from './lib/plandate.ts'
-import { view as tdView } from './lib/planlogic.ts'
-import { doneOf, runsOf, setDone } from './lib/planstore'
+import { nextUp, todayDay, view as tdView } from './lib/planlogic.ts'
+import { carryYear, doneOf, hasRuns, runsOf, setDone } from './lib/planstore'
 
 type SheetKind = null | 'books' | 'tongdok' | 'log' | 'collect' | 'group' | 'account' | { memo: HLItem } | { dict: HLItem }
 type LeftTab = 'books' | 'tongdok' | 'log' | 'group' | 'account'
@@ -53,7 +53,18 @@ export default function App() {
   const [review, setReview] = useState<Review | null>(null)
   const [td, setTdState] = useState<{ plan: Plan; runId: string; day: number } | null>(null)   // 통독으로 읽는 중인 날
   const [tdFocus, setTdFocus] = useState<TdFocus | null>(null)
-  const [tdHeard, setTdHeard] = useState(false)
+  // 통독 분량을 다 했을 때 묻는 창: 다 들음 · 다 체크함 · 다 씀 → 완료하면 'done'(다음 할 일)
+  const [tdAsk, setTdAsk] = useState<null | 'heard' | 'checked' | 'pilsa' | 'done'>(null)
+  const [tdPlans, setTdPlans] = useState<Plan[] | null>(null)   // 성경 화면의 '오늘 통독' 줄에 써요 (통독을 시작한 사람만 받아요)
+  useEffect(() => { if (!tdPlans && hasRuns()) loadPlans().then(setTdPlans, () => {}) }, [ver, tdPlans])
+  useEffect(() => { if (tdPlans) carryYear(tdPlans, seoulToday()) }, [tdPlans])
+  const [tdHide, setTdHide] = useState(() => lsGet('md.tdHide', ''))
+  // 체크하면서 읽기로 그날 마지막 장의 범위를 다 체크하는 순간 완료를 물어요 (원래 다 체크돼 있던 장은 묻지 않아요)
+  const tdChkNow = useRef<{ k: string; all: boolean } | null>(null), tdChkWas = useRef<{ k: string; all: boolean } | null>(null)
+  useEffect(() => {
+    const n = tdChkNow.current, w = tdChkWas.current; tdChkWas.current = n
+    if (n && w && n.k === w.k && n.all && !w.all) setTdAsk('checked')
+  })
   const tdNav = useRef<{ next: Piece | null; toIdx: number } | null>(null)
   const goPieceRef = useRef<(x: Piece, play: boolean) => void>(() => {})
   const [toastMsg, setToast] = useState<string | null>(null)
@@ -285,7 +296,7 @@ export default function App() {
     const pl = () => { busy.audio = true; setPaused(false); if (!a.src.startsWith('blob:')) keepAudio(audioUrl(pos.b, pos.c)) }, pa = () => { busy.audio = false; setPaused(true) }
     const en = () => {
       const tn = tdNav.current   // 통독 중: 그날 범위 안에서만 다음 장으로, 끝나면 멈추고 완료를 물어요
-      if (tn) { if (tn.next) goPieceRef.current(tn.next, true); else { a.pause(); setTdHeard(true) } return }
+      if (tn) { if (tn.next) goPieceRef.current(tn.next, true); else { a.pause(); setTdAsk('heard') } return }
       const n = nextChapter(pos.b, pos.c); if (n) { autoplay.current = true; setPos({ b: n[0], c: n[1] }) } else toast('요한계시록까지 다 들었어요') }
     const er = () => { if (mode === 'listen') toast('이 장의 음성을 불러오지 못했어요') }
     a.addEventListener('timeupdate', tu); a.addEventListener('play', pl); a.addEventListener('pause', pa); a.addEventListener('ended', en); a.addEventListener('error', er)
@@ -376,18 +387,20 @@ export default function App() {
     } else { tdVno.current = x.from; setPos({ b: x.b, c: x.c }) }
   }
   goPieceRef.current = goPiece
-  function openTd(o: TdOpen) {
+  /** 통독 범위 열기 (keep: 필사 중에 다른 날로 넘어가면 필사 그대로) */
+  function openTd(o: TdOpen, keep?: Mode) {
     const ps = pieces(o.plan.days[o.day - 1]); if (!ps.length) return
-    setTdState({ plan: o.plan, runId: o.run.id, day: o.day }); setTdHeard(false); setReview(null); setResume(null)
-    const m: Mode = o.listen ? 'listen' : 'read'
+    setTdState({ plan: o.plan, runId: o.run.id, day: o.day }); setTdAsk(null); setReview(null); setResume(null)
+    const m: Mode = o.listen ? 'listen' : keep === 'pilsa' || keep === 'listen' ? keep : 'read'
     if (mode !== m) setMode(m); else if (!o.listen) au.current.pause()
     goPiece(ps[0], o.listen)
   }
-  function markTd() {
+  /** 그날 완료. 창에서 눌렀으면 창이 '다음 할 일'로 바뀌어요 */
+  function markTd(fromAsk = false) {
     const t = td, r = t && runsOf(t.plan.id).find(x => x.id === t.runId); if (!t || !r) return
-    setTdHeard(false)
-    if (setDone(t.plan, r, t.day, true, seoulToday())) { setTdState(null); setTdFocus({ planId: t.plan.id, celebrate: r.id }); open('tongdok') }
-    else toast(`${t.day}일차를 다 읽었어요 ✓`)
+    if (setDone(t.plan, r, t.day, true, seoulToday())) { setTdAsk(null); setTdState(null); setTdFocus({ planId: t.plan.id, celebrate: r.id }); open('tongdok') }
+    else if (fromAsk && mode === 'listen' && !withRead) setTdAsk('done')   // 듣기만 할 때는 장 끝 카드가 없어서 창에서 다음 할 일을 보여 줘요
+    else { setTdAsk(null); toast(`${t.day}일차 완료 ✓`); if (fromAsk) setTimeout(() => document.querySelector('.tddone')?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 80) }
   }
 
   if (!ch) return <div className="loading">{loadErr
@@ -403,26 +416,52 @@ export default function App() {
   const tdDay = td ? td.plan.days[td.day - 1] : null
   const tdPs = td ? pieces(tdDay!) : []
   const tdIdx = td && tdRun ? tdPs.findIndex(x => x.b === ch.b && x.c === ch.c) : -1
-  const inTd = tdIdx >= 0 && (mode === 'read' || mode === 'listen')
+  const inTd = tdIdx >= 0 && (mode === 'read' || mode === 'listen' || mode === 'pilsa')
   const tdPiece = inTd ? tdPs[tdIdx] : null
   const tdDone = !!(td && tdRun && doneOf(tdRun.id).has(td.day))
+  const tdV = td && tdRun ? tdView(td.plan, tdRun, doneOf(tdRun.id), seoulToday()) : null
+  const tdNext = tdDone && tdV ? nextUp(tdV, td!.day) : null
+  const goTdNext = () => { if (td && tdRun && tdNext) openTd({ plan: td.plan, run: tdRun, day: tdNext.day, listen: mode === 'listen' }, mode) }
   tdNav.current = tdPiece ? { next: tdPs[tdIdx + 1] ?? null, toIdx: tdPiece.to !== null ? idxOf(ch.verses, tdPiece.to) : Infinity } : null
   const prev = inTd ? (tdIdx > 0 ? [tdPs[tdIdx - 1].b, tdPs[tdIdx - 1].c] as [number, number] : null) : prevChapter(ch.b, ch.c)
   const next = inTd ? (tdIdx < tdPs.length - 1 ? [tdPs[tdIdx + 1].b, tdPs[tdIdx + 1].c] as [number, number] : null) : nextChapter(ch.b, ch.c)
+  let chkAll = false
+  if (inTd && !next && !tdDone && mode === 'read' && s.checkRead && !reviewHere && tdPiece) {
+    const rd = getRD(ch.b, ch.c), f = tdPiece.from ?? 1, t = tdPiece.to ?? Infinity
+    chkAll = ch.verses.every((vv, vi) => isNoVerse(ch, vi) || (vv[1] || vv[0]) < f || vv[0] > t || rd.v.includes(vi))
+  }
+  tdChkNow.current = inTd && !next && td ? { k: `${td.day}:${ch.b}:${ch.c}`, all: chkAll } : null
   /** 장 넘기기: 통독 중이면 그날 범위의 장으로 (범위 시작 절로 이동) */
   const goCh = (t: [number, number], play = false) => { const x = inTd ? tdPs.find(y => y.b === t[0] && y.c === t[1]) : null; if (x) goPiece(x, play); else { if (play) autoplay.current = true; go(t[0], t[1]) } }
-  const moveTd = (d: number) => { if (td && tdRun) openTd({ plan: td.plan, run: tdRun, day: td.day + d, listen: false }) }
-  const tdBar = td && tdRun && tdDay && (mode === 'read' || mode === 'listen') && (
+  const moveTd = (d: number) => { if (td && tdRun) openTd({ plan: td.plan, run: tdRun, day: td.day + d, listen: mode === 'listen' && !au.current.paused }, mode) }
+  const tdBar = td && tdRun && tdDay && (mode === 'read' || mode === 'listen' || mode === 'pilsa') && (
     <div className="tdnav" role="navigation" aria-label="통독">
       <button className="tdarrow" aria-label="전날 분량" disabled={td.day <= 1} onClick={() => moveTd(-1)}><IcLeft /></button>
       <button className="tdlabel" aria-label="통독 달력 열기" onClick={() => { setTdFocus({ planId: td.plan.id, day: td.day }); open('tongdok') }}>
-        <small>{td.plan.title} · {td.day}일차 · {dateLabel(tdView(td.plan, tdRun, doneOf(tdRun.id), seoulToday()).dateOf(td.day), false)}{tdDone ? ' · ✓ 완료' : ''}</small>
+        <small>{td.plan.title} · {td.day}일차 · {dateLabel(tdV!.dateOf(td.day), false)}{tdDone ? ' · ✓ 완료' : ''}</small>
         <b>{rangeText(tdDay)}<IcDown /></b>
       </button>
       <button className="tdarrow" aria-label="다음날 분량" disabled={td.day >= td.plan.length} onClick={() => moveTd(1)}><IcRight /></button>
-      <button className="tdx" aria-label="통독 그만 보기" title="통독 그만 보기" onClick={() => { setTdState(null); setTdHeard(false) }}>✕</button>
+      <button className="tdx" aria-label="통독 그만 보기" title="통독 그만 보기" onClick={() => { setTdState(null); setTdAsk(null) }}>✕</button>
       {inTd ? tdPs.length > 1 && <div className="tdstep">{tdIdx + 1} / {tdPs.length}{unit(ch.b)}{tdPiece && (tdPiece.from || tdPiece.to) ? ` · ${tdPiece.from ?? 1}~${tdPiece.to ?? '끝'}절` : ''}</div>
         : <button className="tdreturn" onClick={() => goPiece(tdPs[0], false)}>통독 범위로 돌아가기 ›</button>}
+    </div>)
+  // 그날 마지막 장 끝: 완료 버튼, 완료했으면 다음 할 일 하나
+  const tdEnd = td && tdDay && (tdDone
+    ? <div className="tddone"><b>✓ {td.day}일차 완료</b>{tdNext && <div className="row"><button className="btn" onClick={goTdNext}>{nextLabel(tdV!, tdNext)}</button></div>}</div>
+    : <button className="nextbtn tdfin" onClick={() => markTd()}><span><small>{td.day}일차 · {rangeText(tdDay)}</small>{mode === 'pilsa' ? '다 썼어요' : '다 읽었어요'}</span><b aria-hidden="true">✓</b></button>)
+  // 성경 화면 위 '오늘 통독' 줄: 진행 중인 통독의 오늘 분량을 아직 안 했으면 (✕로 그날은 숨겨요)
+  const today = seoulToday()
+  const tdToday = !td && tdPlans && tdHide !== today && (mode === 'read' || mode === 'listen') && !reviewHere
+    ? liveViews(tdPlans, today).map(v => ({ v, day: todayDay(v) })).find(x => x.day > 0 && !x.v.done.has(x.day)) : null
+  const tdTodayBar = tdToday && (
+    <div className="tdtodaybar">
+      <button className="tdgo" onClick={() => openTd({ plan: tdToday.v.plan, run: tdToday.v.run, day: tdToday.day, listen: listening })}>
+        <small>{tdToday.day === tdToday.v.today ? '오늘 통독' : `통독 ${tdToday.day}일차`} · {tdToday.v.plan.title}</small>
+        <b>{rangeText(tdToday.v.plan.days[tdToday.day - 1])}</b>
+        <span className="go">{listening ? '듣기' : '읽기'} ›</span>
+      </button>
+      <button className="tdx" aria-label="오늘은 숨기기" title="오늘은 숨기기" onClick={() => { setTdHide(today); lsSet('md.tdHide', today) }}>✕</button>
     </div>)
   const fs = { ['--fs' as any]: (liveFs ?? s.fontSize) + 'px' }
   const palette = s.palette
@@ -463,7 +502,7 @@ export default function App() {
 
     {!page && showRead && <main>
       {reviewHere?.kind === 'read' && reviewBar}
-      {tdBar}
+      {tdBar || tdTodayBar}
       {inTd && tdIdx > 0 && tdPs[tdIdx - 1].b !== ch.b && <div className="tdbook" role="note">여기부터 {ch.name}</div>}
       <ReadView range={tdPiece ? { from: tdPiece.from, to: tdPiece.to } : null} ch={ch} ver={ver} playing={playing} listening={listening} activeId={menuH?.id || null} mark={lastMark}
         review={reviewHere ? { set: reviewHere.set, mode: reviewHere.log.mode } : null}
@@ -473,11 +512,7 @@ export default function App() {
         onSwipe={!wide ? undefined : d => { const t = d === 'next' ? next : prev; if (t) { goCh(t); toast(`${BOOKS[t[0] - 1].name} ${t[1]}${unit(t[0])}`) } }} />
       <div className="endcard">
         <div className="endtitle">{ch.name} {ch.c}{unit(ch.b)} 끝</div>
-        {inTd && !next && (tdDone
-          ? <div className="tddone"><b>✓ {td!.day}일차 분량을 다 읽었어요</b>
-              <div className="row"><button className="btn ghost" onClick={() => { setTdFocus({ planId: td!.plan.id, day: td!.day }); open('tongdok') }}>통독 달력</button>
-                {td!.day < td!.plan.length && <button className="btn" onClick={() => moveTd(1)}>다음 날 읽기</button>}</div></div>
-          : <button className="nextbtn tdfin" onClick={markTd}><span><small>{td!.day}일차 · {rangeText(tdDay!)}</small>다 읽었어요</span><b aria-hidden="true">✓</b></button>)}
+        {inTd && !next && tdEnd}
         {next && <button className="nextbtn" onClick={() => goCh(next, listening && !au.current.paused)}>
           <span><small>다음 {unit(next[0]) === '편' ? '편' : '장'}</small>{BOOKS[next[0] - 1].name} {next[1]}{unit(next[0])}</span><IcRight size={22} /></button>}
         {prev && <button className="prevbtn" onClick={() => goCh(prev)}><IcLeft size={16} />이전: {BOOKS[prev[0] - 1].name} {prev[1]}{unit(prev[0])}</button>}
@@ -485,7 +520,7 @@ export default function App() {
       </div>
     </main>}
 
-    {!page && listening && !withRead && <main>{tdBar}<div className="lcard">
+    {!page && listening && !withRead && <main>{tdBar || tdTodayBar}<div className="lcard">
       <div className="lref">{ch.name} {ch.c}{unit(ch.b)}</div>
       <div className="lnum">{!ch.verses[playing] ? '장 안내' : `${ch.verses[playing][0]}절`}</div>
       <p className="ltext">{!ch.verses[playing] ? `${ch.name} ${ch.c}${unit(ch.b)}` : ch.verses[playing][2]}</p>
@@ -494,10 +529,12 @@ export default function App() {
 
     {!page && mode === 'pilsa' && <main>
       {reviewHere?.kind === 'pilsa' && reviewBar}
+      {tdBar}
       <PilsaView key={`${ch.b}:${ch.c}:${reviewHere?.since || 0}`} ch={ch} ver={ver} review={reviewHere?.kind === 'pilsa' ? { set: reviewHere.set, since: reviewHere.since, mode: reviewHere.log.mode } : null}
-        onVerseDone={vi => track('pilsa', ch.b, ch.c, vi, reviewHere?.kind === 'pilsa' ? reviewHere.log.id : undefined)} onTapHL={h => setMenuH(h)} toast={toast} pcKey={pcKey} onCycle={cyclePen}
-        onChapterDone={() => { toast(`${ch.name} ${ch.c}${unit(ch.b)} 필사를 마쳤어요`) }} />
-      {!reviewHere && next && <div className="chnav"><span /><button className="btn ghost" onClick={() => go(next[0], next[1])}>{next[0] === ch.b ? '' : BOOKS[next[0] - 1].name + ' '}{next[1]}{unit(next[0])} 필사하기 ›</button></div>}
+        onVerseDone={vi => { track('pilsa', ch.b, ch.c, vi, reviewHere?.kind === 'pilsa' ? reviewHere.log.id : undefined); const tn = tdNav.current; if (inTd && !next && !tdDone && tn && vi >= tn.toIdx) setTdAsk('pilsa') }} onTapHL={h => setMenuH(h)} toast={toast} pcKey={pcKey} onCycle={cyclePen}
+        onChapterDone={() => { toast(`${ch.name} ${ch.c}${unit(ch.b)} 필사를 마쳤어요`); if (inTd && !next && !tdDone) setTdAsk('pilsa') }} />
+      {!reviewHere && next && <div className="chnav"><span /><button className="btn ghost" onClick={() => goCh(next)}>{next[0] === ch.b ? '' : BOOKS[next[0] - 1].name + ' '}{next[1]}{unit(next[0])} 필사하기 ›</button></div>}
+      {!reviewHere && inTd && !next && <div className="endcard">{tdEnd}</div>}
     </main>}
 
     {!page && mode === 'recite' && <main>
@@ -543,10 +580,15 @@ export default function App() {
       <span className="rs2">→ {resume.nb === resume.b && resume.nc === resume.c ? `${resume.nv + 1}절부터` : `${BOOKS[resume.nb - 1].name} ${resume.nc}${unit(resume.nb)} ${resume.nv ? resume.nv + 1 + '절부터' : '처음부터'}`}</span>
       <div className="row"><button className="btn ghost" onClick={() => setResume(null)}>아니요</button><button className="btn" onClick={acceptResume}>예, 이어서</button></div>
     </div>}
-    {tdHeard && td && !page && <div className="resume" role="dialog" aria-label="통독 분량을 다 들었어요" style={{ ['--mc' as any]: 'var(--m-listen)' }}>
-      <b>{td.day}일차 분량을 다 들었어요</b>
-      <span className="rs1">{tdDay && rangeText(tdDay)}</span>
-      <div className="row"><button className="btn ghost" onClick={() => setTdHeard(false)}>닫기</button>{!tdDone && <button className="btn" onClick={markTd}>다 읽었어요로 표시</button>}</div>
+    {tdAsk && td && !page && <div className="resume" role="dialog" aria-label={`${td.day}일차 통독`} style={{ ['--mc' as any]: `var(--m-${mode})` }}>
+      {tdAsk === 'done' || tdDone ? <>
+        <b>✓ {td.day}일차 완료</b>
+        <div className="row"><button className="btn ghost" onClick={() => setTdAsk(null)}>닫기</button>{tdNext && <button className="btn" onClick={goTdNext}>{nextLabel(tdV!, tdNext)}</button>}</div>
+      </> : <>
+        <b>{td.day}일차 분량을 다 {tdAsk === 'heard' ? '들었어요' : tdAsk === 'pilsa' ? '썼어요' : '읽었어요'}</b>
+        <span className="rs1">{tdDay && rangeText(tdDay)}</span>
+        <div className="row"><button className="btn ghost" onClick={() => setTdAsk(null)}>닫기</button><button className="btn" onClick={() => markTd(true)}>완료</button></div>
+      </>}
     </div>}
     {!wide && <nav className="tabbar" aria-label="메뉴" ref={tabRef}>
       <i className="tabind" ref={indRef} aria-hidden="true" />

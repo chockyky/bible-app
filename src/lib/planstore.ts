@@ -5,7 +5,7 @@
 import { all, get, getVersion, put, remove } from './items'
 import type { Plan } from './plans.ts'
 import { yearOf, type YMD } from './plandate.ts'
-import { newRun, settleRun, stopRun, ackGrace, type Run } from './planlogic.ts'
+import { newRun, settleRun, stopRun, ackGrace, shiftRun, type Run, type View } from './planlogic.ts'
 
 const uid = () => 'T' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
 let at = -1, runsC: Run[] = [], doneC = new Map<string, Set<number>>()
@@ -24,6 +24,8 @@ function load() {
 }
 export const runsOf = (planId: string) => { load(); return runsC.filter(r => r.planId === planId) }
 export const doneOf = (runId: string) => { load(); return doneC.get(runId) ?? new Set<number>() }
+/** 통독을 한 번이라도 시작했는지 (성경 화면에서 일정을 미리 받을지 정할 때) */
+export const hasRuns = () => { load(); return runsC.length > 0 }
 
 /** 지금 쓰는 통독: 날짜 고정형은 올해 것, 시작일형은 가장 최근의 진행 중·완독 */
 export function currentRun(plan: Plan, today: YMD): Run | null {
@@ -36,6 +38,17 @@ export function ensureCalendarRun(plan: Plan, today: YMD): Run {
   const r = currentRun(plan, today); if (r) return r
   const n = newRun(plan.id, uid(), today, { year: yearOf(today) })
   put('set', 'tp:' + n.id, n); return n
+}
+/** 해가 바뀌면: 지난해 1년 통독을 하던 사람은 새해 것도 1월 1일부터 이어서 (올해 기록이 하나라도 있으면 그대로 둬요) */
+export function carryYear(plans: Plan[], today: YMD) {
+  const y = yearOf(today)
+  for (const p of plans) {
+    if (p.type !== 'calendar' || !p.ready) continue
+    const rs = runsOf(p.id)
+    if (rs.some(r => r.year === y) || !rs.some(r => r.year === y - 1 && r.status !== 'stopped')) continue
+    const n = newRun(p.id, uid(), `${y}-01-01`, { year: y })
+    put('set', 'tp:' + n.id, n)
+  }
 }
 /** 시작일형 시작 */
 export function startRun(plan: Plan, start: YMD, today: YMD): Run {
@@ -56,6 +69,8 @@ export function setDone(plan: Plan, run: Run, day: number, on: boolean, today: Y
 /** 초기화·새로 시작: 지금 통독을 '중단된 기록'으로 남겨요 */
 export const stop = (run: Run, today: YMD) => saveRun(stopRun(run, today))
 export const keepGoing = (run: Run) => saveRun(ackGrace(run))
+/** 일정 다시 맞추기: 밀린 첫날을 오늘로 */
+export function reschedule(v: View, today: YMD) { const r = shiftRun(v, today); if (r) saveRun(r); return r }
 /** 지난 기록: 완독·중단, 지난해의 1년 통독 (최근 것부터) */
 export function history(plan: Plan, today: YMD) {
   const cur = currentRun(plan, today)
