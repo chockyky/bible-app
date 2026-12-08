@@ -35,7 +35,6 @@ export function FontButton({ size, onLive }: { size: number; onLive: (z: number 
           {FONTS.map(f => <button key={f.k} role="radio" aria-checked={fontOf(settings().readFont).k === f.k} onClick={() => { applyFont(f.k); saveSettings({ readFont: f.k }) }}>{f.n}</button>)}
         </div>
         <p className="fsample" style={{ fontSize: z }}>태초에 하나님이 천지를 창조하시니라</p>
-        <p className="fhint">휴대폰에서는 본문을 두 손가락으로 벌리거나 오므려도 바뀌어요</p>
       </div>}
     </div>)
 }
