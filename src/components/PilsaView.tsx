@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Chapter } from '../lib/bible'
-import { MISS, WHY, firstWrong, isPart, isPunct, isPaste, judge, overlay, respace } from '../lib/typing'
+import { MISS, WHY, firstWrong, isPart, isPunct, isPaste, judge, overlay, respace, tidy } from '../lib/typing'
 import { isNoVerse, nextReal } from '../lib/bible'
 import { chapterHLs, getPS, paint, savePS, type HLItem, type PS } from '../lib/model'
 
@@ -48,8 +48,10 @@ export default function PilsaView(p: Props) {
     const r = getPS(ch.b, ch.c, v)
     if (p.review && p.review.set.has(v) && r.done && (r.at || 0) < p.review.since) return { t: '', c: [], done: false, errs: 0 } // 복습은 새로 쓰기
     const a = ch.verses[v][2]
-    if (!r.done && r.t && [...r.t].some((x, k) => (x === ' ' || x === MISS) !== (a[k] === ' '))) { const t = respace(r.t, a); return { ...r, t, c: new Array(t.length).fill(null) } }   // 예전 방식으로 쓰던 글
-    return r
+    if (r.done || !r.t) return r
+    const t0 = r.t.split(MISS).join(' ')   // 예전 버전의 빈 띄어쓰기 표시는 띄어쓰기로
+    if ([...t0].some((x, k) => (x === ' ') !== (a[k] === ' '))) { const t = respace(t0, a); return { ...r, t, c: new Array(t.length).fill(null) } }   // 예전 방식으로 쓰던 글, 띄어쓰기 칸에 글자가 끼어든 글
+    return t0 === r.t ? r : { ...r, t: t0 }
   }
   useEffect(() => { const v = firstOpen(); go(v, false) }, [ch, p.review?.since])
   function go(v: number, scroll = true) {
@@ -94,9 +96,18 @@ export default function PilsaView(p: Props) {
     const f = () => { try { if (document.activeElement !== el) el.focus({ preventScroll: true }); el.setSelectionRange(a0, a1) } catch { /* */ } setSel(a0) }
     f(); requestAnimationFrame(f)
   }
+  /** 끝에 덧붙인 글자 중 띄어쓰기 칸에 들어간 것이 있나 (있으면 조합이 끝나자마자 입력칸에서 잘라내요) */
+  const intoSpace = (el: HTMLTextAreaElement) => {
+    const v = el.value.replace(/\n/g, ''), ok = okRef.current
+    if (v.length <= ok.length || !v.startsWith(ok)) return false
+    for (let j = ok.length; j < v.length && j < ans.length; j++) { if (v[j] === ' ') return false; if (ans[j] === ' ' && !isPart(v[j])) return true }
+    return false
+  }
   /** 조합이 끝난 순간(또는 조합 없이 친 순간) 규칙대로 판단 */
   function settle(el: HTMLTextAreaElement) {
     if (composingRef.current) return
+    const ok0 = tidy(okRef.current, ans)   // 띄어쓰기 칸에 글자가 남아 있으면 먼저 덜어내요 (잠김 방지)
+    if (ok0 !== okRef.current) { okRef.current = ok0; update(ok0) }
     const raw = el.value, enter = /\n/.test(raw), nl = (raw.slice(0, el.selectionStart).match(/\n/g) || []).length
     // 절 끝을 넘어 이어 친 글자: 이 절은 끝내고, 넘친 글자는 다음 절로 옮겨요
     const flat = raw.replace(/\n/g, '')
@@ -191,7 +202,7 @@ export default function PilsaView(p: Props) {
         const whole = c0 >= '가' && c0 <= '힣'
         if (whole && !(sc.length >= 2 || final || c0 === ans[k] || wantEnter.current)) break   // 받침이 더 붙을 수 있어요
         sc = sc.slice(1)
-        if (ans[k] === ' ') { say('여기는 띄어쓰기 칸이에요. 스페이스를 눌러요'); continue }   // 띄어쓰기 칸에 글자는 넣지 않아요
+        if (ans[k] === ' ') continue   // 띄어쓰기 칸에 친 글자는 무시해요
         t = t.slice(0, k) + c0 + t.slice(k + 1); changed = true
       }
       const n = k + 1
@@ -244,7 +255,7 @@ export default function PilsaView(p: Props) {
       nodes.push(hc || at ? <span key={k} className={'sp' + (hc ? ' tc h' : '') + at} style={hc ? { ['--c' as any]: `var(--hl-${hc})` } : undefined}> </span> : ' '); continue
     }
     const fixing = fix ? (units.length ? k >= fk && k < fk + units.length : k === fk) : false, picked = k === fk && !fs   // 고르는 중인 글자 (빨간 바탕)
-    const pend = (fixing && !!fs) || (x === MISS && k === t.length - 1) || (fix && k >= rec.t.length) || (composing && k === sel - 1) || (!fix && !showErr && (k === t.length - 1 || (k === t.length - 2 && isPart(t[t.length - 1])))) || (isPart(x) && k >= t.length - 2),   // 맨 끝 글자는 아직 만드는 중일 수 있어요(천지인은 어→에, 엑→에게처럼 바뀌어요). 다음 글자로 넘어가면 판단
+    const pend = (fixing && !!fs) || (fix && k >= rec.t.length) || (composing && k === sel - 1) || (!fix && !showErr && (k === t.length - 1 || (k === t.length - 2 && isPart(t[t.length - 1])))) || (isPart(x) && k >= t.length - 2),   // 맨 끝 글자는 아직 만드는 중일 수 있어요(천지인은 어→에, 엑→에게처럼 바뀌어요). 다음 글자로 넘어가면 판단
       good = x === a && !picked, c = rec.c[k]
     if (!good && !pend) errs++
     // 틀리면 위쪽에 정답 글자를 늘 보여 줘요 (조합 중인 글자도)
@@ -285,7 +296,7 @@ export default function PilsaView(p: Props) {
     <div onClick={onListClick}>{before}</div>
     <section className={'cur' + (focus ? ' focus' : '')} ref={card}>
       <div className="tools top">
-        {hint ? <span className="stat hint" role="status">{hint}</span> : <span className="stat">{t.filter(x => x && !/\s/.test(x) && x !== MISS).length}/{o.filter(c => c !== ' ').length}자{errs ? ` · 틀림 ${errs}` : ''}</span>}
+        {hint ? <span className="stat hint" role="status">{hint}</span> : <span className="stat">{t.filter(x => x && !/\s/.test(x) && !isPart(x)).length}/{o.filter(c => c !== ' ').length}자{errs ? ` · 틀림 ${errs}` : ''}</span>}
         <button className="btn" onPointerDown={e => e.preventDefault()} onMouseDown={e => e.preventDefault()} onClick={() => { if (fixRef.current !== null) { wantEnter.current = true; processFix(inp.current?.value || '', true) } else finish(false) }}>다음 절</button>
       </div>
       <div className="note" onClick={e => {
@@ -302,10 +313,13 @@ export default function PilsaView(p: Props) {
         onCompositionStart={e => {
           // 새 글자를 조합하기 시작할 때, 그 앞까지 친 글은 다 된 글자라 미리 받아 둬요 (값은 건드리지 않음)
           const el = e.target as HTMLTextAreaElement, v = el.value.replace(/\n/g, '')
-          if (!composingRef.current && v !== okRef.current) { const j = judge(okRef.current, v, ans, Math.min(el.selectionStart, v.length)); if (j.kind === 'ok' && j.value === v) okRef.current = v }
+          if (!composingRef.current && fixRef.current === null && intoSpace(el)) settle(el)   // 띄어쓰기 칸에 들어온 글자는 새 글자를 만들기 전에 잘라내요
+          else if (!composingRef.current && v !== okRef.current) { const j = judge(okRef.current, v, ans, Math.min(el.selectionStart, v.length)); if (j.kind === 'ok' && j.value === v) okRef.current = v }
           setComposing(true)
         }}
-        onCompositionEnd={e => { setComposing(false); const el = e.target as HTMLTextAreaElement; setTimeout(() => { if (composingRef.current) return; if (fixRef.current !== null) processFix(el.value, true); else settle(el) }) }}
+        onCompositionEnd={e => { setComposing(false); const el = e.target as HTMLTextAreaElement
+          if (fixRef.current === null && intoSpace(el)) settle(el)   // 띄어쓰기 칸에 들어온 글자는 바로 잘라내고 커서를 제자리로
+          setTimeout(() => { if (composingRef.current) return; if (fixRef.current !== null) processFix(el.value, true); else settle(el) }) }}
         onSelect={e => {
           // 가운데서 고치지 않고 늘 끝에서 쳐요 (Enter를 누르면 틀린 곳부터 지워져요)
           const el = e.target as HTMLTextAreaElement
@@ -331,11 +345,11 @@ export default function PilsaView(p: Props) {
             if (el.value.includes('\n')) wantEnter.current = true
             // 가운데에서 조합 중인 글자도 밀지 않고 그 자리에 겹쳐 보여 줘요
             const nl = (el.value.slice(0, el.selectionStart).match(/\n/g) || []).length, c = el.selectionStart - nl
-            // 띄어쓰기를 빠뜨리고 친 글자도 조합 중부터 제 칸(빈 띄어쓰기 칸 다음)에 보여 줘요
+            // 띄어쓰기 칸에 친 글자는 조합 중에도 보여 주지 않아요 (어차피 무시돼요)
             const d = overlay(okRef.current, el.value.replace(/\n/g, ''), c), base = Math.min(okRef.current.length, d.length)
-            let shown = d.slice(0, base), moved = 0
-            for (const x of d.slice(base)) { if (ans[shown.length] === ' ' && x !== ' ' && x !== MISS && !isPart(x)) { shown += MISS; moved++ } shown += x }
-            update(shown, false); setSel(c > base ? c + moved : c)
+            let shown = d.slice(0, base)
+            for (const x of d.slice(base)) { if (ans[shown.length] === ' ' && x !== ' ' && !isPart(x)) continue; shown += x }
+            update(shown, false); setSel(c > base ? Math.min(c, shown.length) : c)
           } else settle(el)
         }}
         onKeyDown={e => {
