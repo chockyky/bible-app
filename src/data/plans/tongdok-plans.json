@@ -1,0 +1,8544 @@
+{
+ "meta": {
+  "source": "갓피아(godpia.com) 통독 달력 데이터를 2026-12-08에 조회해 정리",
+  "bookCodes": "USFM 약어 소문자(갓피아 내부 코드와 같음)",
+  "refRule": "start/end의 v가 없으면 start는 그 장 1절부터, end는 그 장 끝까지. v가 있으면 그 절에서 시작/끝",
+  "chaptersRule": "절 중간에서 시작하거나 끝나는 장은 0.5장으로 계산한 대략값"
+ },
+ "books": [
+  {
+   "code": "gen",
+   "name": "창세기",
+   "abbr": "창",
+   "chapters": 50,
+   "testament": "OT"
+  },
+  {
+   "code": "exo",
+   "name": "출애굽기",
+   "abbr": "출",
+   "chapters": 40,
+   "testament": "OT"
+  },
+  {
+   "code": "lev",
+   "name": "레위기",
+   "abbr": "레",
+   "chapters": 27,
+   "testament": "OT"
+  },
+  {
+   "code": "num",
+   "name": "민수기",
+   "abbr": "민",
+   "chapters": 36,
+   "testament": "OT"
+  },
+  {
+   "code": "deu",
+   "name": "신명기",
+   "abbr": "신",
+   "chapters": 34,
+   "testament": "OT"
+  },
+  {
+   "code": "jos",
+   "name": "여호수아",
+   "abbr": "수",
+   "chapters": 24,
+   "testament": "OT"
+  },
+  {
+   "code": "jdg",
+   "name": "사사기",
+   "abbr": "삿",
+   "chapters": 21,
+   "testament": "OT"
+  },
+  {
+   "code": "rut",
+   "name": "룻기",
+   "abbr": "룻",
+   "chapters": 4,
+   "testament": "OT"
+  },
+  {
+   "code": "1sa",
+   "name": "사무엘상",
+   "abbr": "삼상",
+   "chapters": 31,
+   "testament": "OT"
+  },
+  {
+   "code": "2sa",
+   "name": "사무엘하",
+   "abbr": "삼하",
+   "chapters": 24,
+   "testament": "OT"
+  },
+  {
+   "code": "1ki",
+   "name": "열왕기상",
+   "abbr": "왕상",
+   "chapters": 22,
+   "testament": "OT"
+  },
+  {
+   "code": "2ki",
+   "name": "열왕기하",
+   "abbr": "왕하",
+   "chapters": 25,
+   "testament": "OT"
+  },
+  {
+   "code": "1ch",
+   "name": "역대상",
+   "abbr": "대상",
+   "chapters": 29,
+   "testament": "OT"
+  },
+  {
+   "code": "2ch",
+   "name": "역대하",
+   "abbr": "대하",
+   "chapters": 36,
+   "testament": "OT"
+  },
+  {
+   "code": "ezr",
+   "name": "에스라",
+   "abbr": "스",
+   "chapters": 10,
+   "testament": "OT"
+  },
+  {
+   "code": "neh",
+   "name": "느헤미야",
+   "abbr": "느",
+   "chapters": 13,
+   "testament": "OT"
+  },
+  {
+   "code": "est",
+   "name": "에스더",
+   "abbr": "에",
+   "chapters": 10,
+   "testament": "OT"
+  },
+  {
+   "code": "job",
+   "name": "욥기",
+   "abbr": "욥",
+   "chapters": 42,
+   "testament": "OT"
+  },
+  {
+   "code": "psa",
+   "name": "시편",
+   "abbr": "시",
+   "chapters": 150,
+   "testament": "OT"
+  },
+  {
+   "code": "pro",
+   "name": "잠언",
+   "abbr": "잠",
+   "chapters": 31,
+   "testament": "OT"
+  },
+  {
+   "code": "ecc",
+   "name": "전도서",
+   "abbr": "전",
+   "chapters": 12,
+   "testament": "OT"
+  },
+  {
+   "code": "sng",
+   "name": "아가",
+   "abbr": "아",
+   "chapters": 8,
+   "testament": "OT"
+  },
+  {
+   "code": "isa",
+   "name": "이사야",
+   "abbr": "사",
+   "chapters": 66,
+   "testament": "OT"
+  },
+  {
+   "code": "jer",
+   "name": "예레미야",
+   "abbr": "렘",
+   "chapters": 52,
+   "testament": "OT"
+  },
+  {
+   "code": "lam",
+   "name": "예레미야애가",
+   "abbr": "애",
+   "chapters": 5,
+   "testament": "OT"
+  },
+  {
+   "code": "ezk",
+   "name": "에스겔",
+   "abbr": "겔",
+   "chapters": 48,
+   "testament": "OT"
+  },
+  {
+   "code": "dan",
+   "name": "다니엘",
+   "abbr": "단",
+   "chapters": 12,
+   "testament": "OT"
+  },
+  {
+   "code": "hos",
+   "name": "호세아",
+   "abbr": "호",
+   "chapters": 14,
+   "testament": "OT"
+  },
+  {
+   "code": "jol",
+   "name": "요엘",
+   "abbr": "욜",
+   "chapters": 3,
+   "testament": "OT"
+  },
+  {
+   "code": "amo",
+   "name": "아모스",
+   "abbr": "암",
+   "chapters": 9,
+   "testament": "OT"
+  },
+  {
+   "code": "oba",
+   "name": "오바댜",
+   "abbr": "옵",
+   "chapters": 1,
+   "testament": "OT"
+  },
+  {
+   "code": "jon",
+   "name": "요나",
+   "abbr": "욘",
+   "chapters": 4,
+   "testament": "OT"
+  },
+  {
+   "code": "mic",
+   "name": "미가",
+   "abbr": "미",
+   "chapters": 7,
+   "testament": "OT"
+  },
+  {
+   "code": "nam",
+   "name": "나훔",
+   "abbr": "나",
+   "chapters": 3,
+   "testament": "OT"
+  },
+  {
+   "code": "hab",
+   "name": "하박국",
+   "abbr": "합",
+   "chapters": 3,
+   "testament": "OT"
+  },
+  {
+   "code": "zep",
+   "name": "스바냐",
+   "abbr": "습",
+   "chapters": 3,
+   "testament": "OT"
+  },
+  {
+   "code": "hag",
+   "name": "학개",
+   "abbr": "학",
+   "chapters": 2,
+   "testament": "OT"
+  },
+  {
+   "code": "zec",
+   "name": "스가랴",
+   "abbr": "슥",
+   "chapters": 14,
+   "testament": "OT"
+  },
+  {
+   "code": "mal",
+   "name": "말라기",
+   "abbr": "말",
+   "chapters": 4,
+   "testament": "OT"
+  },
+  {
+   "code": "mat",
+   "name": "마태복음",
+   "abbr": "마",
+   "chapters": 28,
+   "testament": "NT"
+  },
+  {
+   "code": "mrk",
+   "name": "마가복음",
+   "abbr": "막",
+   "chapters": 16,
+   "testament": "NT"
+  },
+  {
+   "code": "luk",
+   "name": "누가복음",
+   "abbr": "눅",
+   "chapters": 24,
+   "testament": "NT"
+  },
+  {
+   "code": "jhn",
+   "name": "요한복음",
+   "abbr": "요",
+   "chapters": 21,
+   "testament": "NT"
+  },
+  {
+   "code": "act",
+   "name": "사도행전",
+   "abbr": "행",
+   "chapters": 28,
+   "testament": "NT"
+  },
+  {
+   "code": "rom",
+   "name": "로마서",
+   "abbr": "롬",
+   "chapters": 16,
+   "testament": "NT"
+  },
+  {
+   "code": "1co",
+   "name": "고린도전서",
+   "abbr": "고전",
+   "chapters": 16,
+   "testament": "NT"
+  },
+  {
+   "code": "2co",
+   "name": "고린도후서",
+   "abbr": "고후",
+   "chapters": 13,
+   "testament": "NT"
+  },
+  {
+   "code": "gal",
+   "name": "갈라디아서",
+   "abbr": "갈",
+   "chapters": 6,
+   "testament": "NT"
+  },
+  {
+   "code": "eph",
+   "name": "에베소서",
+   "abbr": "엡",
+   "chapters": 6,
+   "testament": "NT"
+  },
+  {
+   "code": "php",
+   "name": "빌립보서",
+   "abbr": "빌",
+   "chapters": 4,
+   "testament": "NT"
+  },
+  {
+   "code": "col",
+   "name": "골로새서",
+   "abbr": "골",
+   "chapters": 4,
+   "testament": "NT"
+  },
+  {
+   "code": "1th",
+   "name": "데살로니가전서",
+   "abbr": "살전",
+   "chapters": 5,
+   "testament": "NT"
+  },
+  {
+   "code": "2th",
+   "name": "데살로니가후서",
+   "abbr": "살후",
+   "chapters": 3,
+   "testament": "NT"
+  },
+  {
+   "code": "1ti",
+   "name": "디모데전서",
+   "abbr": "딤전",
+   "chapters": 6,
+   "testament": "NT"
+  },
+  {
+   "code": "2ti",
+   "name": "디모데후서",
+   "abbr": "딤후",
+   "chapters": 4,
+   "testament": "NT"
+  },
+  {
+   "code": "tit",
+   "name": "디도서",
+   "abbr": "딛",
+   "chapters": 3,
+   "testament": "NT"
+  },
+  {
+   "code": "phm",
+   "name": "빌레몬서",
+   "abbr": "몬",
+   "chapters": 1,
+   "testament": "NT"
+  },
+  {
+   "code": "heb",
+   "name": "히브리서",
+   "abbr": "히",
+   "chapters": 13,
+   "testament": "NT"
+  },
+  {
+   "code": "jas",
+   "name": "야고보서",
+   "abbr": "약",
+   "chapters": 5,
+   "testament": "NT"
+  },
+  {
+   "code": "1pe",
+   "name": "베드로전서",
+   "abbr": "벧전",
+   "chapters": 5,
+   "testament": "NT"
+  },
+  {
+   "code": "2pe",
+   "name": "베드로후서",
+   "abbr": "벧후",
+   "chapters": 3,
+   "testament": "NT"
+  },
+  {
+   "code": "1jn",
+   "name": "요한1서",
+   "abbr": "요일",
+   "chapters": 5,
+   "testament": "NT"
+  },
+  {
+   "code": "2jn",
+   "name": "요한2서",
+   "abbr": "요이",
+   "chapters": 1,
+   "testament": "NT"
+  },
+  {
+   "code": "3jn",
+   "name": "요한3서",
+   "abbr": "요삼",
+   "chapters": 1,
+   "testament": "NT"
+  },
+  {
+   "code": "jud",
+   "name": "유다서",
+   "abbr": "유",
+   "chapters": 1,
+   "testament": "NT"
+  },
+  {
+   "code": "rev",
+   "name": "요한계시록",
+   "abbr": "계",
+   "chapters": 22,
+   "testament": "NT"
+  }
+ ],
+ "plans": [
+  {
+   "id": "daily-365",
+   "name": "매일 성경 통독",
+   "type": "calendar",
+   "length": 365,
+   "description": "1월 1일~12월 31일 날짜에 고정. 성경 순서대로 장 단위, 하루 분량이 두 권에 걸치지 않음",
+   "note": "원본은 2026년(평년) 기준 365일. 윤년 2월 29일 처리는 앱에서 정해야 함",
+   "days": [
+    {
+     "day": 1,
+     "monthDay": "01-01",
+     "segments": [
+      {
+       "book": "gen",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 4
+       }
+      }
+     ],
+     "label": "창세기 1~4장",
+     "chapters": 4
+    },
+    {
+     "day": 2,
+     "monthDay": "01-02",
+     "segments": [
+      {
+       "book": "gen",
+       "start": {
+        "c": 5
+       },
+       "end": {
+        "c": 9
+       }
+      }
+     ],
+     "label": "창세기 5~9장",
+     "chapters": 5
+    },
+    {
+     "day": 3,
+     "monthDay": "01-03",
+     "segments": [
+      {
+       "book": "gen",
+       "start": {
+        "c": 10
+       },
+       "end": {
+        "c": 14
+       }
+      }
+     ],
+     "label": "창세기 10~14장",
+     "chapters": 5
+    },
+    {
+     "day": 4,
+     "monthDay": "01-04",
+     "segments": [
+      {
+       "book": "gen",
+       "start": {
+        "c": 15
+       },
+       "end": {
+        "c": 18
+       }
+      }
+     ],
+     "label": "창세기 15~18장",
+     "chapters": 4
+    },
+    {
+     "day": 5,
+     "monthDay": "01-05",
+     "segments": [
+      {
+       "book": "gen",
+       "start": {
+        "c": 19
+       },
+       "end": {
+        "c": 21
+       }
+      }
+     ],
+     "label": "창세기 19~21장",
+     "chapters": 3
+    },
+    {
+     "day": 6,
+     "monthDay": "01-06",
+     "segments": [
+      {
+       "book": "gen",
+       "start": {
+        "c": 22
+       },
+       "end": {
+        "c": 24
+       }
+      }
+     ],
+     "label": "창세기 22~24장",
+     "chapters": 3
+    },
+    {
+     "day": 7,
+     "monthDay": "01-07",
+     "segments": [
+      {
+       "book": "gen",
+       "start": {
+        "c": 25
+       },
+       "end": {
+        "c": 26
+       }
+      }
+     ],
+     "label": "창세기 25~26장",
+     "chapters": 2
+    },
+    {
+     "day": 8,
+     "monthDay": "01-08",
+     "segments": [
+      {
+       "book": "gen",
+       "start": {
+        "c": 27
+       },
+       "end": {
+        "c": 29
+       }
+      }
+     ],
+     "label": "창세기 27~29장",
+     "chapters": 3
+    },
+    {
+     "day": 9,
+     "monthDay": "01-09",
+     "segments": [
+      {
+       "book": "gen",
+       "start": {
+        "c": 30
+       },
+       "end": {
+        "c": 31
+       }
+      }
+     ],
+     "label": "창세기 30~31장",
+     "chapters": 2
+    },
+    {
+     "day": 10,
+     "monthDay": "01-10",
+     "segments": [
+      {
+       "book": "gen",
+       "start": {
+        "c": 32
+       },
+       "end": {
+        "c": 34
+       }
+      }
+     ],
+     "label": "창세기 32~34장",
+     "chapters": 3
+    },
+    {
+     "day": 11,
+     "monthDay": "01-11",
+     "segments": [
+      {
+       "book": "gen",
+       "start": {
+        "c": 35
+       },
+       "end": {
+        "c": 37
+       }
+      }
+     ],
+     "label": "창세기 35~37장",
+     "chapters": 3
+    },
+    {
+     "day": 12,
+     "monthDay": "01-12",
+     "segments": [
+      {
+       "book": "gen",
+       "start": {
+        "c": 38
+       },
+       "end": {
+        "c": 40
+       }
+      }
+     ],
+     "label": "창세기 38~40장",
+     "chapters": 3
+    },
+    {
+     "day": 13,
+     "monthDay": "01-13",
+     "segments": [
+      {
+       "book": "gen",
+       "start": {
+        "c": 41
+       },
+       "end": {
+        "c": 42
+       }
+      }
+     ],
+     "label": "창세기 41~42장",
+     "chapters": 2
+    },
+    {
+     "day": 14,
+     "monthDay": "01-14",
+     "segments": [
+      {
+       "book": "gen",
+       "start": {
+        "c": 43
+       },
+       "end": {
+        "c": 45
+       }
+      }
+     ],
+     "label": "창세기 43~45장",
+     "chapters": 3
+    },
+    {
+     "day": 15,
+     "monthDay": "01-15",
+     "segments": [
+      {
+       "book": "gen",
+       "start": {
+        "c": 46
+       },
+       "end": {
+        "c": 47
+       }
+      }
+     ],
+     "label": "창세기 46~47장",
+     "chapters": 2
+    },
+    {
+     "day": 16,
+     "monthDay": "01-16",
+     "segments": [
+      {
+       "book": "gen",
+       "start": {
+        "c": 48
+       },
+       "end": {
+        "c": 50
+       }
+      }
+     ],
+     "label": "창세기 48~50장",
+     "chapters": 3
+    },
+    {
+     "day": 17,
+     "monthDay": "01-17",
+     "segments": [
+      {
+       "book": "exo",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 3
+       }
+      }
+     ],
+     "label": "출애굽기 1~3장",
+     "chapters": 3
+    },
+    {
+     "day": 18,
+     "monthDay": "01-18",
+     "segments": [
+      {
+       "book": "exo",
+       "start": {
+        "c": 4
+       },
+       "end": {
+        "c": 6
+       }
+      }
+     ],
+     "label": "출애굽기 4~6장",
+     "chapters": 3
+    },
+    {
+     "day": 19,
+     "monthDay": "01-19",
+     "segments": [
+      {
+       "book": "exo",
+       "start": {
+        "c": 7
+       },
+       "end": {
+        "c": 9
+       }
+      }
+     ],
+     "label": "출애굽기 7~9장",
+     "chapters": 3
+    },
+    {
+     "day": 20,
+     "monthDay": "01-20",
+     "segments": [
+      {
+       "book": "exo",
+       "start": {
+        "c": 10
+       },
+       "end": {
+        "c": 12
+       }
+      }
+     ],
+     "label": "출애굽기 10~12장",
+     "chapters": 3
+    },
+    {
+     "day": 21,
+     "monthDay": "01-21",
+     "segments": [
+      {
+       "book": "exo",
+       "start": {
+        "c": 13
+       },
+       "end": {
+        "c": 15
+       }
+      }
+     ],
+     "label": "출애굽기 13~15장",
+     "chapters": 3
+    },
+    {
+     "day": 22,
+     "monthDay": "01-22",
+     "segments": [
+      {
+       "book": "exo",
+       "start": {
+        "c": 16
+       },
+       "end": {
+        "c": 18
+       }
+      }
+     ],
+     "label": "출애굽기 16~18장",
+     "chapters": 3
+    },
+    {
+     "day": 23,
+     "monthDay": "01-23",
+     "segments": [
+      {
+       "book": "exo",
+       "start": {
+        "c": 19
+       },
+       "end": {
+        "c": 21
+       }
+      }
+     ],
+     "label": "출애굽기 19~21장",
+     "chapters": 3
+    },
+    {
+     "day": 24,
+     "monthDay": "01-24",
+     "segments": [
+      {
+       "book": "exo",
+       "start": {
+        "c": 22
+       },
+       "end": {
+        "c": 24
+       }
+      }
+     ],
+     "label": "출애굽기 22~24장",
+     "chapters": 3
+    },
+    {
+     "day": 25,
+     "monthDay": "01-25",
+     "segments": [
+      {
+       "book": "exo",
+       "start": {
+        "c": 25
+       },
+       "end": {
+        "c": 27
+       }
+      }
+     ],
+     "label": "출애굽기 25~27장",
+     "chapters": 3
+    },
+    {
+     "day": 26,
+     "monthDay": "01-26",
+     "segments": [
+      {
+       "book": "exo",
+       "start": {
+        "c": 28
+       },
+       "end": {
+        "c": 29
+       }
+      }
+     ],
+     "label": "출애굽기 28~29장",
+     "chapters": 2
+    },
+    {
+     "day": 27,
+     "monthDay": "01-27",
+     "segments": [
+      {
+       "book": "exo",
+       "start": {
+        "c": 30
+       },
+       "end": {
+        "c": 32
+       }
+      }
+     ],
+     "label": "출애굽기 30~32장",
+     "chapters": 3
+    },
+    {
+     "day": 28,
+     "monthDay": "01-28",
+     "segments": [
+      {
+       "book": "exo",
+       "start": {
+        "c": 33
+       },
+       "end": {
+        "c": 35
+       }
+      }
+     ],
+     "label": "출애굽기 33~35장",
+     "chapters": 3
+    },
+    {
+     "day": 29,
+     "monthDay": "01-29",
+     "segments": [
+      {
+       "book": "exo",
+       "start": {
+        "c": 36
+       },
+       "end": {
+        "c": 38
+       }
+      }
+     ],
+     "label": "출애굽기 36~38장",
+     "chapters": 3
+    },
+    {
+     "day": 30,
+     "monthDay": "01-30",
+     "segments": [
+      {
+       "book": "exo",
+       "start": {
+        "c": 39
+       },
+       "end": {
+        "c": 40
+       }
+      }
+     ],
+     "label": "출애굽기 39~40장",
+     "chapters": 2
+    },
+    {
+     "day": 31,
+     "monthDay": "01-31",
+     "segments": [
+      {
+       "book": "lev",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 4
+       }
+      }
+     ],
+     "label": "레위기 1~4장",
+     "chapters": 4
+    },
+    {
+     "day": 32,
+     "monthDay": "02-01",
+     "segments": [
+      {
+       "book": "lev",
+       "start": {
+        "c": 5
+       },
+       "end": {
+        "c": 7
+       }
+      }
+     ],
+     "label": "레위기 5~7장",
+     "chapters": 3
+    },
+    {
+     "day": 33,
+     "monthDay": "02-02",
+     "segments": [
+      {
+       "book": "lev",
+       "start": {
+        "c": 8
+       },
+       "end": {
+        "c": 10
+       }
+      }
+     ],
+     "label": "레위기 8~10장",
+     "chapters": 3
+    },
+    {
+     "day": 34,
+     "monthDay": "02-03",
+     "segments": [
+      {
+       "book": "lev",
+       "start": {
+        "c": 11
+       },
+       "end": {
+        "c": 13
+       }
+      }
+     ],
+     "label": "레위기 11~13장",
+     "chapters": 3
+    },
+    {
+     "day": 35,
+     "monthDay": "02-04",
+     "segments": [
+      {
+       "book": "lev",
+       "start": {
+        "c": 14
+       },
+       "end": {
+        "c": 15
+       }
+      }
+     ],
+     "label": "레위기 14~15장",
+     "chapters": 2
+    },
+    {
+     "day": 36,
+     "monthDay": "02-05",
+     "segments": [
+      {
+       "book": "lev",
+       "start": {
+        "c": 16
+       },
+       "end": {
+        "c": 18
+       }
+      }
+     ],
+     "label": "레위기 16~18장",
+     "chapters": 3
+    },
+    {
+     "day": 37,
+     "monthDay": "02-06",
+     "segments": [
+      {
+       "book": "lev",
+       "start": {
+        "c": 19
+       },
+       "end": {
+        "c": 21
+       }
+      }
+     ],
+     "label": "레위기 19~21장",
+     "chapters": 3
+    },
+    {
+     "day": 38,
+     "monthDay": "02-07",
+     "segments": [
+      {
+       "book": "lev",
+       "start": {
+        "c": 22
+       },
+       "end": {
+        "c": 23
+       }
+      }
+     ],
+     "label": "레위기 22~23장",
+     "chapters": 2
+    },
+    {
+     "day": 39,
+     "monthDay": "02-08",
+     "segments": [
+      {
+       "book": "lev",
+       "start": {
+        "c": 24
+       },
+       "end": {
+        "c": 25
+       }
+      }
+     ],
+     "label": "레위기 24~25장",
+     "chapters": 2
+    },
+    {
+     "day": 40,
+     "monthDay": "02-09",
+     "segments": [
+      {
+       "book": "lev",
+       "start": {
+        "c": 26
+       },
+       "end": {
+        "c": 27
+       }
+      }
+     ],
+     "label": "레위기 26~27장",
+     "chapters": 2
+    },
+    {
+     "day": 41,
+     "monthDay": "02-10",
+     "segments": [
+      {
+       "book": "num",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 3
+       }
+      }
+     ],
+     "label": "민수기 1~3장",
+     "chapters": 3
+    },
+    {
+     "day": 42,
+     "monthDay": "02-11",
+     "segments": [
+      {
+       "book": "num",
+       "start": {
+        "c": 4
+       },
+       "end": {
+        "c": 6
+       }
+      }
+     ],
+     "label": "민수기 4~6장",
+     "chapters": 3
+    },
+    {
+     "day": 43,
+     "monthDay": "02-12",
+     "segments": [
+      {
+       "book": "num",
+       "start": {
+        "c": 7
+       },
+       "end": {
+        "c": 7
+       }
+      }
+     ],
+     "label": "민수기 7장",
+     "chapters": 1
+    },
+    {
+     "day": 44,
+     "monthDay": "02-13",
+     "segments": [
+      {
+       "book": "num",
+       "start": {
+        "c": 8
+       },
+       "end": {
+        "c": 10
+       }
+      }
+     ],
+     "label": "민수기 8~10장",
+     "chapters": 3
+    },
+    {
+     "day": 45,
+     "monthDay": "02-14",
+     "segments": [
+      {
+       "book": "num",
+       "start": {
+        "c": 11
+       },
+       "end": {
+        "c": 13
+       }
+      }
+     ],
+     "label": "민수기 11~13장",
+     "chapters": 3
+    },
+    {
+     "day": 46,
+     "monthDay": "02-15",
+     "segments": [
+      {
+       "book": "num",
+       "start": {
+        "c": 14
+       },
+       "end": {
+        "c": 15
+       }
+      }
+     ],
+     "label": "민수기 14~15장",
+     "chapters": 2
+    },
+    {
+     "day": 47,
+     "monthDay": "02-16",
+     "segments": [
+      {
+       "book": "num",
+       "start": {
+        "c": 16
+       },
+       "end": {
+        "c": 18
+       }
+      }
+     ],
+     "label": "민수기 16~18장",
+     "chapters": 3
+    },
+    {
+     "day": 48,
+     "monthDay": "02-17",
+     "segments": [
+      {
+       "book": "num",
+       "start": {
+        "c": 19
+       },
+       "end": {
+        "c": 21
+       }
+      }
+     ],
+     "label": "민수기 19~21장",
+     "chapters": 3
+    },
+    {
+     "day": 49,
+     "monthDay": "02-18",
+     "segments": [
+      {
+       "book": "num",
+       "start": {
+        "c": 22
+       },
+       "end": {
+        "c": 24
+       }
+      }
+     ],
+     "label": "민수기 22~24장",
+     "chapters": 3
+    },
+    {
+     "day": 50,
+     "monthDay": "02-19",
+     "segments": [
+      {
+       "book": "num",
+       "start": {
+        "c": 25
+       },
+       "end": {
+        "c": 27
+       }
+      }
+     ],
+     "label": "민수기 25~27장",
+     "chapters": 3
+    },
+    {
+     "day": 51,
+     "monthDay": "02-20",
+     "segments": [
+      {
+       "book": "num",
+       "start": {
+        "c": 28
+       },
+       "end": {
+        "c": 30
+       }
+      }
+     ],
+     "label": "민수기 28~30장",
+     "chapters": 3
+    },
+    {
+     "day": 52,
+     "monthDay": "02-21",
+     "segments": [
+      {
+       "book": "num",
+       "start": {
+        "c": 31
+       },
+       "end": {
+        "c": 32
+       }
+      }
+     ],
+     "label": "민수기 31~32장",
+     "chapters": 2
+    },
+    {
+     "day": 53,
+     "monthDay": "02-22",
+     "segments": [
+      {
+       "book": "num",
+       "start": {
+        "c": 33
+       },
+       "end": {
+        "c": 36
+       }
+      }
+     ],
+     "label": "민수기 33~36장",
+     "chapters": 4
+    },
+    {
+     "day": 54,
+     "monthDay": "02-23",
+     "segments": [
+      {
+       "book": "deu",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 2
+       }
+      }
+     ],
+     "label": "신명기 1~2장",
+     "chapters": 2
+    },
+    {
+     "day": 55,
+     "monthDay": "02-24",
+     "segments": [
+      {
+       "book": "deu",
+       "start": {
+        "c": 3
+       },
+       "end": {
+        "c": 4
+       }
+      }
+     ],
+     "label": "신명기 3~4장",
+     "chapters": 2
+    },
+    {
+     "day": 56,
+     "monthDay": "02-25",
+     "segments": [
+      {
+       "book": "deu",
+       "start": {
+        "c": 5
+       },
+       "end": {
+        "c": 8
+       }
+      }
+     ],
+     "label": "신명기 5~8장",
+     "chapters": 4
+    },
+    {
+     "day": 57,
+     "monthDay": "02-26",
+     "segments": [
+      {
+       "book": "deu",
+       "start": {
+        "c": 9
+       },
+       "end": {
+        "c": 11
+       }
+      }
+     ],
+     "label": "신명기 9~11장",
+     "chapters": 3
+    },
+    {
+     "day": 58,
+     "monthDay": "02-27",
+     "segments": [
+      {
+       "book": "deu",
+       "start": {
+        "c": 12
+       },
+       "end": {
+        "c": 15
+       }
+      }
+     ],
+     "label": "신명기 12~15장",
+     "chapters": 4
+    },
+    {
+     "day": 59,
+     "monthDay": "02-28",
+     "segments": [
+      {
+       "book": "deu",
+       "start": {
+        "c": 16
+       },
+       "end": {
+        "c": 19
+       }
+      }
+     ],
+     "label": "신명기 16~19장",
+     "chapters": 4
+    },
+    {
+     "day": 60,
+     "monthDay": "03-01",
+     "segments": [
+      {
+       "book": "deu",
+       "start": {
+        "c": 20
+       },
+       "end": {
+        "c": 23
+       }
+      }
+     ],
+     "label": "신명기 20~23장",
+     "chapters": 4
+    },
+    {
+     "day": 61,
+     "monthDay": "03-02",
+     "segments": [
+      {
+       "book": "deu",
+       "start": {
+        "c": 24
+       },
+       "end": {
+        "c": 27
+       }
+      }
+     ],
+     "label": "신명기 24~27장",
+     "chapters": 4
+    },
+    {
+     "day": 62,
+     "monthDay": "03-03",
+     "segments": [
+      {
+       "book": "deu",
+       "start": {
+        "c": 28
+       },
+       "end": {
+        "c": 29
+       }
+      }
+     ],
+     "label": "신명기 28~29장",
+     "chapters": 2
+    },
+    {
+     "day": 63,
+     "monthDay": "03-04",
+     "segments": [
+      {
+       "book": "deu",
+       "start": {
+        "c": 30
+       },
+       "end": {
+        "c": 31
+       }
+      }
+     ],
+     "label": "신명기 30~31장",
+     "chapters": 2
+    },
+    {
+     "day": 64,
+     "monthDay": "03-05",
+     "segments": [
+      {
+       "book": "deu",
+       "start": {
+        "c": 32
+       },
+       "end": {
+        "c": 34
+       }
+      }
+     ],
+     "label": "신명기 32~34장",
+     "chapters": 3
+    },
+    {
+     "day": 65,
+     "monthDay": "03-06",
+     "segments": [
+      {
+       "book": "jos",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 4
+       }
+      }
+     ],
+     "label": "여호수아 1~4장",
+     "chapters": 4
+    },
+    {
+     "day": 66,
+     "monthDay": "03-07",
+     "segments": [
+      {
+       "book": "jos",
+       "start": {
+        "c": 5
+       },
+       "end": {
+        "c": 7
+       }
+      }
+     ],
+     "label": "여호수아 5~7장",
+     "chapters": 3
+    },
+    {
+     "day": 67,
+     "monthDay": "03-08",
+     "segments": [
+      {
+       "book": "jos",
+       "start": {
+        "c": 8
+       },
+       "end": {
+        "c": 9
+       }
+      }
+     ],
+     "label": "여호수아 8~9장",
+     "chapters": 2
+    },
+    {
+     "day": 68,
+     "monthDay": "03-09",
+     "segments": [
+      {
+       "book": "jos",
+       "start": {
+        "c": 10
+       },
+       "end": {
+        "c": 12
+       }
+      }
+     ],
+     "label": "여호수아 10~12장",
+     "chapters": 3
+    },
+    {
+     "day": 69,
+     "monthDay": "03-10",
+     "segments": [
+      {
+       "book": "jos",
+       "start": {
+        "c": 13
+       },
+       "end": {
+        "c": 15
+       }
+      }
+     ],
+     "label": "여호수아 13~15장",
+     "chapters": 3
+    },
+    {
+     "day": 70,
+     "monthDay": "03-11",
+     "segments": [
+      {
+       "book": "jos",
+       "start": {
+        "c": 16
+       },
+       "end": {
+        "c": 19
+       }
+      }
+     ],
+     "label": "여호수아 16~19장",
+     "chapters": 4
+    },
+    {
+     "day": 71,
+     "monthDay": "03-12",
+     "segments": [
+      {
+       "book": "jos",
+       "start": {
+        "c": 20
+       },
+       "end": {
+        "c": 22
+       }
+      }
+     ],
+     "label": "여호수아 20~22장",
+     "chapters": 3
+    },
+    {
+     "day": 72,
+     "monthDay": "03-13",
+     "segments": [
+      {
+       "book": "jos",
+       "start": {
+        "c": 23
+       },
+       "end": {
+        "c": 24
+       }
+      }
+     ],
+     "label": "여호수아 23~24장",
+     "chapters": 2
+    },
+    {
+     "day": 73,
+     "monthDay": "03-14",
+     "segments": [
+      {
+       "book": "jdg",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 3
+       }
+      }
+     ],
+     "label": "사사기 1~3장",
+     "chapters": 3
+    },
+    {
+     "day": 74,
+     "monthDay": "03-15",
+     "segments": [
+      {
+       "book": "jdg",
+       "start": {
+        "c": 4
+       },
+       "end": {
+        "c": 6
+       }
+      }
+     ],
+     "label": "사사기 4~6장",
+     "chapters": 3
+    },
+    {
+     "day": 75,
+     "monthDay": "03-16",
+     "segments": [
+      {
+       "book": "jdg",
+       "start": {
+        "c": 7
+       },
+       "end": {
+        "c": 8
+       }
+      }
+     ],
+     "label": "사사기 7~8장",
+     "chapters": 2
+    },
+    {
+     "day": 76,
+     "monthDay": "03-17",
+     "segments": [
+      {
+       "book": "jdg",
+       "start": {
+        "c": 9
+       },
+       "end": {
+        "c": 10
+       }
+      }
+     ],
+     "label": "사사기 9~10장",
+     "chapters": 2
+    },
+    {
+     "day": 77,
+     "monthDay": "03-18",
+     "segments": [
+      {
+       "book": "jdg",
+       "start": {
+        "c": 11
+       },
+       "end": {
+        "c": 13
+       }
+      }
+     ],
+     "label": "사사기 11~13장",
+     "chapters": 3
+    },
+    {
+     "day": 78,
+     "monthDay": "03-19",
+     "segments": [
+      {
+       "book": "jdg",
+       "start": {
+        "c": 14
+       },
+       "end": {
+        "c": 16
+       }
+      }
+     ],
+     "label": "사사기 14~16장",
+     "chapters": 3
+    },
+    {
+     "day": 79,
+     "monthDay": "03-20",
+     "segments": [
+      {
+       "book": "jdg",
+       "start": {
+        "c": 17
+       },
+       "end": {
+        "c": 19
+       }
+      }
+     ],
+     "label": "사사기 17~19장",
+     "chapters": 3
+    },
+    {
+     "day": 80,
+     "monthDay": "03-21",
+     "segments": [
+      {
+       "book": "jdg",
+       "start": {
+        "c": 20
+       },
+       "end": {
+        "c": 21
+       }
+      }
+     ],
+     "label": "사사기 20~21장",
+     "chapters": 2
+    },
+    {
+     "day": 81,
+     "monthDay": "03-22",
+     "segments": [
+      {
+       "book": "rut",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 4
+       }
+      }
+     ],
+     "label": "룻기 1~4장",
+     "chapters": 4
+    },
+    {
+     "day": 82,
+     "monthDay": "03-23",
+     "segments": [
+      {
+       "book": "1sa",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 3
+       }
+      }
+     ],
+     "label": "사무엘상 1~3장",
+     "chapters": 3
+    },
+    {
+     "day": 83,
+     "monthDay": "03-24",
+     "segments": [
+      {
+       "book": "1sa",
+       "start": {
+        "c": 4
+       },
+       "end": {
+        "c": 7
+       }
+      }
+     ],
+     "label": "사무엘상 4~7장",
+     "chapters": 4
+    },
+    {
+     "day": 84,
+     "monthDay": "03-25",
+     "segments": [
+      {
+       "book": "1sa",
+       "start": {
+        "c": 8
+       },
+       "end": {
+        "c": 10
+       }
+      }
+     ],
+     "label": "사무엘상 8~10장",
+     "chapters": 3
+    },
+    {
+     "day": 85,
+     "monthDay": "03-26",
+     "segments": [
+      {
+       "book": "1sa",
+       "start": {
+        "c": 11
+       },
+       "end": {
+        "c": 13
+       }
+      }
+     ],
+     "label": "사무엘상 11~13장",
+     "chapters": 3
+    },
+    {
+     "day": 86,
+     "monthDay": "03-27",
+     "segments": [
+      {
+       "book": "1sa",
+       "start": {
+        "c": 14
+       },
+       "end": {
+        "c": 15
+       }
+      }
+     ],
+     "label": "사무엘상 14~15장",
+     "chapters": 2
+    },
+    {
+     "day": 87,
+     "monthDay": "03-28",
+     "segments": [
+      {
+       "book": "1sa",
+       "start": {
+        "c": 16
+       },
+       "end": {
+        "c": 17
+       }
+      }
+     ],
+     "label": "사무엘상 16~17장",
+     "chapters": 2
+    },
+    {
+     "day": 88,
+     "monthDay": "03-29",
+     "segments": [
+      {
+       "book": "1sa",
+       "start": {
+        "c": 18
+       },
+       "end": {
+        "c": 20
+       }
+      }
+     ],
+     "label": "사무엘상 18~20장",
+     "chapters": 3
+    },
+    {
+     "day": 89,
+     "monthDay": "03-30",
+     "segments": [
+      {
+       "book": "1sa",
+       "start": {
+        "c": 21
+       },
+       "end": {
+        "c": 23
+       }
+      }
+     ],
+     "label": "사무엘상 21~23장",
+     "chapters": 3
+    },
+    {
+     "day": 90,
+     "monthDay": "03-31",
+     "segments": [
+      {
+       "book": "1sa",
+       "start": {
+        "c": 24
+       },
+       "end": {
+        "c": 25
+       }
+      }
+     ],
+     "label": "사무엘상 24~25장",
+     "chapters": 2
+    },
+    {
+     "day": 91,
+     "monthDay": "04-01",
+     "segments": [
+      {
+       "book": "1sa",
+       "start": {
+        "c": 26
+       },
+       "end": {
+        "c": 28
+       }
+      }
+     ],
+     "label": "사무엘상 26~28장",
+     "chapters": 3
+    },
+    {
+     "day": 92,
+     "monthDay": "04-02",
+     "segments": [
+      {
+       "book": "1sa",
+       "start": {
+        "c": 29
+       },
+       "end": {
+        "c": 31
+       }
+      }
+     ],
+     "label": "사무엘상 29~31장",
+     "chapters": 3
+    },
+    {
+     "day": 93,
+     "monthDay": "04-03",
+     "segments": [
+      {
+       "book": "2sa",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 3
+       }
+      }
+     ],
+     "label": "사무엘하 1~3장",
+     "chapters": 3
+    },
+    {
+     "day": 94,
+     "monthDay": "04-04",
+     "segments": [
+      {
+       "book": "2sa",
+       "start": {
+        "c": 4
+       },
+       "end": {
+        "c": 6
+       }
+      }
+     ],
+     "label": "사무엘하 4~6장",
+     "chapters": 3
+    },
+    {
+     "day": 95,
+     "monthDay": "04-05",
+     "segments": [
+      {
+       "book": "2sa",
+       "start": {
+        "c": 7
+       },
+       "end": {
+        "c": 10
+       }
+      }
+     ],
+     "label": "사무엘하 7~10장",
+     "chapters": 4
+    },
+    {
+     "day": 96,
+     "monthDay": "04-06",
+     "segments": [
+      {
+       "book": "2sa",
+       "start": {
+        "c": 11
+       },
+       "end": {
+        "c": 12
+       }
+      }
+     ],
+     "label": "사무엘하 11~12장",
+     "chapters": 2
+    },
+    {
+     "day": 97,
+     "monthDay": "04-07",
+     "segments": [
+      {
+       "book": "2sa",
+       "start": {
+        "c": 13
+       },
+       "end": {
+        "c": 14
+       }
+      }
+     ],
+     "label": "사무엘하 13~14장",
+     "chapters": 2
+    },
+    {
+     "day": 98,
+     "monthDay": "04-08",
+     "segments": [
+      {
+       "book": "2sa",
+       "start": {
+        "c": 15
+       },
+       "end": {
+        "c": 16
+       }
+      }
+     ],
+     "label": "사무엘하 15~16장",
+     "chapters": 2
+    },
+    {
+     "day": 99,
+     "monthDay": "04-09",
+     "segments": [
+      {
+       "book": "2sa",
+       "start": {
+        "c": 17
+       },
+       "end": {
+        "c": 18
+       }
+      }
+     ],
+     "label": "사무엘하 17~18장",
+     "chapters": 2
+    },
+    {
+     "day": 100,
+     "monthDay": "04-10",
+     "segments": [
+      {
+       "book": "2sa",
+       "start": {
+        "c": 19
+       },
+       "end": {
+        "c": 20
+       }
+      }
+     ],
+     "label": "사무엘하 19~20장",
+     "chapters": 2
+    },
+    {
+     "day": 101,
+     "monthDay": "04-11",
+     "segments": [
+      {
+       "book": "2sa",
+       "start": {
+        "c": 21
+       },
+       "end": {
+        "c": 22
+       }
+      }
+     ],
+     "label": "사무엘하 21~22장",
+     "chapters": 2
+    },
+    {
+     "day": 102,
+     "monthDay": "04-12",
+     "segments": [
+      {
+       "book": "2sa",
+       "start": {
+        "c": 23
+       },
+       "end": {
+        "c": 24
+       }
+      }
+     ],
+     "label": "사무엘하 23~24장",
+     "chapters": 2
+    },
+    {
+     "day": 103,
+     "monthDay": "04-13",
+     "segments": [
+      {
+       "book": "1ki",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 2
+       }
+      }
+     ],
+     "label": "열왕기상 1~2장",
+     "chapters": 2
+    },
+    {
+     "day": 104,
+     "monthDay": "04-14",
+     "segments": [
+      {
+       "book": "1ki",
+       "start": {
+        "c": 3
+       },
+       "end": {
+        "c": 5
+       }
+      }
+     ],
+     "label": "열왕기상 3~5장",
+     "chapters": 3
+    },
+    {
+     "day": 105,
+     "monthDay": "04-15",
+     "segments": [
+      {
+       "book": "1ki",
+       "start": {
+        "c": 6
+       },
+       "end": {
+        "c": 7
+       }
+      }
+     ],
+     "label": "열왕기상 6~7장",
+     "chapters": 2
+    },
+    {
+     "day": 106,
+     "monthDay": "04-16",
+     "segments": [
+      {
+       "book": "1ki",
+       "start": {
+        "c": 8
+       },
+       "end": {
+        "c": 9
+       }
+      }
+     ],
+     "label": "열왕기상 8~9장",
+     "chapters": 2
+    },
+    {
+     "day": 107,
+     "monthDay": "04-17",
+     "segments": [
+      {
+       "book": "1ki",
+       "start": {
+        "c": 10
+       },
+       "end": {
+        "c": 11
+       }
+      }
+     ],
+     "label": "열왕기상 10~11장",
+     "chapters": 2
+    },
+    {
+     "day": 108,
+     "monthDay": "04-18",
+     "segments": [
+      {
+       "book": "1ki",
+       "start": {
+        "c": 12
+       },
+       "end": {
+        "c": 13
+       }
+      }
+     ],
+     "label": "열왕기상 12~13장",
+     "chapters": 2
+    },
+    {
+     "day": 109,
+     "monthDay": "04-19",
+     "segments": [
+      {
+       "book": "1ki",
+       "start": {
+        "c": 14
+       },
+       "end": {
+        "c": 15
+       }
+      }
+     ],
+     "label": "열왕기상 14~15장",
+     "chapters": 2
+    },
+    {
+     "day": 110,
+     "monthDay": "04-20",
+     "segments": [
+      {
+       "book": "1ki",
+       "start": {
+        "c": 16
+       },
+       "end": {
+        "c": 17
+       }
+      }
+     ],
+     "label": "열왕기상 16~17장",
+     "chapters": 2
+    },
+    {
+     "day": 111,
+     "monthDay": "04-21",
+     "segments": [
+      {
+       "book": "1ki",
+       "start": {
+        "c": 18
+       },
+       "end": {
+        "c": 19
+       }
+      }
+     ],
+     "label": "열왕기상 18~19장",
+     "chapters": 2
+    },
+    {
+     "day": 112,
+     "monthDay": "04-22",
+     "segments": [
+      {
+       "book": "1ki",
+       "start": {
+        "c": 20
+       },
+       "end": {
+        "c": 21
+       }
+      }
+     ],
+     "label": "열왕기상 20~21장",
+     "chapters": 2
+    },
+    {
+     "day": 113,
+     "monthDay": "04-23",
+     "segments": [
+      {
+       "book": "1ki",
+       "start": {
+        "c": 22
+       },
+       "end": {
+        "c": 22
+       }
+      }
+     ],
+     "label": "열왕기상 22장",
+     "chapters": 1
+    },
+    {
+     "day": 114,
+     "monthDay": "04-24",
+     "segments": [
+      {
+       "book": "2ki",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 3
+       }
+      }
+     ],
+     "label": "열왕기하 1~3장",
+     "chapters": 3
+    },
+    {
+     "day": 115,
+     "monthDay": "04-25",
+     "segments": [
+      {
+       "book": "2ki",
+       "start": {
+        "c": 4
+       },
+       "end": {
+        "c": 5
+       }
+      }
+     ],
+     "label": "열왕기하 4~5장",
+     "chapters": 2
+    },
+    {
+     "day": 116,
+     "monthDay": "04-26",
+     "segments": [
+      {
+       "book": "2ki",
+       "start": {
+        "c": 6
+       },
+       "end": {
+        "c": 8
+       }
+      }
+     ],
+     "label": "열왕기하 6~8장",
+     "chapters": 3
+    },
+    {
+     "day": 117,
+     "monthDay": "04-27",
+     "segments": [
+      {
+       "book": "2ki",
+       "start": {
+        "c": 9
+       },
+       "end": {
+        "c": 10
+       }
+      }
+     ],
+     "label": "열왕기하 9~10장",
+     "chapters": 2
+    },
+    {
+     "day": 118,
+     "monthDay": "04-28",
+     "segments": [
+      {
+       "book": "2ki",
+       "start": {
+        "c": 11
+       },
+       "end": {
+        "c": 13
+       }
+      }
+     ],
+     "label": "열왕기하 11~13장",
+     "chapters": 3
+    },
+    {
+     "day": 119,
+     "monthDay": "04-29",
+     "segments": [
+      {
+       "book": "2ki",
+       "start": {
+        "c": 14
+       },
+       "end": {
+        "c": 16
+       }
+      }
+     ],
+     "label": "열왕기하 14~16장",
+     "chapters": 3
+    },
+    {
+     "day": 120,
+     "monthDay": "04-30",
+     "segments": [
+      {
+       "book": "2ki",
+       "start": {
+        "c": 17
+       },
+       "end": {
+        "c": 18
+       }
+      }
+     ],
+     "label": "열왕기하 17~18장",
+     "chapters": 2
+    },
+    {
+     "day": 121,
+     "monthDay": "05-01",
+     "segments": [
+      {
+       "book": "2ki",
+       "start": {
+        "c": 19
+       },
+       "end": {
+        "c": 21
+       }
+      }
+     ],
+     "label": "열왕기하 19~21장",
+     "chapters": 3
+    },
+    {
+     "day": 122,
+     "monthDay": "05-02",
+     "segments": [
+      {
+       "book": "2ki",
+       "start": {
+        "c": 22
+       },
+       "end": {
+        "c": 23
+       }
+      }
+     ],
+     "label": "열왕기하 22~23장",
+     "chapters": 2
+    },
+    {
+     "day": 123,
+     "monthDay": "05-03",
+     "segments": [
+      {
+       "book": "2ki",
+       "start": {
+        "c": 24
+       },
+       "end": {
+        "c": 25
+       }
+      }
+     ],
+     "label": "열왕기하 24~25장",
+     "chapters": 2
+    },
+    {
+     "day": 124,
+     "monthDay": "05-04",
+     "segments": [
+      {
+       "book": "1ch",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 2
+       }
+      }
+     ],
+     "label": "역대상 1~2장",
+     "chapters": 2
+    },
+    {
+     "day": 125,
+     "monthDay": "05-05",
+     "segments": [
+      {
+       "book": "1ch",
+       "start": {
+        "c": 3
+       },
+       "end": {
+        "c": 5
+       }
+      }
+     ],
+     "label": "역대상 3~5장",
+     "chapters": 3
+    },
+    {
+     "day": 126,
+     "monthDay": "05-06",
+     "segments": [
+      {
+       "book": "1ch",
+       "start": {
+        "c": 6
+       },
+       "end": {
+        "c": 7
+       }
+      }
+     ],
+     "label": "역대상 6~7장",
+     "chapters": 2
+    },
+    {
+     "day": 127,
+     "monthDay": "05-07",
+     "segments": [
+      {
+       "book": "1ch",
+       "start": {
+        "c": 8
+       },
+       "end": {
+        "c": 10
+       }
+      }
+     ],
+     "label": "역대상 8~10장",
+     "chapters": 3
+    },
+    {
+     "day": 128,
+     "monthDay": "05-08",
+     "segments": [
+      {
+       "book": "1ch",
+       "start": {
+        "c": 11
+       },
+       "end": {
+        "c": 14
+       }
+      }
+     ],
+     "label": "역대상 11~14장",
+     "chapters": 4
+    },
+    {
+     "day": 129,
+     "monthDay": "05-09",
+     "segments": [
+      {
+       "book": "1ch",
+       "start": {
+        "c": 15
+       },
+       "end": {
+        "c": 17
+       }
+      }
+     ],
+     "label": "역대상 15~17장",
+     "chapters": 3
+    },
+    {
+     "day": 130,
+     "monthDay": "05-10",
+     "segments": [
+      {
+       "book": "1ch",
+       "start": {
+        "c": 18
+       },
+       "end": {
+        "c": 21
+       }
+      }
+     ],
+     "label": "역대상 18~21장",
+     "chapters": 4
+    },
+    {
+     "day": 131,
+     "monthDay": "05-11",
+     "segments": [
+      {
+       "book": "1ch",
+       "start": {
+        "c": 22
+       },
+       "end": {
+        "c": 25
+       }
+      }
+     ],
+     "label": "역대상 22~25장",
+     "chapters": 4
+    },
+    {
+     "day": 132,
+     "monthDay": "05-12",
+     "segments": [
+      {
+       "book": "1ch",
+       "start": {
+        "c": 26
+       },
+       "end": {
+        "c": 28
+       }
+      }
+     ],
+     "label": "역대상 26~28장",
+     "chapters": 3
+    },
+    {
+     "day": 133,
+     "monthDay": "05-13",
+     "segments": [
+      {
+       "book": "1ch",
+       "start": {
+        "c": 29
+       },
+       "end": {
+        "c": 29
+       }
+      }
+     ],
+     "label": "역대상 29장",
+     "chapters": 1
+    },
+    {
+     "day": 134,
+     "monthDay": "05-14",
+     "segments": [
+      {
+       "book": "2ch",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 4
+       }
+      }
+     ],
+     "label": "역대하 1~4장",
+     "chapters": 4
+    },
+    {
+     "day": 135,
+     "monthDay": "05-15",
+     "segments": [
+      {
+       "book": "2ch",
+       "start": {
+        "c": 5
+       },
+       "end": {
+        "c": 7
+       }
+      }
+     ],
+     "label": "역대하 5~7장",
+     "chapters": 3
+    },
+    {
+     "day": 136,
+     "monthDay": "05-16",
+     "segments": [
+      {
+       "book": "2ch",
+       "start": {
+        "c": 8
+       },
+       "end": {
+        "c": 11
+       }
+      }
+     ],
+     "label": "역대하 8~11장",
+     "chapters": 4
+    },
+    {
+     "day": 137,
+     "monthDay": "05-17",
+     "segments": [
+      {
+       "book": "2ch",
+       "start": {
+        "c": 12
+       },
+       "end": {
+        "c": 16
+       }
+      }
+     ],
+     "label": "역대하 12~16장",
+     "chapters": 5
+    },
+    {
+     "day": 138,
+     "monthDay": "05-18",
+     "segments": [
+      {
+       "book": "2ch",
+       "start": {
+        "c": 17
+       },
+       "end": {
+        "c": 19
+       }
+      }
+     ],
+     "label": "역대하 17~19장",
+     "chapters": 3
+    },
+    {
+     "day": 139,
+     "monthDay": "05-19",
+     "segments": [
+      {
+       "book": "2ch",
+       "start": {
+        "c": 20
+       },
+       "end": {
+        "c": 22
+       }
+      }
+     ],
+     "label": "역대하 20~22장",
+     "chapters": 3
+    },
+    {
+     "day": 140,
+     "monthDay": "05-20",
+     "segments": [
+      {
+       "book": "2ch",
+       "start": {
+        "c": 23
+       },
+       "end": {
+        "c": 25
+       }
+      }
+     ],
+     "label": "역대하 23~25장",
+     "chapters": 3
+    },
+    {
+     "day": 141,
+     "monthDay": "05-21",
+     "segments": [
+      {
+       "book": "2ch",
+       "start": {
+        "c": 26
+       },
+       "end": {
+        "c": 28
+       }
+      }
+     ],
+     "label": "역대하 26~28장",
+     "chapters": 3
+    },
+    {
+     "day": 142,
+     "monthDay": "05-22",
+     "segments": [
+      {
+       "book": "2ch",
+       "start": {
+        "c": 29
+       },
+       "end": {
+        "c": 31
+       }
+      }
+     ],
+     "label": "역대하 29~31장",
+     "chapters": 3
+    },
+    {
+     "day": 143,
+     "monthDay": "05-23",
+     "segments": [
+      {
+       "book": "2ch",
+       "start": {
+        "c": 32
+       },
+       "end": {
+        "c": 33
+       }
+      }
+     ],
+     "label": "역대하 32~33장",
+     "chapters": 2
+    },
+    {
+     "day": 144,
+     "monthDay": "05-24",
+     "segments": [
+      {
+       "book": "2ch",
+       "start": {
+        "c": 34
+       },
+       "end": {
+        "c": 35
+       }
+      }
+     ],
+     "label": "역대하 34~35장",
+     "chapters": 2
+    },
+    {
+     "day": 145,
+     "monthDay": "05-25",
+     "segments": [
+      {
+       "book": "2ch",
+       "start": {
+        "c": 36
+       },
+       "end": {
+        "c": 36
+       }
+      }
+     ],
+     "label": "역대하 36장",
+     "chapters": 1
+    },
+    {
+     "day": 146,
+     "monthDay": "05-26",
+     "segments": [
+      {
+       "book": "ezr",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 4
+       }
+      }
+     ],
+     "label": "에스라 1~4장",
+     "chapters": 4
+    },
+    {
+     "day": 147,
+     "monthDay": "05-27",
+     "segments": [
+      {
+       "book": "ezr",
+       "start": {
+        "c": 5
+       },
+       "end": {
+        "c": 7
+       }
+      }
+     ],
+     "label": "에스라 5~7장",
+     "chapters": 3
+    },
+    {
+     "day": 148,
+     "monthDay": "05-28",
+     "segments": [
+      {
+       "book": "ezr",
+       "start": {
+        "c": 8
+       },
+       "end": {
+        "c": 10
+       }
+      }
+     ],
+     "label": "에스라 8~10장",
+     "chapters": 3
+    },
+    {
+     "day": 149,
+     "monthDay": "05-29",
+     "segments": [
+      {
+       "book": "neh",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 4
+       }
+      }
+     ],
+     "label": "느헤미야 1~4장",
+     "chapters": 4
+    },
+    {
+     "day": 150,
+     "monthDay": "05-30",
+     "segments": [
+      {
+       "book": "neh",
+       "start": {
+        "c": 5
+       },
+       "end": {
+        "c": 7
+       }
+      }
+     ],
+     "label": "느헤미야 5~7장",
+     "chapters": 3
+    },
+    {
+     "day": 151,
+     "monthDay": "05-31",
+     "segments": [
+      {
+       "book": "neh",
+       "start": {
+        "c": 8
+       },
+       "end": {
+        "c": 10
+       }
+      }
+     ],
+     "label": "느헤미야 8~10장",
+     "chapters": 3
+    },
+    {
+     "day": 152,
+     "monthDay": "06-01",
+     "segments": [
+      {
+       "book": "neh",
+       "start": {
+        "c": 11
+       },
+       "end": {
+        "c": 12
+       }
+      }
+     ],
+     "label": "느헤미야 11~12장",
+     "chapters": 2
+    },
+    {
+     "day": 153,
+     "monthDay": "06-02",
+     "segments": [
+      {
+       "book": "neh",
+       "start": {
+        "c": 13
+       },
+       "end": {
+        "c": 13
+       }
+      }
+     ],
+     "label": "느헤미야 13장",
+     "chapters": 1
+    },
+    {
+     "day": 154,
+     "monthDay": "06-03",
+     "segments": [
+      {
+       "book": "est",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 5
+       }
+      }
+     ],
+     "label": "에스더 1~5장",
+     "chapters": 5
+    },
+    {
+     "day": 155,
+     "monthDay": "06-04",
+     "segments": [
+      {
+       "book": "est",
+       "start": {
+        "c": 6
+       },
+       "end": {
+        "c": 10
+       }
+      }
+     ],
+     "label": "에스더 6~10장",
+     "chapters": 5
+    },
+    {
+     "day": 156,
+     "monthDay": "06-05",
+     "segments": [
+      {
+       "book": "job",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 5
+       }
+      }
+     ],
+     "label": "욥기 1~5장",
+     "chapters": 5
+    },
+    {
+     "day": 157,
+     "monthDay": "06-06",
+     "segments": [
+      {
+       "book": "job",
+       "start": {
+        "c": 6
+       },
+       "end": {
+        "c": 10
+       }
+      }
+     ],
+     "label": "욥기 6~10장",
+     "chapters": 5
+    },
+    {
+     "day": 158,
+     "monthDay": "06-07",
+     "segments": [
+      {
+       "book": "job",
+       "start": {
+        "c": 11
+       },
+       "end": {
+        "c": 15
+       }
+      }
+     ],
+     "label": "욥기 11~15장",
+     "chapters": 5
+    },
+    {
+     "day": 159,
+     "monthDay": "06-08",
+     "segments": [
+      {
+       "book": "job",
+       "start": {
+        "c": 16
+       },
+       "end": {
+        "c": 21
+       }
+      }
+     ],
+     "label": "욥기 16~21장",
+     "chapters": 6
+    },
+    {
+     "day": 160,
+     "monthDay": "06-09",
+     "segments": [
+      {
+       "book": "job",
+       "start": {
+        "c": 22
+       },
+       "end": {
+        "c": 28
+       }
+      }
+     ],
+     "label": "욥기 22~28장",
+     "chapters": 7
+    },
+    {
+     "day": 161,
+     "monthDay": "06-10",
+     "segments": [
+      {
+       "book": "job",
+       "start": {
+        "c": 29
+       },
+       "end": {
+        "c": 32
+       }
+      }
+     ],
+     "label": "욥기 29~32장",
+     "chapters": 4
+    },
+    {
+     "day": 162,
+     "monthDay": "06-11",
+     "segments": [
+      {
+       "book": "job",
+       "start": {
+        "c": 33
+       },
+       "end": {
+        "c": 36
+       }
+      }
+     ],
+     "label": "욥기 33~36장",
+     "chapters": 4
+    },
+    {
+     "day": 163,
+     "monthDay": "06-12",
+     "segments": [
+      {
+       "book": "job",
+       "start": {
+        "c": 37
+       },
+       "end": {
+        "c": 39
+       }
+      }
+     ],
+     "label": "욥기 37~39장",
+     "chapters": 3
+    },
+    {
+     "day": 164,
+     "monthDay": "06-13",
+     "segments": [
+      {
+       "book": "job",
+       "start": {
+        "c": 40
+       },
+       "end": {
+        "c": 42
+       }
+      }
+     ],
+     "label": "욥기 40~42장",
+     "chapters": 3
+    },
+    {
+     "day": 165,
+     "monthDay": "06-14",
+     "segments": [
+      {
+       "book": "psa",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 10
+       }
+      }
+     ],
+     "label": "시편 1~10편",
+     "chapters": 10
+    },
+    {
+     "day": 166,
+     "monthDay": "06-15",
+     "segments": [
+      {
+       "book": "psa",
+       "start": {
+        "c": 11
+       },
+       "end": {
+        "c": 18
+       }
+      }
+     ],
+     "label": "시편 11~18편",
+     "chapters": 8
+    },
+    {
+     "day": 167,
+     "monthDay": "06-16",
+     "segments": [
+      {
+       "book": "psa",
+       "start": {
+        "c": 19
+       },
+       "end": {
+        "c": 27
+       }
+      }
+     ],
+     "label": "시편 19~27편",
+     "chapters": 9
+    },
+    {
+     "day": 168,
+     "monthDay": "06-17",
+     "segments": [
+      {
+       "book": "psa",
+       "start": {
+        "c": 28
+       },
+       "end": {
+        "c": 34
+       }
+      }
+     ],
+     "label": "시편 28~34편",
+     "chapters": 7
+    },
+    {
+     "day": 169,
+     "monthDay": "06-18",
+     "segments": [
+      {
+       "book": "psa",
+       "start": {
+        "c": 35
+       },
+       "end": {
+        "c": 40
+       }
+      }
+     ],
+     "label": "시편 35~40편",
+     "chapters": 6
+    },
+    {
+     "day": 170,
+     "monthDay": "06-19",
+     "segments": [
+      {
+       "book": "psa",
+       "start": {
+        "c": 41
+       },
+       "end": {
+        "c": 48
+       }
+      }
+     ],
+     "label": "시편 41~48편",
+     "chapters": 8
+    },
+    {
+     "day": 171,
+     "monthDay": "06-20",
+     "segments": [
+      {
+       "book": "psa",
+       "start": {
+        "c": 49
+       },
+       "end": {
+        "c": 56
+       }
+      }
+     ],
+     "label": "시편 49~56편",
+     "chapters": 8
+    },
+    {
+     "day": 172,
+     "monthDay": "06-21",
+     "segments": [
+      {
+       "book": "psa",
+       "start": {
+        "c": 57
+       },
+       "end": {
+        "c": 65
+       }
+      }
+     ],
+     "label": "시편 57~65편",
+     "chapters": 9
+    },
+    {
+     "day": 173,
+     "monthDay": "06-22",
+     "segments": [
+      {
+       "book": "psa",
+       "start": {
+        "c": 66
+       },
+       "end": {
+        "c": 69
+       }
+      }
+     ],
+     "label": "시편 66~69편",
+     "chapters": 4
+    },
+    {
+     "day": 174,
+     "monthDay": "06-23",
+     "segments": [
+      {
+       "book": "psa",
+       "start": {
+        "c": 70
+       },
+       "end": {
+        "c": 76
+       }
+      }
+     ],
+     "label": "시편 70~76편",
+     "chapters": 7
+    },
+    {
+     "day": 175,
+     "monthDay": "06-24",
+     "segments": [
+      {
+       "book": "psa",
+       "start": {
+        "c": 77
+       },
+       "end": {
+        "c": 81
+       }
+      }
+     ],
+     "label": "시편 77~81편",
+     "chapters": 5
+    },
+    {
+     "day": 176,
+     "monthDay": "06-25",
+     "segments": [
+      {
+       "book": "psa",
+       "start": {
+        "c": 82
+       },
+       "end": {
+        "c": 88
+       }
+      }
+     ],
+     "label": "시편 82~88편",
+     "chapters": 7
+    },
+    {
+     "day": 177,
+     "monthDay": "06-26",
+     "segments": [
+      {
+       "book": "psa",
+       "start": {
+        "c": 89
+       },
+       "end": {
+        "c": 95
+       }
+      }
+     ],
+     "label": "시편 89~95편",
+     "chapters": 7
+    },
+    {
+     "day": 178,
+     "monthDay": "06-27",
+     "segments": [
+      {
+       "book": "psa",
+       "start": {
+        "c": 96
+       },
+       "end": {
+        "c": 103
+       }
+      }
+     ],
+     "label": "시편 96~103편",
+     "chapters": 8
+    },
+    {
+     "day": 179,
+     "monthDay": "06-28",
+     "segments": [
+      {
+       "book": "psa",
+       "start": {
+        "c": 104
+       },
+       "end": {
+        "c": 106
+       }
+      }
+     ],
+     "label": "시편 104~106편",
+     "chapters": 3
+    },
+    {
+     "day": 180,
+     "monthDay": "06-29",
+     "segments": [
+      {
+       "book": "psa",
+       "start": {
+        "c": 107
+       },
+       "end": {
+        "c": 110
+       }
+      }
+     ],
+     "label": "시편 107~110편",
+     "chapters": 4
+    },
+    {
+     "day": 181,
+     "monthDay": "06-30",
+     "segments": [
+      {
+       "book": "psa",
+       "start": {
+        "c": 111
+       },
+       "end": {
+        "c": 118
+       }
+      }
+     ],
+     "label": "시편 111~118편",
+     "chapters": 8
+    },
+    {
+     "day": 182,
+     "monthDay": "07-01",
+     "segments": [
+      {
+       "book": "psa",
+       "start": {
+        "c": 119
+       },
+       "end": {
+        "c": 119
+       }
+      }
+     ],
+     "label": "시편 119편",
+     "chapters": 1
+    },
+    {
+     "day": 183,
+     "monthDay": "07-02",
+     "segments": [
+      {
+       "book": "psa",
+       "start": {
+        "c": 120
+       },
+       "end": {
+        "c": 135
+       }
+      }
+     ],
+     "label": "시편 120~135편",
+     "chapters": 16
+    },
+    {
+     "day": 184,
+     "monthDay": "07-03",
+     "segments": [
+      {
+       "book": "psa",
+       "start": {
+        "c": 136
+       },
+       "end": {
+        "c": 142
+       }
+      }
+     ],
+     "label": "시편 136~142편",
+     "chapters": 7
+    },
+    {
+     "day": 185,
+     "monthDay": "07-04",
+     "segments": [
+      {
+       "book": "psa",
+       "start": {
+        "c": 143
+       },
+       "end": {
+        "c": 150
+       }
+      }
+     ],
+     "label": "시편 143~150편",
+     "chapters": 8
+    },
+    {
+     "day": 186,
+     "monthDay": "07-05",
+     "segments": [
+      {
+       "book": "pro",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 5
+       }
+      }
+     ],
+     "label": "잠언 1~5장",
+     "chapters": 5
+    },
+    {
+     "day": 187,
+     "monthDay": "07-06",
+     "segments": [
+      {
+       "book": "pro",
+       "start": {
+        "c": 6
+       },
+       "end": {
+        "c": 10
+       }
+      }
+     ],
+     "label": "잠언 6~10장",
+     "chapters": 5
+    },
+    {
+     "day": 188,
+     "monthDay": "07-07",
+     "segments": [
+      {
+       "book": "pro",
+       "start": {
+        "c": 11
+       },
+       "end": {
+        "c": 14
+       }
+      }
+     ],
+     "label": "잠언 11~14장",
+     "chapters": 4
+    },
+    {
+     "day": 189,
+     "monthDay": "07-08",
+     "segments": [
+      {
+       "book": "pro",
+       "start": {
+        "c": 15
+       },
+       "end": {
+        "c": 19
+       }
+      }
+     ],
+     "label": "잠언 15~19장",
+     "chapters": 5
+    },
+    {
+     "day": 190,
+     "monthDay": "07-09",
+     "segments": [
+      {
+       "book": "pro",
+       "start": {
+        "c": 20
+       },
+       "end": {
+        "c": 23
+       }
+      }
+     ],
+     "label": "잠언 20~23장",
+     "chapters": 4
+    },
+    {
+     "day": 191,
+     "monthDay": "07-10",
+     "segments": [
+      {
+       "book": "pro",
+       "start": {
+        "c": 24
+       },
+       "end": {
+        "c": 28
+       }
+      }
+     ],
+     "label": "잠언 24~28장",
+     "chapters": 5
+    },
+    {
+     "day": 192,
+     "monthDay": "07-11",
+     "segments": [
+      {
+       "book": "pro",
+       "start": {
+        "c": 29
+       },
+       "end": {
+        "c": 31
+       }
+      }
+     ],
+     "label": "잠언 29~31장",
+     "chapters": 3
+    },
+    {
+     "day": 193,
+     "monthDay": "07-12",
+     "segments": [
+      {
+       "book": "ecc",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 5
+       }
+      }
+     ],
+     "label": "전도서 1~5장",
+     "chapters": 5
+    },
+    {
+     "day": 194,
+     "monthDay": "07-13",
+     "segments": [
+      {
+       "book": "ecc",
+       "start": {
+        "c": 6
+       },
+       "end": {
+        "c": 8
+       }
+      }
+     ],
+     "label": "전도서 6~8장",
+     "chapters": 3
+    },
+    {
+     "day": 195,
+     "monthDay": "07-14",
+     "segments": [
+      {
+       "book": "ecc",
+       "start": {
+        "c": 9
+       },
+       "end": {
+        "c": 12
+       }
+      }
+     ],
+     "label": "전도서 9~12장",
+     "chapters": 4
+    },
+    {
+     "day": 196,
+     "monthDay": "07-15",
+     "segments": [
+      {
+       "book": "sng",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 4
+       }
+      }
+     ],
+     "label": "아가 1~4장",
+     "chapters": 4
+    },
+    {
+     "day": 197,
+     "monthDay": "07-16",
+     "segments": [
+      {
+       "book": "sng",
+       "start": {
+        "c": 5
+       },
+       "end": {
+        "c": 8
+       }
+      }
+     ],
+     "label": "아가 5~8장",
+     "chapters": 4
+    },
+    {
+     "day": 198,
+     "monthDay": "07-17",
+     "segments": [
+      {
+       "book": "isa",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 4
+       }
+      }
+     ],
+     "label": "이사야 1~4장",
+     "chapters": 4
+    },
+    {
+     "day": 199,
+     "monthDay": "07-18",
+     "segments": [
+      {
+       "book": "isa",
+       "start": {
+        "c": 5
+       },
+       "end": {
+        "c": 8
+       }
+      }
+     ],
+     "label": "이사야 5~8장",
+     "chapters": 4
+    },
+    {
+     "day": 200,
+     "monthDay": "07-19",
+     "segments": [
+      {
+       "book": "isa",
+       "start": {
+        "c": 9
+       },
+       "end": {
+        "c": 13
+       }
+      }
+     ],
+     "label": "이사야 9~13장",
+     "chapters": 5
+    },
+    {
+     "day": 201,
+     "monthDay": "07-20",
+     "segments": [
+      {
+       "book": "isa",
+       "start": {
+        "c": 14
+       },
+       "end": {
+        "c": 17
+       }
+      }
+     ],
+     "label": "이사야 14~17장",
+     "chapters": 4
+    },
+    {
+     "day": 202,
+     "monthDay": "07-21",
+     "segments": [
+      {
+       "book": "isa",
+       "start": {
+        "c": 18
+       },
+       "end": {
+        "c": 23
+       }
+      }
+     ],
+     "label": "이사야 18~23장",
+     "chapters": 6
+    },
+    {
+     "day": 203,
+     "monthDay": "07-22",
+     "segments": [
+      {
+       "book": "isa",
+       "start": {
+        "c": 24
+       },
+       "end": {
+        "c": 27
+       }
+      }
+     ],
+     "label": "이사야 24~27장",
+     "chapters": 4
+    },
+    {
+     "day": 204,
+     "monthDay": "07-23",
+     "segments": [
+      {
+       "book": "isa",
+       "start": {
+        "c": 28
+       },
+       "end": {
+        "c": 30
+       }
+      }
+     ],
+     "label": "이사야 28~30장",
+     "chapters": 3
+    },
+    {
+     "day": 205,
+     "monthDay": "07-24",
+     "segments": [
+      {
+       "book": "isa",
+       "start": {
+        "c": 31
+       },
+       "end": {
+        "c": 35
+       }
+      }
+     ],
+     "label": "이사야 31~35장",
+     "chapters": 5
+    },
+    {
+     "day": 206,
+     "monthDay": "07-25",
+     "segments": [
+      {
+       "book": "isa",
+       "start": {
+        "c": 36
+       },
+       "end": {
+        "c": 39
+       }
+      }
+     ],
+     "label": "이사야 36~39장",
+     "chapters": 4
+    },
+    {
+     "day": 207,
+     "monthDay": "07-26",
+     "segments": [
+      {
+       "book": "isa",
+       "start": {
+        "c": 40
+       },
+       "end": {
+        "c": 42
+       }
+      }
+     ],
+     "label": "이사야 40~42장",
+     "chapters": 3
+    },
+    {
+     "day": 208,
+     "monthDay": "07-27",
+     "segments": [
+      {
+       "book": "isa",
+       "start": {
+        "c": 43
+       },
+       "end": {
+        "c": 44
+       }
+      }
+     ],
+     "label": "이사야 43~44장",
+     "chapters": 2
+    },
+    {
+     "day": 209,
+     "monthDay": "07-28",
+     "segments": [
+      {
+       "book": "isa",
+       "start": {
+        "c": 45
+       },
+       "end": {
+        "c": 48
+       }
+      }
+     ],
+     "label": "이사야 45~48장",
+     "chapters": 4
+    },
+    {
+     "day": 210,
+     "monthDay": "07-29",
+     "segments": [
+      {
+       "book": "isa",
+       "start": {
+        "c": 49
+       },
+       "end": {
+        "c": 52
+       }
+      }
+     ],
+     "label": "이사야 49~52장",
+     "chapters": 4
+    },
+    {
+     "day": 211,
+     "monthDay": "07-30",
+     "segments": [
+      {
+       "book": "isa",
+       "start": {
+        "c": 53
+       },
+       "end": {
+        "c": 57
+       }
+      }
+     ],
+     "label": "이사야 53~57장",
+     "chapters": 5
+    },
+    {
+     "day": 212,
+     "monthDay": "07-31",
+     "segments": [
+      {
+       "book": "isa",
+       "start": {
+        "c": 58
+       },
+       "end": {
+        "c": 62
+       }
+      }
+     ],
+     "label": "이사야 58~62장",
+     "chapters": 5
+    },
+    {
+     "day": 213,
+     "monthDay": "08-01",
+     "segments": [
+      {
+       "book": "isa",
+       "start": {
+        "c": 63
+       },
+       "end": {
+        "c": 65
+       }
+      }
+     ],
+     "label": "이사야 63~65장",
+     "chapters": 3
+    },
+    {
+     "day": 214,
+     "monthDay": "08-02",
+     "segments": [
+      {
+       "book": "isa",
+       "start": {
+        "c": 66
+       },
+       "end": {
+        "c": 66
+       }
+      }
+     ],
+     "label": "이사야 66장",
+     "chapters": 1
+    },
+    {
+     "day": 215,
+     "monthDay": "08-03",
+     "segments": [
+      {
+       "book": "jer",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 3
+       }
+      }
+     ],
+     "label": "예레미야 1~3장",
+     "chapters": 3
+    },
+    {
+     "day": 216,
+     "monthDay": "08-04",
+     "segments": [
+      {
+       "book": "jer",
+       "start": {
+        "c": 4
+       },
+       "end": {
+        "c": 6
+       }
+      }
+     ],
+     "label": "예레미야 4~6장",
+     "chapters": 3
+    },
+    {
+     "day": 217,
+     "monthDay": "08-05",
+     "segments": [
+      {
+       "book": "jer",
+       "start": {
+        "c": 7
+       },
+       "end": {
+        "c": 9
+       }
+      }
+     ],
+     "label": "예레미야 7~9장",
+     "chapters": 3
+    },
+    {
+     "day": 218,
+     "monthDay": "08-06",
+     "segments": [
+      {
+       "book": "jer",
+       "start": {
+        "c": 10
+       },
+       "end": {
+        "c": 12
+       }
+      }
+     ],
+     "label": "예레미야 10~12장",
+     "chapters": 3
+    },
+    {
+     "day": 219,
+     "monthDay": "08-07",
+     "segments": [
+      {
+       "book": "jer",
+       "start": {
+        "c": 13
+       },
+       "end": {
+        "c": 15
+       }
+      }
+     ],
+     "label": "예레미야 13~15장",
+     "chapters": 3
+    },
+    {
+     "day": 220,
+     "monthDay": "08-08",
+     "segments": [
+      {
+       "book": "jer",
+       "start": {
+        "c": 16
+       },
+       "end": {
+        "c": 19
+       }
+      }
+     ],
+     "label": "예레미야 16~19장",
+     "chapters": 4
+    },
+    {
+     "day": 221,
+     "monthDay": "08-09",
+     "segments": [
+      {
+       "book": "jer",
+       "start": {
+        "c": 20
+       },
+       "end": {
+        "c": 22
+       }
+      }
+     ],
+     "label": "예레미야 20~22장",
+     "chapters": 3
+    },
+    {
+     "day": 222,
+     "monthDay": "08-10",
+     "segments": [
+      {
+       "book": "jer",
+       "start": {
+        "c": 23
+       },
+       "end": {
+        "c": 24
+       }
+      }
+     ],
+     "label": "예레미야 23~24장",
+     "chapters": 2
+    },
+    {
+     "day": 223,
+     "monthDay": "08-11",
+     "segments": [
+      {
+       "book": "jer",
+       "start": {
+        "c": 25
+       },
+       "end": {
+        "c": 27
+       }
+      }
+     ],
+     "label": "예레미야 25~27장",
+     "chapters": 3
+    },
+    {
+     "day": 224,
+     "monthDay": "08-12",
+     "segments": [
+      {
+       "book": "jer",
+       "start": {
+        "c": 28
+       },
+       "end": {
+        "c": 30
+       }
+      }
+     ],
+     "label": "예레미야 28~30장",
+     "chapters": 3
+    },
+    {
+     "day": 225,
+     "monthDay": "08-13",
+     "segments": [
+      {
+       "book": "jer",
+       "start": {
+        "c": 31
+       },
+       "end": {
+        "c": 32
+       }
+      }
+     ],
+     "label": "예레미야 31~32장",
+     "chapters": 2
+    },
+    {
+     "day": 226,
+     "monthDay": "08-14",
+     "segments": [
+      {
+       "book": "jer",
+       "start": {
+        "c": 33
+       },
+       "end": {
+        "c": 35
+       }
+      }
+     ],
+     "label": "예레미야 33~35장",
+     "chapters": 3
+    },
+    {
+     "day": 227,
+     "monthDay": "08-15",
+     "segments": [
+      {
+       "book": "jer",
+       "start": {
+        "c": 36
+       },
+       "end": {
+        "c": 38
+       }
+      }
+     ],
+     "label": "예레미야 36~38장",
+     "chapters": 3
+    },
+    {
+     "day": 228,
+     "monthDay": "08-16",
+     "segments": [
+      {
+       "book": "jer",
+       "start": {
+        "c": 39
+       },
+       "end": {
+        "c": 42
+       }
+      }
+     ],
+     "label": "예레미야 39~42장",
+     "chapters": 4
+    },
+    {
+     "day": 229,
+     "monthDay": "08-17",
+     "segments": [
+      {
+       "book": "jer",
+       "start": {
+        "c": 43
+       },
+       "end": {
+        "c": 46
+       }
+      }
+     ],
+     "label": "예레미야 43~46장",
+     "chapters": 4
+    },
+    {
+     "day": 230,
+     "monthDay": "08-18",
+     "segments": [
+      {
+       "book": "jer",
+       "start": {
+        "c": 47
+       },
+       "end": {
+        "c": 49
+       }
+      }
+     ],
+     "label": "예레미야 47~49장",
+     "chapters": 3
+    },
+    {
+     "day": 231,
+     "monthDay": "08-19",
+     "segments": [
+      {
+       "book": "jer",
+       "start": {
+        "c": 50
+       },
+       "end": {
+        "c": 50
+       }
+      }
+     ],
+     "label": "예레미야 50장",
+     "chapters": 1
+    },
+    {
+     "day": 232,
+     "monthDay": "08-20",
+     "segments": [
+      {
+       "book": "jer",
+       "start": {
+        "c": 51
+       },
+       "end": {
+        "c": 51
+       }
+      }
+     ],
+     "label": "예레미야 51장",
+     "chapters": 1
+    },
+    {
+     "day": 233,
+     "monthDay": "08-21",
+     "segments": [
+      {
+       "book": "jer",
+       "start": {
+        "c": 52
+       },
+       "end": {
+        "c": 52
+       }
+      }
+     ],
+     "label": "예레미야 52장",
+     "chapters": 1
+    },
+    {
+     "day": 234,
+     "monthDay": "08-22",
+     "segments": [
+      {
+       "book": "lam",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 2
+       }
+      }
+     ],
+     "label": "예레미야애가 1~2장",
+     "chapters": 2
+    },
+    {
+     "day": 235,
+     "monthDay": "08-23",
+     "segments": [
+      {
+       "book": "lam",
+       "start": {
+        "c": 3
+       },
+       "end": {
+        "c": 5
+       }
+      }
+     ],
+     "label": "예레미야애가 3~5장",
+     "chapters": 3
+    },
+    {
+     "day": 236,
+     "monthDay": "08-24",
+     "segments": [
+      {
+       "book": "ezk",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 5
+       }
+      }
+     ],
+     "label": "에스겔 1~5장",
+     "chapters": 5
+    },
+    {
+     "day": 237,
+     "monthDay": "08-25",
+     "segments": [
+      {
+       "book": "ezk",
+       "start": {
+        "c": 6
+       },
+       "end": {
+        "c": 10
+       }
+      }
+     ],
+     "label": "에스겔 6~10장",
+     "chapters": 5
+    },
+    {
+     "day": 238,
+     "monthDay": "08-26",
+     "segments": [
+      {
+       "book": "ezk",
+       "start": {
+        "c": 11
+       },
+       "end": {
+        "c": 13
+       }
+      }
+     ],
+     "label": "에스겔 11~13장",
+     "chapters": 3
+    },
+    {
+     "day": 239,
+     "monthDay": "08-27",
+     "segments": [
+      {
+       "book": "ezk",
+       "start": {
+        "c": 14
+       },
+       "end": {
+        "c": 16
+       }
+      }
+     ],
+     "label": "에스겔 14~16장",
+     "chapters": 3
+    },
+    {
+     "day": 240,
+     "monthDay": "08-28",
+     "segments": [
+      {
+       "book": "ezk",
+       "start": {
+        "c": 17
+       },
+       "end": {
+        "c": 19
+       }
+      }
+     ],
+     "label": "에스겔 17~19장",
+     "chapters": 3
+    },
+    {
+     "day": 241,
+     "monthDay": "08-29",
+     "segments": [
+      {
+       "book": "ezk",
+       "start": {
+        "c": 20
+       },
+       "end": {
+        "c": 21
+       }
+      }
+     ],
+     "label": "에스겔 20~21장",
+     "chapters": 2
+    },
+    {
+     "day": 242,
+     "monthDay": "08-30",
+     "segments": [
+      {
+       "book": "ezk",
+       "start": {
+        "c": 22
+       },
+       "end": {
+        "c": 24
+       }
+      }
+     ],
+     "label": "에스겔 22~24장",
+     "chapters": 3
+    },
+    {
+     "day": 243,
+     "monthDay": "08-31",
+     "segments": [
+      {
+       "book": "ezk",
+       "start": {
+        "c": 25
+       },
+       "end": {
+        "c": 27
+       }
+      }
+     ],
+     "label": "에스겔 25~27장",
+     "chapters": 3
+    },
+    {
+     "day": 244,
+     "monthDay": "09-01",
+     "segments": [
+      {
+       "book": "ezk",
+       "start": {
+        "c": 28
+       },
+       "end": {
+        "c": 31
+       }
+      }
+     ],
+     "label": "에스겔 28~31장",
+     "chapters": 4
+    },
+    {
+     "day": 245,
+     "monthDay": "09-02",
+     "segments": [
+      {
+       "book": "ezk",
+       "start": {
+        "c": 32
+       },
+       "end": {
+        "c": 33
+       }
+      }
+     ],
+     "label": "에스겔 32~33장",
+     "chapters": 2
+    },
+    {
+     "day": 246,
+     "monthDay": "09-03",
+     "segments": [
+      {
+       "book": "ezk",
+       "start": {
+        "c": 34
+       },
+       "end": {
+        "c": 36
+       }
+      }
+     ],
+     "label": "에스겔 34~36장",
+     "chapters": 3
+    },
+    {
+     "day": 247,
+     "monthDay": "09-04",
+     "segments": [
+      {
+       "book": "ezk",
+       "start": {
+        "c": 37
+       },
+       "end": {
+        "c": 39
+       }
+      }
+     ],
+     "label": "에스겔 37~39장",
+     "chapters": 3
+    },
+    {
+     "day": 248,
+     "monthDay": "09-05",
+     "segments": [
+      {
+       "book": "ezk",
+       "start": {
+        "c": 40
+       },
+       "end": {
+        "c": 42
+       }
+      }
+     ],
+     "label": "에스겔 40~42장",
+     "chapters": 3
+    },
+    {
+     "day": 249,
+     "monthDay": "09-06",
+     "segments": [
+      {
+       "book": "ezk",
+       "start": {
+        "c": 43
+       },
+       "end": {
+        "c": 45
+       }
+      }
+     ],
+     "label": "에스겔 43~45장",
+     "chapters": 3
+    },
+    {
+     "day": 250,
+     "monthDay": "09-07",
+     "segments": [
+      {
+       "book": "ezk",
+       "start": {
+        "c": 46
+       },
+       "end": {
+        "c": 48
+       }
+      }
+     ],
+     "label": "에스겔 46~48장",
+     "chapters": 3
+    },
+    {
+     "day": 251,
+     "monthDay": "09-08",
+     "segments": [
+      {
+       "book": "dan",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 2
+       }
+      }
+     ],
+     "label": "다니엘 1~2장",
+     "chapters": 2
+    },
+    {
+     "day": 252,
+     "monthDay": "09-09",
+     "segments": [
+      {
+       "book": "dan",
+       "start": {
+        "c": 3
+       },
+       "end": {
+        "c": 4
+       }
+      }
+     ],
+     "label": "다니엘 3~4장",
+     "chapters": 2
+    },
+    {
+     "day": 253,
+     "monthDay": "09-10",
+     "segments": [
+      {
+       "book": "dan",
+       "start": {
+        "c": 5
+       },
+       "end": {
+        "c": 7
+       }
+      }
+     ],
+     "label": "다니엘 5~7장",
+     "chapters": 3
+    },
+    {
+     "day": 254,
+     "monthDay": "09-11",
+     "segments": [
+      {
+       "book": "dan",
+       "start": {
+        "c": 8
+       },
+       "end": {
+        "c": 10
+       }
+      }
+     ],
+     "label": "다니엘 8~10장",
+     "chapters": 3
+    },
+    {
+     "day": 255,
+     "monthDay": "09-12",
+     "segments": [
+      {
+       "book": "dan",
+       "start": {
+        "c": 11
+       },
+       "end": {
+        "c": 12
+       }
+      }
+     ],
+     "label": "다니엘 11~12장",
+     "chapters": 2
+    },
+    {
+     "day": 256,
+     "monthDay": "09-13",
+     "segments": [
+      {
+       "book": "hos",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 5
+       }
+      }
+     ],
+     "label": "호세아 1~5장",
+     "chapters": 5
+    },
+    {
+     "day": 257,
+     "monthDay": "09-14",
+     "segments": [
+      {
+       "book": "hos",
+       "start": {
+        "c": 6
+       },
+       "end": {
+        "c": 9
+       }
+      }
+     ],
+     "label": "호세아 6~9장",
+     "chapters": 4
+    },
+    {
+     "day": 258,
+     "monthDay": "09-15",
+     "segments": [
+      {
+       "book": "hos",
+       "start": {
+        "c": 10
+       },
+       "end": {
+        "c": 14
+       }
+      }
+     ],
+     "label": "호세아 10~14장",
+     "chapters": 5
+    },
+    {
+     "day": 259,
+     "monthDay": "09-16",
+     "segments": [
+      {
+       "book": "jol",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 3
+       }
+      }
+     ],
+     "label": "요엘 1~3장",
+     "chapters": 3
+    },
+    {
+     "day": 260,
+     "monthDay": "09-17",
+     "segments": [
+      {
+       "book": "amo",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 5
+       }
+      }
+     ],
+     "label": "아모스 1~5장",
+     "chapters": 5
+    },
+    {
+     "day": 261,
+     "monthDay": "09-18",
+     "segments": [
+      {
+       "book": "amo",
+       "start": {
+        "c": 6
+       },
+       "end": {
+        "c": 9
+       }
+      }
+     ],
+     "label": "아모스 6~9장",
+     "chapters": 4
+    },
+    {
+     "day": 262,
+     "monthDay": "09-19",
+     "segments": [
+      {
+       "book": "oba",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 1
+       }
+      }
+     ],
+     "label": "오바댜 1장",
+     "chapters": 1
+    },
+    {
+     "day": 263,
+     "monthDay": "09-20",
+     "segments": [
+      {
+       "book": "jon",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 4
+       }
+      }
+     ],
+     "label": "요나 1~4장",
+     "chapters": 4
+    },
+    {
+     "day": 264,
+     "monthDay": "09-21",
+     "segments": [
+      {
+       "book": "mic",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 4
+       }
+      }
+     ],
+     "label": "미가 1~4장",
+     "chapters": 4
+    },
+    {
+     "day": 265,
+     "monthDay": "09-22",
+     "segments": [
+      {
+       "book": "mic",
+       "start": {
+        "c": 5
+       },
+       "end": {
+        "c": 7
+       }
+      }
+     ],
+     "label": "미가 5~7장",
+     "chapters": 3
+    },
+    {
+     "day": 266,
+     "monthDay": "09-23",
+     "segments": [
+      {
+       "book": "nam",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 3
+       }
+      }
+     ],
+     "label": "나훔 1~3장",
+     "chapters": 3
+    },
+    {
+     "day": 267,
+     "monthDay": "09-24",
+     "segments": [
+      {
+       "book": "hab",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 3
+       }
+      }
+     ],
+     "label": "하박국 1~3장",
+     "chapters": 3
+    },
+    {
+     "day": 268,
+     "monthDay": "09-25",
+     "segments": [
+      {
+       "book": "zep",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 3
+       }
+      }
+     ],
+     "label": "스바냐 1~3장",
+     "chapters": 3
+    },
+    {
+     "day": 269,
+     "monthDay": "09-26",
+     "segments": [
+      {
+       "book": "hag",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 2
+       }
+      }
+     ],
+     "label": "학개 1~2장",
+     "chapters": 2
+    },
+    {
+     "day": 270,
+     "monthDay": "09-27",
+     "segments": [
+      {
+       "book": "zec",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 5
+       }
+      }
+     ],
+     "label": "스가랴 1~5장",
+     "chapters": 5
+    },
+    {
+     "day": 271,
+     "monthDay": "09-28",
+     "segments": [
+      {
+       "book": "zec",
+       "start": {
+        "c": 6
+       },
+       "end": {
+        "c": 10
+       }
+      }
+     ],
+     "label": "스가랴 6~10장",
+     "chapters": 5
+    },
+    {
+     "day": 272,
+     "monthDay": "09-29",
+     "segments": [
+      {
+       "book": "zec",
+       "start": {
+        "c": 11
+       },
+       "end": {
+        "c": 14
+       }
+      }
+     ],
+     "label": "스가랴 11~14장",
+     "chapters": 4
+    },
+    {
+     "day": 273,
+     "monthDay": "09-30",
+     "segments": [
+      {
+       "book": "mal",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 4
+       }
+      }
+     ],
+     "label": "말라기 1~4장",
+     "chapters": 4
+    },
+    {
+     "day": 274,
+     "monthDay": "10-01",
+     "segments": [
+      {
+       "book": "mat",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 4
+       }
+      }
+     ],
+     "label": "마태복음 1~4장",
+     "chapters": 4
+    },
+    {
+     "day": 275,
+     "monthDay": "10-02",
+     "segments": [
+      {
+       "book": "mat",
+       "start": {
+        "c": 5
+       },
+       "end": {
+        "c": 7
+       }
+      }
+     ],
+     "label": "마태복음 5~7장",
+     "chapters": 3
+    },
+    {
+     "day": 276,
+     "monthDay": "10-03",
+     "segments": [
+      {
+       "book": "mat",
+       "start": {
+        "c": 8
+       },
+       "end": {
+        "c": 9
+       }
+      }
+     ],
+     "label": "마태복음 8~9장",
+     "chapters": 2
+    },
+    {
+     "day": 277,
+     "monthDay": "10-04",
+     "segments": [
+      {
+       "book": "mat",
+       "start": {
+        "c": 10
+       },
+       "end": {
+        "c": 11
+       }
+      }
+     ],
+     "label": "마태복음 10~11장",
+     "chapters": 2
+    },
+    {
+     "day": 278,
+     "monthDay": "10-05",
+     "segments": [
+      {
+       "book": "mat",
+       "start": {
+        "c": 12
+       },
+       "end": {
+        "c": 13
+       }
+      }
+     ],
+     "label": "마태복음 12~13장",
+     "chapters": 2
+    },
+    {
+     "day": 279,
+     "monthDay": "10-06",
+     "segments": [
+      {
+       "book": "mat",
+       "start": {
+        "c": 14
+       },
+       "end": {
+        "c": 16
+       }
+      }
+     ],
+     "label": "마태복음 14~16장",
+     "chapters": 3
+    },
+    {
+     "day": 280,
+     "monthDay": "10-07",
+     "segments": [
+      {
+       "book": "mat",
+       "start": {
+        "c": 17
+       },
+       "end": {
+        "c": 19
+       }
+      }
+     ],
+     "label": "마태복음 17~19장",
+     "chapters": 3
+    },
+    {
+     "day": 281,
+     "monthDay": "10-08",
+     "segments": [
+      {
+       "book": "mat",
+       "start": {
+        "c": 20
+       },
+       "end": {
+        "c": 21
+       }
+      }
+     ],
+     "label": "마태복음 20~21장",
+     "chapters": 2
+    },
+    {
+     "day": 282,
+     "monthDay": "10-09",
+     "segments": [
+      {
+       "book": "mat",
+       "start": {
+        "c": 22
+       },
+       "end": {
+        "c": 23
+       }
+      }
+     ],
+     "label": "마태복음 22~23장",
+     "chapters": 2
+    },
+    {
+     "day": 283,
+     "monthDay": "10-10",
+     "segments": [
+      {
+       "book": "mat",
+       "start": {
+        "c": 24
+       },
+       "end": {
+        "c": 25
+       }
+      }
+     ],
+     "label": "마태복음 24~25장",
+     "chapters": 2
+    },
+    {
+     "day": 284,
+     "monthDay": "10-11",
+     "segments": [
+      {
+       "book": "mat",
+       "start": {
+        "c": 26
+       },
+       "end": {
+        "c": 26
+       }
+      }
+     ],
+     "label": "마태복음 26장",
+     "chapters": 1
+    },
+    {
+     "day": 285,
+     "monthDay": "10-12",
+     "segments": [
+      {
+       "book": "mat",
+       "start": {
+        "c": 27
+       },
+       "end": {
+        "c": 28
+       }
+      }
+     ],
+     "label": "마태복음 27~28장",
+     "chapters": 2
+    },
+    {
+     "day": 286,
+     "monthDay": "10-13",
+     "segments": [
+      {
+       "book": "mrk",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 3
+       }
+      }
+     ],
+     "label": "마가복음 1~3장",
+     "chapters": 3
+    },
+    {
+     "day": 287,
+     "monthDay": "10-14",
+     "segments": [
+      {
+       "book": "mrk",
+       "start": {
+        "c": 4
+       },
+       "end": {
+        "c": 5
+       }
+      }
+     ],
+     "label": "마가복음 4~5장",
+     "chapters": 2
+    },
+    {
+     "day": 288,
+     "monthDay": "10-15",
+     "segments": [
+      {
+       "book": "mrk",
+       "start": {
+        "c": 6
+       },
+       "end": {
+        "c": 7
+       }
+      }
+     ],
+     "label": "마가복음 6~7장",
+     "chapters": 2
+    },
+    {
+     "day": 289,
+     "monthDay": "10-16",
+     "segments": [
+      {
+       "book": "mrk",
+       "start": {
+        "c": 8
+       },
+       "end": {
+        "c": 9
+       }
+      }
+     ],
+     "label": "마가복음 8~9장",
+     "chapters": 2
+    },
+    {
+     "day": 290,
+     "monthDay": "10-17",
+     "segments": [
+      {
+       "book": "mrk",
+       "start": {
+        "c": 10
+       },
+       "end": {
+        "c": 11
+       }
+      }
+     ],
+     "label": "마가복음 10~11장",
+     "chapters": 2
+    },
+    {
+     "day": 291,
+     "monthDay": "10-18",
+     "segments": [
+      {
+       "book": "mrk",
+       "start": {
+        "c": 12
+       },
+       "end": {
+        "c": 13
+       }
+      }
+     ],
+     "label": "마가복음 12~13장",
+     "chapters": 2
+    },
+    {
+     "day": 292,
+     "monthDay": "10-19",
+     "segments": [
+      {
+       "book": "mrk",
+       "start": {
+        "c": 14
+       },
+       "end": {
+        "c": 14
+       }
+      }
+     ],
+     "label": "마가복음 14장",
+     "chapters": 1
+    },
+    {
+     "day": 293,
+     "monthDay": "10-20",
+     "segments": [
+      {
+       "book": "mrk",
+       "start": {
+        "c": 15
+       },
+       "end": {
+        "c": 16
+       }
+      }
+     ],
+     "label": "마가복음 15~16장",
+     "chapters": 2
+    },
+    {
+     "day": 294,
+     "monthDay": "10-21",
+     "segments": [
+      {
+       "book": "luk",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 2
+       }
+      }
+     ],
+     "label": "누가복음 1~2장",
+     "chapters": 2
+    },
+    {
+     "day": 295,
+     "monthDay": "10-22",
+     "segments": [
+      {
+       "book": "luk",
+       "start": {
+        "c": 3
+       },
+       "end": {
+        "c": 4
+       }
+      }
+     ],
+     "label": "누가복음 3~4장",
+     "chapters": 2
+    },
+    {
+     "day": 296,
+     "monthDay": "10-23",
+     "segments": [
+      {
+       "book": "luk",
+       "start": {
+        "c": 5
+       },
+       "end": {
+        "c": 6
+       }
+      }
+     ],
+     "label": "누가복음 5~6장",
+     "chapters": 2
+    },
+    {
+     "day": 297,
+     "monthDay": "10-24",
+     "segments": [
+      {
+       "book": "luk",
+       "start": {
+        "c": 7
+       },
+       "end": {
+        "c": 8
+       }
+      }
+     ],
+     "label": "누가복음 7~8장",
+     "chapters": 2
+    },
+    {
+     "day": 298,
+     "monthDay": "10-25",
+     "segments": [
+      {
+       "book": "luk",
+       "start": {
+        "c": 9
+       },
+       "end": {
+        "c": 10
+       }
+      }
+     ],
+     "label": "누가복음 9~10장",
+     "chapters": 2
+    },
+    {
+     "day": 299,
+     "monthDay": "10-26",
+     "segments": [
+      {
+       "book": "luk",
+       "start": {
+        "c": 11
+       },
+       "end": {
+        "c": 12
+       }
+      }
+     ],
+     "label": "누가복음 11~12장",
+     "chapters": 2
+    },
+    {
+     "day": 300,
+     "monthDay": "10-27",
+     "segments": [
+      {
+       "book": "luk",
+       "start": {
+        "c": 13
+       },
+       "end": {
+        "c": 15
+       }
+      }
+     ],
+     "label": "누가복음 13~15장",
+     "chapters": 3
+    },
+    {
+     "day": 301,
+     "monthDay": "10-28",
+     "segments": [
+      {
+       "book": "luk",
+       "start": {
+        "c": 16
+       },
+       "end": {
+        "c": 18
+       }
+      }
+     ],
+     "label": "누가복음 16~18장",
+     "chapters": 3
+    },
+    {
+     "day": 302,
+     "monthDay": "10-29",
+     "segments": [
+      {
+       "book": "luk",
+       "start": {
+        "c": 19
+       },
+       "end": {
+        "c": 20
+       }
+      }
+     ],
+     "label": "누가복음 19~20장",
+     "chapters": 2
+    },
+    {
+     "day": 303,
+     "monthDay": "10-30",
+     "segments": [
+      {
+       "book": "luk",
+       "start": {
+        "c": 21
+       },
+       "end": {
+        "c": 22
+       }
+      }
+     ],
+     "label": "누가복음 21~22장",
+     "chapters": 2
+    },
+    {
+     "day": 304,
+     "monthDay": "10-31",
+     "segments": [
+      {
+       "book": "luk",
+       "start": {
+        "c": 23
+       },
+       "end": {
+        "c": 24
+       }
+      }
+     ],
+     "label": "누가복음 23~24장",
+     "chapters": 2
+    },
+    {
+     "day": 305,
+     "monthDay": "11-01",
+     "segments": [
+      {
+       "book": "jhn",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 3
+       }
+      }
+     ],
+     "label": "요한복음 1~3장",
+     "chapters": 3
+    },
+    {
+     "day": 306,
+     "monthDay": "11-02",
+     "segments": [
+      {
+       "book": "jhn",
+       "start": {
+        "c": 4
+       },
+       "end": {
+        "c": 5
+       }
+      }
+     ],
+     "label": "요한복음 4~5장",
+     "chapters": 2
+    },
+    {
+     "day": 307,
+     "monthDay": "11-03",
+     "segments": [
+      {
+       "book": "jhn",
+       "start": {
+        "c": 6
+       },
+       "end": {
+        "c": 6
+       }
+      }
+     ],
+     "label": "요한복음 6장",
+     "chapters": 1
+    },
+    {
+     "day": 308,
+     "monthDay": "11-04",
+     "segments": [
+      {
+       "book": "jhn",
+       "start": {
+        "c": 7
+       },
+       "end": {
+        "c": 8
+       }
+      }
+     ],
+     "label": "요한복음 7~8장",
+     "chapters": 2
+    },
+    {
+     "day": 309,
+     "monthDay": "11-05",
+     "segments": [
+      {
+       "book": "jhn",
+       "start": {
+        "c": 9
+       },
+       "end": {
+        "c": 10
+       }
+      }
+     ],
+     "label": "요한복음 9~10장",
+     "chapters": 2
+    },
+    {
+     "day": 310,
+     "monthDay": "11-06",
+     "segments": [
+      {
+       "book": "jhn",
+       "start": {
+        "c": 11
+       },
+       "end": {
+        "c": 12
+       }
+      }
+     ],
+     "label": "요한복음 11~12장",
+     "chapters": 2
+    },
+    {
+     "day": 311,
+     "monthDay": "11-07",
+     "segments": [
+      {
+       "book": "jhn",
+       "start": {
+        "c": 13
+       },
+       "end": {
+        "c": 15
+       }
+      }
+     ],
+     "label": "요한복음 13~15장",
+     "chapters": 3
+    },
+    {
+     "day": 312,
+     "monthDay": "11-08",
+     "segments": [
+      {
+       "book": "jhn",
+       "start": {
+        "c": 16
+       },
+       "end": {
+        "c": 17
+       }
+      }
+     ],
+     "label": "요한복음 16~17장",
+     "chapters": 2
+    },
+    {
+     "day": 313,
+     "monthDay": "11-09",
+     "segments": [
+      {
+       "book": "jhn",
+       "start": {
+        "c": 18
+       },
+       "end": {
+        "c": 19
+       }
+      }
+     ],
+     "label": "요한복음 18~19장",
+     "chapters": 2
+    },
+    {
+     "day": 314,
+     "monthDay": "11-10",
+     "segments": [
+      {
+       "book": "jhn",
+       "start": {
+        "c": 20
+       },
+       "end": {
+        "c": 21
+       }
+      }
+     ],
+     "label": "요한복음 20~21장",
+     "chapters": 2
+    },
+    {
+     "day": 315,
+     "monthDay": "11-11",
+     "segments": [
+      {
+       "book": "act",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 3
+       }
+      }
+     ],
+     "label": "사도행전 1~3장",
+     "chapters": 3
+    },
+    {
+     "day": 316,
+     "monthDay": "11-12",
+     "segments": [
+      {
+       "book": "act",
+       "start": {
+        "c": 4
+       },
+       "end": {
+        "c": 6
+       }
+      }
+     ],
+     "label": "사도행전 4~6장",
+     "chapters": 3
+    },
+    {
+     "day": 317,
+     "monthDay": "11-13",
+     "segments": [
+      {
+       "book": "act",
+       "start": {
+        "c": 7
+       },
+       "end": {
+        "c": 8
+       }
+      }
+     ],
+     "label": "사도행전 7~8장",
+     "chapters": 2
+    },
+    {
+     "day": 318,
+     "monthDay": "11-14",
+     "segments": [
+      {
+       "book": "act",
+       "start": {
+        "c": 9
+       },
+       "end": {
+        "c": 10
+       }
+      }
+     ],
+     "label": "사도행전 9~10장",
+     "chapters": 2
+    },
+    {
+     "day": 319,
+     "monthDay": "11-15",
+     "segments": [
+      {
+       "book": "act",
+       "start": {
+        "c": 11
+       },
+       "end": {
+        "c": 13
+       }
+      }
+     ],
+     "label": "사도행전 11~13장",
+     "chapters": 3
+    },
+    {
+     "day": 320,
+     "monthDay": "11-16",
+     "segments": [
+      {
+       "book": "act",
+       "start": {
+        "c": 14
+       },
+       "end": {
+        "c": 16
+       }
+      }
+     ],
+     "label": "사도행전 14~16장",
+     "chapters": 3
+    },
+    {
+     "day": 321,
+     "monthDay": "11-17",
+     "segments": [
+      {
+       "book": "act",
+       "start": {
+        "c": 17
+       },
+       "end": {
+        "c": 19
+       }
+      }
+     ],
+     "label": "사도행전 17~19장",
+     "chapters": 3
+    },
+    {
+     "day": 322,
+     "monthDay": "11-18",
+     "segments": [
+      {
+       "book": "act",
+       "start": {
+        "c": 20
+       },
+       "end": {
+        "c": 22
+       }
+      }
+     ],
+     "label": "사도행전 20~22장",
+     "chapters": 3
+    },
+    {
+     "day": 323,
+     "monthDay": "11-19",
+     "segments": [
+      {
+       "book": "act",
+       "start": {
+        "c": 23
+       },
+       "end": {
+        "c": 25
+       }
+      }
+     ],
+     "label": "사도행전 23~25장",
+     "chapters": 3
+    },
+    {
+     "day": 324,
+     "monthDay": "11-20",
+     "segments": [
+      {
+       "book": "act",
+       "start": {
+        "c": 26
+       },
+       "end": {
+        "c": 27
+       }
+      }
+     ],
+     "label": "사도행전 26~27장",
+     "chapters": 2
+    },
+    {
+     "day": 325,
+     "monthDay": "11-21",
+     "segments": [
+      {
+       "book": "act",
+       "start": {
+        "c": 28
+       },
+       "end": {
+        "c": 28
+       }
+      }
+     ],
+     "label": "사도행전 28장",
+     "chapters": 1
+    },
+    {
+     "day": 326,
+     "monthDay": "11-22",
+     "segments": [
+      {
+       "book": "rom",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 3
+       }
+      }
+     ],
+     "label": "로마서 1~3장",
+     "chapters": 3
+    },
+    {
+     "day": 327,
+     "monthDay": "11-23",
+     "segments": [
+      {
+       "book": "rom",
+       "start": {
+        "c": 4
+       },
+       "end": {
+        "c": 7
+       }
+      }
+     ],
+     "label": "로마서 4~7장",
+     "chapters": 4
+    },
+    {
+     "day": 328,
+     "monthDay": "11-24",
+     "segments": [
+      {
+       "book": "rom",
+       "start": {
+        "c": 8
+       },
+       "end": {
+        "c": 10
+       }
+      }
+     ],
+     "label": "로마서 8~10장",
+     "chapters": 3
+    },
+    {
+     "day": 329,
+     "monthDay": "11-25",
+     "segments": [
+      {
+       "book": "rom",
+       "start": {
+        "c": 11
+       },
+       "end": {
+        "c": 14
+       }
+      }
+     ],
+     "label": "로마서 11~14장",
+     "chapters": 4
+    },
+    {
+     "day": 330,
+     "monthDay": "11-26",
+     "segments": [
+      {
+       "book": "rom",
+       "start": {
+        "c": 15
+       },
+       "end": {
+        "c": 16
+       }
+      }
+     ],
+     "label": "로마서 15~16장",
+     "chapters": 2
+    },
+    {
+     "day": 331,
+     "monthDay": "11-27",
+     "segments": [
+      {
+       "book": "1co",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 5
+       }
+      }
+     ],
+     "label": "고린도전서 1~5장",
+     "chapters": 5
+    },
+    {
+     "day": 332,
+     "monthDay": "11-28",
+     "segments": [
+      {
+       "book": "1co",
+       "start": {
+        "c": 6
+       },
+       "end": {
+        "c": 9
+       }
+      }
+     ],
+     "label": "고린도전서 6~9장",
+     "chapters": 4
+    },
+    {
+     "day": 333,
+     "monthDay": "11-29",
+     "segments": [
+      {
+       "book": "1co",
+       "start": {
+        "c": 10
+       },
+       "end": {
+        "c": 13
+       }
+      }
+     ],
+     "label": "고린도전서 10~13장",
+     "chapters": 4
+    },
+    {
+     "day": 334,
+     "monthDay": "11-30",
+     "segments": [
+      {
+       "book": "1co",
+       "start": {
+        "c": 14
+       },
+       "end": {
+        "c": 16
+       }
+      }
+     ],
+     "label": "고린도전서 14~16장",
+     "chapters": 3
+    },
+    {
+     "day": 335,
+     "monthDay": "12-01",
+     "segments": [
+      {
+       "book": "2co",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 5
+       }
+      }
+     ],
+     "label": "고린도후서 1~5장",
+     "chapters": 5
+    },
+    {
+     "day": 336,
+     "monthDay": "12-02",
+     "segments": [
+      {
+       "book": "2co",
+       "start": {
+        "c": 6
+       },
+       "end": {
+        "c": 10
+       }
+      }
+     ],
+     "label": "고린도후서 6~10장",
+     "chapters": 5
+    },
+    {
+     "day": 337,
+     "monthDay": "12-03",
+     "segments": [
+      {
+       "book": "2co",
+       "start": {
+        "c": 11
+       },
+       "end": {
+        "c": 13
+       }
+      }
+     ],
+     "label": "고린도후서 11~13장",
+     "chapters": 3
+    },
+    {
+     "day": 338,
+     "monthDay": "12-04",
+     "segments": [
+      {
+       "book": "gal",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 3
+       }
+      }
+     ],
+     "label": "갈라디아서 1~3장",
+     "chapters": 3
+    },
+    {
+     "day": 339,
+     "monthDay": "12-05",
+     "segments": [
+      {
+       "book": "gal",
+       "start": {
+        "c": 4
+       },
+       "end": {
+        "c": 6
+       }
+      }
+     ],
+     "label": "갈라디아서 4~6장",
+     "chapters": 3
+    },
+    {
+     "day": 340,
+     "monthDay": "12-06",
+     "segments": [
+      {
+       "book": "eph",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 4
+       }
+      }
+     ],
+     "label": "에베소서 1~4장",
+     "chapters": 4
+    },
+    {
+     "day": 341,
+     "monthDay": "12-07",
+     "segments": [
+      {
+       "book": "eph",
+       "start": {
+        "c": 5
+       },
+       "end": {
+        "c": 6
+       }
+      }
+     ],
+     "label": "에베소서 5~6장",
+     "chapters": 2
+    },
+    {
+     "day": 342,
+     "monthDay": "12-08",
+     "segments": [
+      {
+       "book": "php",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 4
+       }
+      }
+     ],
+     "label": "빌립보서 1~4장",
+     "chapters": 4
+    },
+    {
+     "day": 343,
+     "monthDay": "12-09",
+     "segments": [
+      {
+       "book": "col",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 4
+       }
+      }
+     ],
+     "label": "골로새서 1~4장",
+     "chapters": 4
+    },
+    {
+     "day": 344,
+     "monthDay": "12-10",
+     "segments": [
+      {
+       "book": "1th",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 5
+       }
+      }
+     ],
+     "label": "데살로니가전서 1~5장",
+     "chapters": 5
+    },
+    {
+     "day": 345,
+     "monthDay": "12-11",
+     "segments": [
+      {
+       "book": "2th",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 3
+       }
+      }
+     ],
+     "label": "데살로니가후서 1~3장",
+     "chapters": 3
+    },
+    {
+     "day": 346,
+     "monthDay": "12-12",
+     "segments": [
+      {
+       "book": "1ti",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 6
+       }
+      }
+     ],
+     "label": "디모데전서 1~6장",
+     "chapters": 6
+    },
+    {
+     "day": 347,
+     "monthDay": "12-13",
+     "segments": [
+      {
+       "book": "2ti",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 4
+       }
+      }
+     ],
+     "label": "디모데후서 1~4장",
+     "chapters": 4
+    },
+    {
+     "day": 348,
+     "monthDay": "12-14",
+     "segments": [
+      {
+       "book": "tit",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 3
+       }
+      }
+     ],
+     "label": "디도서 1~3장",
+     "chapters": 3
+    },
+    {
+     "day": 349,
+     "monthDay": "12-15",
+     "segments": [
+      {
+       "book": "phm",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 1
+       }
+      }
+     ],
+     "label": "빌레몬서 1장",
+     "chapters": 1
+    },
+    {
+     "day": 350,
+     "monthDay": "12-16",
+     "segments": [
+      {
+       "book": "heb",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 5
+       }
+      }
+     ],
+     "label": "히브리서 1~5장",
+     "chapters": 5
+    },
+    {
+     "day": 351,
+     "monthDay": "12-17",
+     "segments": [
+      {
+       "book": "heb",
+       "start": {
+        "c": 6
+       },
+       "end": {
+        "c": 9
+       }
+      }
+     ],
+     "label": "히브리서 6~9장",
+     "chapters": 4
+    },
+    {
+     "day": 352,
+     "monthDay": "12-18",
+     "segments": [
+      {
+       "book": "heb",
+       "start": {
+        "c": 10
+       },
+       "end": {
+        "c": 11
+       }
+      }
+     ],
+     "label": "히브리서 10~11장",
+     "chapters": 2
+    },
+    {
+     "day": 353,
+     "monthDay": "12-19",
+     "segments": [
+      {
+       "book": "heb",
+       "start": {
+        "c": 12
+       },
+       "end": {
+        "c": 13
+       }
+      }
+     ],
+     "label": "히브리서 12~13장",
+     "chapters": 2
+    },
+    {
+     "day": 354,
+     "monthDay": "12-20",
+     "segments": [
+      {
+       "book": "jas",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 5
+       }
+      }
+     ],
+     "label": "야고보서 1~5장",
+     "chapters": 5
+    },
+    {
+     "day": 355,
+     "monthDay": "12-21",
+     "segments": [
+      {
+       "book": "1pe",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 5
+       }
+      }
+     ],
+     "label": "베드로전서 1~5장",
+     "chapters": 5
+    },
+    {
+     "day": 356,
+     "monthDay": "12-22",
+     "segments": [
+      {
+       "book": "2pe",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 3
+       }
+      }
+     ],
+     "label": "베드로후서 1~3장",
+     "chapters": 3
+    },
+    {
+     "day": 357,
+     "monthDay": "12-23",
+     "segments": [
+      {
+       "book": "1jn",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 5
+       }
+      }
+     ],
+     "label": "요한1서 1~5장",
+     "chapters": 5
+    },
+    {
+     "day": 358,
+     "monthDay": "12-24",
+     "segments": [
+      {
+       "book": "2jn",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 1
+       }
+      }
+     ],
+     "label": "요한2서 1장",
+     "chapters": 1
+    },
+    {
+     "day": 359,
+     "monthDay": "12-25",
+     "segments": [
+      {
+       "book": "3jn",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 1
+       }
+      }
+     ],
+     "label": "요한3서 1장",
+     "chapters": 1
+    },
+    {
+     "day": 360,
+     "monthDay": "12-26",
+     "segments": [
+      {
+       "book": "jud",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 1
+       }
+      }
+     ],
+     "label": "유다서 1장",
+     "chapters": 1
+    },
+    {
+     "day": 361,
+     "monthDay": "12-27",
+     "segments": [
+      {
+       "book": "rev",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 4
+       }
+      }
+     ],
+     "label": "요한계시록 1~4장",
+     "chapters": 4
+    },
+    {
+     "day": 362,
+     "monthDay": "12-28",
+     "segments": [
+      {
+       "book": "rev",
+       "start": {
+        "c": 5
+       },
+       "end": {
+        "c": 10
+       }
+      }
+     ],
+     "label": "요한계시록 5~10장",
+     "chapters": 6
+    },
+    {
+     "day": 363,
+     "monthDay": "12-29",
+     "segments": [
+      {
+       "book": "rev",
+       "start": {
+        "c": 11
+       },
+       "end": {
+        "c": 15
+       }
+      }
+     ],
+     "label": "요한계시록 11~15장",
+     "chapters": 5
+    },
+    {
+     "day": 364,
+     "monthDay": "12-30",
+     "segments": [
+      {
+       "book": "rev",
+       "start": {
+        "c": 16
+       },
+       "end": {
+        "c": 19
+       }
+      }
+     ],
+     "label": "요한계시록 16~19장",
+     "chapters": 4
+    },
+    {
+     "day": 365,
+     "monthDay": "12-31",
+     "segments": [
+      {
+       "book": "rev",
+       "start": {
+        "c": 20
+       },
+       "end": {
+        "c": 22
+       }
+      }
+     ],
+     "label": "요한계시록 20~22장",
+     "chapters": 3
+    }
+   ]
+  },
+  {
+   "id": "reformation-95",
+   "name": "Reformation 95일 통독",
+   "type": "relative",
+   "length": 95,
+   "description": "시작한 날이 1일차. 성경 순서대로, 내용 단락 기준으로 절 단위까지 끊고 짧은 책은 하루에 묶음",
+   "days": [
+    {
+     "day": 1,
+     "segments": [
+      {
+       "book": "gen",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 11,
+        "v": 26
+       }
+      }
+     ],
+     "label": "창세기 1~11:26",
+     "siteLabel": "창 1~11:26",
+     "chapters": 10.5
+    },
+    {
+     "day": 2,
+     "segments": [
+      {
+       "book": "gen",
+       "start": {
+        "c": 11,
+        "v": 27
+       },
+       "end": {
+        "c": 25,
+        "v": 11
+       }
+      }
+     ],
+     "label": "창세기 11:27~25:11",
+     "siteLabel": "창 11:27~25:11",
+     "chapters": 14.0
+    },
+    {
+     "day": 3,
+     "segments": [
+      {
+       "book": "gen",
+       "start": {
+        "c": 25,
+        "v": 12
+       },
+       "end": {
+        "c": 36
+       }
+      }
+     ],
+     "label": "창세기 25:12~36",
+     "siteLabel": "창 25:12~36",
+     "chapters": 11.5
+    },
+    {
+     "day": 4,
+     "segments": [
+      {
+       "book": "gen",
+       "start": {
+        "c": 37
+       },
+       "end": {
+        "c": 50
+       }
+      }
+     ],
+     "label": "창세기 37~50장",
+     "siteLabel": "창 37~50",
+     "chapters": 14
+    },
+    {
+     "day": 5,
+     "segments": [
+      {
+       "book": "exo",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 11
+       }
+      }
+     ],
+     "label": "출애굽기 1~11장",
+     "siteLabel": "출 1~11",
+     "chapters": 11
+    },
+    {
+     "day": 6,
+     "segments": [
+      {
+       "book": "exo",
+       "start": {
+        "c": 12
+       },
+       "end": {
+        "c": 24
+       }
+      }
+     ],
+     "label": "출애굽기 12~24장",
+     "siteLabel": "출 12~24",
+     "chapters": 13
+    },
+    {
+     "day": 7,
+     "segments": [
+      {
+       "book": "exo",
+       "start": {
+        "c": 25
+       },
+       "end": {
+        "c": 40
+       }
+      }
+     ],
+     "label": "출애굽기 25~40장",
+     "siteLabel": "출 25~40",
+     "chapters": 16
+    },
+    {
+     "day": 8,
+     "segments": [
+      {
+       "book": "lev",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 10
+       }
+      }
+     ],
+     "label": "레위기 1~10장",
+     "siteLabel": "레 1~10",
+     "chapters": 10
+    },
+    {
+     "day": 9,
+     "segments": [
+      {
+       "book": "lev",
+       "start": {
+        "c": 11
+       },
+       "end": {
+        "c": 16
+       }
+      }
+     ],
+     "label": "레위기 11~16장",
+     "siteLabel": "레 11~16",
+     "chapters": 6
+    },
+    {
+     "day": 10,
+     "segments": [
+      {
+       "book": "lev",
+       "start": {
+        "c": 17
+       },
+       "end": {
+        "c": 27
+       }
+      }
+     ],
+     "label": "레위기 17~27장",
+     "siteLabel": "레 17~27",
+     "chapters": 11
+    },
+    {
+     "day": 11,
+     "segments": [
+      {
+       "book": "num",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 10
+       }
+      }
+     ],
+     "label": "민수기 1~10장",
+     "siteLabel": "민 1~10",
+     "chapters": 10
+    },
+    {
+     "day": 12,
+     "segments": [
+      {
+       "book": "num",
+       "start": {
+        "c": 11
+       },
+       "end": {
+        "c": 20
+       }
+      }
+     ],
+     "label": "민수기 11~20장",
+     "siteLabel": "민 11~20",
+     "chapters": 10
+    },
+    {
+     "day": 13,
+     "segments": [
+      {
+       "book": "num",
+       "start": {
+        "c": 21
+       },
+       "end": {
+        "c": 36
+       }
+      }
+     ],
+     "label": "민수기 21~36장",
+     "siteLabel": "민 21~36",
+     "chapters": 16
+    },
+    {
+     "day": 14,
+     "segments": [
+      {
+       "book": "deu",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 11
+       }
+      }
+     ],
+     "label": "신명기 1~11장",
+     "siteLabel": "신 1~11",
+     "chapters": 11
+    },
+    {
+     "day": 15,
+     "segments": [
+      {
+       "book": "deu",
+       "start": {
+        "c": 12
+       },
+       "end": {
+        "c": 26
+       }
+      }
+     ],
+     "label": "신명기 12~26장",
+     "siteLabel": "신 12~26",
+     "chapters": 15
+    },
+    {
+     "day": 16,
+     "segments": [
+      {
+       "book": "deu",
+       "start": {
+        "c": 27
+       },
+       "end": {
+        "c": 34
+       }
+      }
+     ],
+     "label": "신명기 27~34장",
+     "siteLabel": "신 27~34",
+     "chapters": 8
+    },
+    {
+     "day": 17,
+     "segments": [
+      {
+       "book": "jos",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 12
+       }
+      }
+     ],
+     "label": "여호수아 1~12장",
+     "siteLabel": "수 1~12",
+     "chapters": 12
+    },
+    {
+     "day": 18,
+     "segments": [
+      {
+       "book": "jos",
+       "start": {
+        "c": 13
+       },
+       "end": {
+        "c": 24
+       }
+      }
+     ],
+     "label": "여호수아 13~24장",
+     "siteLabel": "수 13~24",
+     "chapters": 12
+    },
+    {
+     "day": 19,
+     "segments": [
+      {
+       "book": "jdg",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 10,
+        "v": 5
+       }
+      }
+     ],
+     "label": "사사기 1~10:5",
+     "siteLabel": "삿 1~10:5",
+     "chapters": 9.5
+    },
+    {
+     "day": 20,
+     "segments": [
+      {
+       "book": "jdg",
+       "start": {
+        "c": 10,
+        "v": 6
+       },
+       "end": {
+        "c": 21
+       }
+      }
+     ],
+     "label": "사사기 10:6~21",
+     "siteLabel": "삿 10:6~21",
+     "chapters": 11.5
+    },
+    {
+     "day": 21,
+     "segments": [
+      {
+       "book": "rut",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 4
+       }
+      },
+      {
+       "book": "1sa",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 7
+       }
+      }
+     ],
+     "label": "룻기 1~4장, 사무엘상 1~7장",
+     "siteLabel": "룻 1~4, 삼상 1~7",
+     "chapters": 11
+    },
+    {
+     "day": 22,
+     "segments": [
+      {
+       "book": "1sa",
+       "start": {
+        "c": 8
+       },
+       "end": {
+        "c": 15
+       }
+      }
+     ],
+     "label": "사무엘상 8~15장",
+     "siteLabel": "삼상 8~15",
+     "chapters": 8
+    },
+    {
+     "day": 23,
+     "segments": [
+      {
+       "book": "1sa",
+       "start": {
+        "c": 16
+       },
+       "end": {
+        "c": 31
+       }
+      }
+     ],
+     "label": "사무엘상 16~31장",
+     "siteLabel": "삼상 16~31",
+     "chapters": 16
+    },
+    {
+     "day": 24,
+     "segments": [
+      {
+       "book": "2sa",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 10
+       }
+      }
+     ],
+     "label": "사무엘하 1~10장",
+     "siteLabel": "삼하 1~10",
+     "chapters": 10
+    },
+    {
+     "day": 25,
+     "segments": [
+      {
+       "book": "2sa",
+       "start": {
+        "c": 11
+       },
+       "end": {
+        "c": 20
+       }
+      }
+     ],
+     "label": "사무엘하 11~20장",
+     "siteLabel": "삼하 11~20",
+     "chapters": 10
+    },
+    {
+     "day": 26,
+     "segments": [
+      {
+       "book": "2sa",
+       "start": {
+        "c": 21
+       },
+       "end": {
+        "c": 24
+       }
+      },
+      {
+       "book": "1ki",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 2
+       }
+      }
+     ],
+     "label": "사무엘하 21~24장, 열왕기상 1~2장",
+     "siteLabel": "삼하 21~24, 왕상 1~2",
+     "chapters": 6
+    },
+    {
+     "day": 27,
+     "segments": [
+      {
+       "book": "1ki",
+       "start": {
+        "c": 3
+       },
+       "end": {
+        "c": 11
+       }
+      }
+     ],
+     "label": "열왕기상 3~11장",
+     "siteLabel": "왕상 3~11",
+     "chapters": 9
+    },
+    {
+     "day": 28,
+     "segments": [
+      {
+       "book": "1ki",
+       "start": {
+        "c": 12
+       },
+       "end": {
+        "c": 22
+       }
+      }
+     ],
+     "label": "열왕기상 12~22장",
+     "siteLabel": "왕상 12~22",
+     "chapters": 11
+    },
+    {
+     "day": 29,
+     "segments": [
+      {
+       "book": "2ki",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 8,
+        "v": 15
+       }
+      }
+     ],
+     "label": "열왕기하 1~8:15",
+     "siteLabel": "왕하 1~8:15",
+     "chapters": 7.5
+    },
+    {
+     "day": 30,
+     "segments": [
+      {
+       "book": "2ki",
+       "start": {
+        "c": 8,
+        "v": 16
+       },
+       "end": {
+        "c": 17
+       }
+      }
+     ],
+     "label": "열왕기하 8:16~17",
+     "siteLabel": "왕하 8:16~17",
+     "chapters": 9.5
+    },
+    {
+     "day": 31,
+     "segments": [
+      {
+       "book": "2ki",
+       "start": {
+        "c": 18
+       },
+       "end": {
+        "c": 25
+       }
+      }
+     ],
+     "label": "열왕기하 18~25장",
+     "siteLabel": "왕하 18~25",
+     "chapters": 8
+    },
+    {
+     "day": 32,
+     "segments": [
+      {
+       "book": "1ch",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 10
+       }
+      }
+     ],
+     "label": "역대상 1~10장",
+     "siteLabel": "대상 1~10",
+     "chapters": 10
+    },
+    {
+     "day": 33,
+     "segments": [
+      {
+       "book": "1ch",
+       "start": {
+        "c": 11
+       },
+       "end": {
+        "c": 29
+       }
+      }
+     ],
+     "label": "역대상 11~29장",
+     "siteLabel": "대상 11~29",
+     "chapters": 19
+    },
+    {
+     "day": 34,
+     "segments": [
+      {
+       "book": "2ch",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 10
+       }
+      }
+     ],
+     "label": "역대하 1~10장",
+     "siteLabel": "대하 1~10",
+     "chapters": 10
+    },
+    {
+     "day": 35,
+     "segments": [
+      {
+       "book": "2ch",
+       "start": {
+        "c": 11
+       },
+       "end": {
+        "c": 24
+       }
+      }
+     ],
+     "label": "역대하 11~24장",
+     "siteLabel": "대하 11~24",
+     "chapters": 14
+    },
+    {
+     "day": 36,
+     "segments": [
+      {
+       "book": "2ch",
+       "start": {
+        "c": 25
+       },
+       "end": {
+        "c": 36
+       }
+      }
+     ],
+     "label": "역대하 25~36장",
+     "siteLabel": "대하 25~36",
+     "chapters": 12
+    },
+    {
+     "day": 37,
+     "segments": [
+      {
+       "book": "ezr",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 10
+       }
+      }
+     ],
+     "label": "에스라 1~10장",
+     "siteLabel": "스 1~10",
+     "chapters": 10
+    },
+    {
+     "day": 38,
+     "segments": [
+      {
+       "book": "neh",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 13
+       }
+      }
+     ],
+     "label": "느헤미야 1~13장",
+     "siteLabel": "느 1~13",
+     "chapters": 13
+    },
+    {
+     "day": 39,
+     "segments": [
+      {
+       "book": "est",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 10
+       }
+      },
+      {
+       "book": "job",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 3
+       }
+      }
+     ],
+     "label": "에스더 1~10장, 욥기 1~3장",
+     "siteLabel": "에 1~10, 욥 1~3",
+     "chapters": 13
+    },
+    {
+     "day": 40,
+     "segments": [
+      {
+       "book": "job",
+       "start": {
+        "c": 4
+       },
+       "end": {
+        "c": 27
+       }
+      }
+     ],
+     "label": "욥기 4~27장",
+     "siteLabel": "욥 4~27",
+     "chapters": 24
+    },
+    {
+     "day": 41,
+     "segments": [
+      {
+       "book": "job",
+       "start": {
+        "c": 28
+       },
+       "end": {
+        "c": 42
+       }
+      }
+     ],
+     "label": "욥기 28~42장",
+     "siteLabel": "욥 28~42",
+     "chapters": 15
+    },
+    {
+     "day": 42,
+     "segments": [
+      {
+       "book": "psa",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 41
+       }
+      }
+     ],
+     "label": "시편 1~41편",
+     "siteLabel": "시 1~41",
+     "chapters": 41
+    },
+    {
+     "day": 43,
+     "segments": [
+      {
+       "book": "psa",
+       "start": {
+        "c": 42
+       },
+       "end": {
+        "c": 72
+       }
+      }
+     ],
+     "label": "시편 42~72편",
+     "siteLabel": "시 42~72",
+     "chapters": 31
+    },
+    {
+     "day": 44,
+     "segments": [
+      {
+       "book": "psa",
+       "start": {
+        "c": 73
+       },
+       "end": {
+        "c": 89
+       }
+      }
+     ],
+     "label": "시편 73~89편",
+     "siteLabel": "시 73~89",
+     "chapters": 17
+    },
+    {
+     "day": 45,
+     "segments": [
+      {
+       "book": "psa",
+       "start": {
+        "c": 90
+       },
+       "end": {
+        "c": 106
+       }
+      }
+     ],
+     "label": "시편 90~106편",
+     "siteLabel": "시 90~106",
+     "chapters": 17
+    },
+    {
+     "day": 46,
+     "segments": [
+      {
+       "book": "psa",
+       "start": {
+        "c": 107
+       },
+       "end": {
+        "c": 150
+       }
+      }
+     ],
+     "label": "시편 107~150편",
+     "siteLabel": "시 107~150",
+     "chapters": 44
+    },
+    {
+     "day": 47,
+     "segments": [
+      {
+       "book": "pro",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 9
+       }
+      }
+     ],
+     "label": "잠언 1~9장",
+     "siteLabel": "잠 1~9",
+     "chapters": 9
+    },
+    {
+     "day": 48,
+     "segments": [
+      {
+       "book": "pro",
+       "start": {
+        "c": 10
+       },
+       "end": {
+        "c": 22,
+        "v": 16
+       }
+      }
+     ],
+     "label": "잠언 10~22:16",
+     "siteLabel": "잠 10~22:16",
+     "chapters": 12.5
+    },
+    {
+     "day": 49,
+     "segments": [
+      {
+       "book": "pro",
+       "start": {
+        "c": 22,
+        "v": 17
+       },
+       "end": {
+        "c": 31
+       }
+      }
+     ],
+     "label": "잠언 22:17~31",
+     "siteLabel": "잠 22:17~31",
+     "chapters": 9.5
+    },
+    {
+     "day": 50,
+     "segments": [
+      {
+       "book": "ecc",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 12
+       }
+      },
+      {
+       "book": "sng",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 8
+       }
+      }
+     ],
+     "label": "전도서 1~12장, 아가 1~8장",
+     "siteLabel": "전 1~12, 아 1~8",
+     "chapters": 20
+    },
+    {
+     "day": 51,
+     "segments": [
+      {
+       "book": "isa",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 12
+       }
+      }
+     ],
+     "label": "이사야 1~12장",
+     "siteLabel": "사 1~12",
+     "chapters": 12
+    },
+    {
+     "day": 52,
+     "segments": [
+      {
+       "book": "isa",
+       "start": {
+        "c": 13
+       },
+       "end": {
+        "c": 23
+       }
+      }
+     ],
+     "label": "이사야 13~23장",
+     "siteLabel": "사 13~23",
+     "chapters": 11
+    },
+    {
+     "day": 53,
+     "segments": [
+      {
+       "book": "isa",
+       "start": {
+        "c": 24
+       },
+       "end": {
+        "c": 39
+       }
+      }
+     ],
+     "label": "이사야 24~39장",
+     "siteLabel": "사 24~39",
+     "chapters": 16
+    },
+    {
+     "day": 54,
+     "segments": [
+      {
+       "book": "isa",
+       "start": {
+        "c": 40
+       },
+       "end": {
+        "c": 66
+       }
+      }
+     ],
+     "label": "이사야 40~66장",
+     "siteLabel": "사 40~66",
+     "chapters": 27
+    },
+    {
+     "day": 55,
+     "segments": [
+      {
+       "book": "jer",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 13
+       }
+      }
+     ],
+     "label": "예레미야 1~13장",
+     "siteLabel": "렘 1~13",
+     "chapters": 13
+    },
+    {
+     "day": 56,
+     "segments": [
+      {
+       "book": "jer",
+       "start": {
+        "c": 14
+       },
+       "end": {
+        "c": 25
+       }
+      }
+     ],
+     "label": "예레미야 14~25장",
+     "siteLabel": "렘 14~25",
+     "chapters": 12
+    },
+    {
+     "day": 57,
+     "segments": [
+      {
+       "book": "jer",
+       "start": {
+        "c": 26
+       },
+       "end": {
+        "c": 33
+       }
+      }
+     ],
+     "label": "예레미야 26~33장",
+     "siteLabel": "렘 26~33",
+     "chapters": 8
+    },
+    {
+     "day": 58,
+     "segments": [
+      {
+       "book": "jer",
+       "start": {
+        "c": 34
+       },
+       "end": {
+        "c": 45
+       }
+      }
+     ],
+     "label": "예레미야 34~45장",
+     "siteLabel": "렘 34~45",
+     "chapters": 12
+    },
+    {
+     "day": 59,
+     "segments": [
+      {
+       "book": "jer",
+       "start": {
+        "c": 46
+       },
+       "end": {
+        "c": 52
+       }
+      },
+      {
+       "book": "lam",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 5
+       }
+      }
+     ],
+     "label": "예레미야 46~52장, 예레미야애가 1~5장",
+     "siteLabel": "렘 46~52, 애 1~5",
+     "chapters": 12
+    },
+    {
+     "day": 60,
+     "segments": [
+      {
+       "book": "ezk",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 11
+       }
+      }
+     ],
+     "label": "에스겔 1~11장",
+     "siteLabel": "겔 1~11",
+     "chapters": 11
+    },
+    {
+     "day": 61,
+     "segments": [
+      {
+       "book": "ezk",
+       "start": {
+        "c": 12
+       },
+       "end": {
+        "c": 24
+       }
+      }
+     ],
+     "label": "에스겔 12~24장",
+     "siteLabel": "겔 12~24",
+     "chapters": 13
+    },
+    {
+     "day": 62,
+     "segments": [
+      {
+       "book": "ezk",
+       "start": {
+        "c": 25
+       },
+       "end": {
+        "c": 39
+       }
+      }
+     ],
+     "label": "에스겔 25~39장",
+     "siteLabel": "겔 25~39",
+     "chapters": 15
+    },
+    {
+     "day": 63,
+     "segments": [
+      {
+       "book": "ezk",
+       "start": {
+        "c": 40
+       },
+       "end": {
+        "c": 48
+       }
+      }
+     ],
+     "label": "에스겔 40~48장",
+     "siteLabel": "겔 40~48",
+     "chapters": 9
+    },
+    {
+     "day": 64,
+     "segments": [
+      {
+       "book": "dan",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 7
+       }
+      }
+     ],
+     "label": "다니엘 1~7장",
+     "siteLabel": "단 1~7",
+     "chapters": 7
+    },
+    {
+     "day": 65,
+     "segments": [
+      {
+       "book": "dan",
+       "start": {
+        "c": 8
+       },
+       "end": {
+        "c": 12
+       }
+      },
+      {
+       "book": "hos",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 14
+       }
+      }
+     ],
+     "label": "다니엘 8~12장, 호세아 1~14장",
+     "siteLabel": "단 8~12, 호 1~14",
+     "chapters": 19
+    },
+    {
+     "day": 66,
+     "segments": [
+      {
+       "book": "jol",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 3
+       }
+      },
+      {
+       "book": "amo",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 9
+       }
+      },
+      {
+       "book": "oba",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 1
+       }
+      },
+      {
+       "book": "jon",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 4
+       }
+      }
+     ],
+     "label": "요엘 1~3장, 아모스 1~9장, 오바댜 1장, 요나 1~4장",
+     "siteLabel": "욜 1~3, 암 1~9, 옵 1, 욘 1~4",
+     "chapters": 17
+    },
+    {
+     "day": 67,
+     "segments": [
+      {
+       "book": "mic",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 7
+       }
+      },
+      {
+       "book": "nam",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 3
+       }
+      },
+      {
+       "book": "hab",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 3
+       }
+      },
+      {
+       "book": "zep",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 3
+       }
+      }
+     ],
+     "label": "미가 1~7장, 나훔 1~3장, 하박국 1~3장, 스바냐 1~3장",
+     "siteLabel": "미 1~7, 나 1~3, 합 1~3, 습 1~3",
+     "chapters": 16
+    },
+    {
+     "day": 68,
+     "segments": [
+      {
+       "book": "hag",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 2
+       }
+      },
+      {
+       "book": "zec",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 14
+       }
+      },
+      {
+       "book": "mal",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 4
+       }
+      }
+     ],
+     "label": "학개 1~2장, 스가랴 1~14장, 말라기 1~4장",
+     "siteLabel": "학 1~2, 슥 1~14, 말 1~4",
+     "chapters": 20
+    },
+    {
+     "day": 69,
+     "segments": [
+      {
+       "book": "mat",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 10
+       }
+      }
+     ],
+     "label": "마태복음 1~10장",
+     "siteLabel": "마 1~10",
+     "chapters": 10
+    },
+    {
+     "day": 70,
+     "segments": [
+      {
+       "book": "mat",
+       "start": {
+        "c": 11
+       },
+       "end": {
+        "c": 18
+       }
+      }
+     ],
+     "label": "마태복음 11~18장",
+     "siteLabel": "마 11~18",
+     "chapters": 8
+    },
+    {
+     "day": 71,
+     "segments": [
+      {
+       "book": "mat",
+       "start": {
+        "c": 19
+       },
+       "end": {
+        "c": 28
+       }
+      }
+     ],
+     "label": "마태복음 19~28장",
+     "siteLabel": "마 19~28",
+     "chapters": 10
+    },
+    {
+     "day": 72,
+     "segments": [
+      {
+       "book": "mrk",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 9
+       }
+      }
+     ],
+     "label": "마가복음 1~9장",
+     "siteLabel": "막 1~9",
+     "chapters": 9
+    },
+    {
+     "day": 73,
+     "segments": [
+      {
+       "book": "mrk",
+       "start": {
+        "c": 10
+       },
+       "end": {
+        "c": 16
+       }
+      }
+     ],
+     "label": "마가복음 10~16장",
+     "siteLabel": "막 10~16",
+     "chapters": 7
+    },
+    {
+     "day": 74,
+     "segments": [
+      {
+       "book": "luk",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 9,
+        "v": 50
+       }
+      }
+     ],
+     "label": "누가복음 1~9:50",
+     "siteLabel": "눅 1~9:50",
+     "chapters": 8.5
+    },
+    {
+     "day": 75,
+     "segments": [
+      {
+       "book": "luk",
+       "start": {
+        "c": 9,
+        "v": 51
+       },
+       "end": {
+        "c": 19,
+        "v": 44
+       }
+      }
+     ],
+     "label": "누가복음 9:51~19:44",
+     "siteLabel": "눅 9:51~19:44",
+     "chapters": 10.0
+    },
+    {
+     "day": 76,
+     "segments": [
+      {
+       "book": "luk",
+       "start": {
+        "c": 19,
+        "v": 45
+       },
+       "end": {
+        "c": 24
+       }
+      }
+     ],
+     "label": "누가복음 19:45~24",
+     "siteLabel": "눅 19:45~24",
+     "chapters": 5.5
+    },
+    {
+     "day": 77,
+     "segments": [
+      {
+       "book": "jhn",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 12
+       }
+      }
+     ],
+     "label": "요한복음 1~12장",
+     "siteLabel": "요 1~12",
+     "chapters": 12
+    },
+    {
+     "day": 78,
+     "segments": [
+      {
+       "book": "jhn",
+       "start": {
+        "c": 13
+       },
+       "end": {
+        "c": 21
+       }
+      }
+     ],
+     "label": "요한복음 13~21장",
+     "siteLabel": "요 13~21",
+     "chapters": 9
+    },
+    {
+     "day": 79,
+     "segments": [
+      {
+       "book": "act",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 11,
+        "v": 18
+       }
+      }
+     ],
+     "label": "사도행전 1~11:18",
+     "siteLabel": "행 1~11:18",
+     "chapters": 10.5
+    },
+    {
+     "day": 80,
+     "segments": [
+      {
+       "book": "act",
+       "start": {
+        "c": 11,
+        "v": 19
+       },
+       "end": {
+        "c": 20
+       }
+      }
+     ],
+     "label": "사도행전 11:19~20",
+     "siteLabel": "행 11:19~20",
+     "chapters": 9.5
+    },
+    {
+     "day": 81,
+     "segments": [
+      {
+       "book": "act",
+       "start": {
+        "c": 21
+       },
+       "end": {
+        "c": 28
+       }
+      }
+     ],
+     "label": "사도행전 21~28장",
+     "siteLabel": "행 21~28",
+     "chapters": 8
+    },
+    {
+     "day": 82,
+     "segments": [
+      {
+       "book": "rom",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 16
+       }
+      }
+     ],
+     "label": "로마서 1~16장",
+     "siteLabel": "롬 1~16",
+     "chapters": 16
+    },
+    {
+     "day": 83,
+     "segments": [
+      {
+       "book": "1co",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 16
+       }
+      }
+     ],
+     "label": "고린도전서 1~16장",
+     "siteLabel": "고전 1~16",
+     "chapters": 16
+    },
+    {
+     "day": 84,
+     "segments": [
+      {
+       "book": "2co",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 13
+       }
+      }
+     ],
+     "label": "고린도후서 1~13장",
+     "siteLabel": "고후 1~13",
+     "chapters": 13
+    },
+    {
+     "day": 85,
+     "segments": [
+      {
+       "book": "gal",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 6
+       }
+      }
+     ],
+     "label": "갈라디아서 1~6장",
+     "siteLabel": "갈 1~6",
+     "chapters": 6
+    },
+    {
+     "day": 86,
+     "segments": [
+      {
+       "book": "eph",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 6
+       }
+      }
+     ],
+     "label": "에베소서 1~6장",
+     "siteLabel": "엡 1~6",
+     "chapters": 6
+    },
+    {
+     "day": 87,
+     "segments": [
+      {
+       "book": "php",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 4
+       }
+      },
+      {
+       "book": "col",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 4
+       }
+      }
+     ],
+     "label": "빌립보서 1~4장, 골로새서 1~4장",
+     "siteLabel": "빌 1~4, 골 1~4",
+     "chapters": 8
+    },
+    {
+     "day": 88,
+     "segments": [
+      {
+       "book": "1th",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 5
+       }
+      },
+      {
+       "book": "2th",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 3
+       }
+      }
+     ],
+     "label": "데살로니가전서 1~5장, 데살로니가후서 1~3장",
+     "siteLabel": "살전 1~5, 살후 1~3",
+     "chapters": 8
+    },
+    {
+     "day": 89,
+     "segments": [
+      {
+       "book": "1ti",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 6
+       }
+      },
+      {
+       "book": "2ti",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 4
+       }
+      },
+      {
+       "book": "tit",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 3
+       }
+      },
+      {
+       "book": "phm",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 1
+       }
+      }
+     ],
+     "label": "디모데전서 1~6장, 디모데후서 1~4장, 디도서 1~3장, 빌레몬서 1장",
+     "siteLabel": "딤전 1~6, 딤후 1~4, 딛 1~3, 몬 1",
+     "chapters": 14
+    },
+    {
+     "day": 90,
+     "segments": [
+      {
+       "book": "heb",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 13
+       }
+      }
+     ],
+     "label": "히브리서 1~13장",
+     "siteLabel": "히 1~13",
+     "chapters": 13
+    },
+    {
+     "day": 91,
+     "segments": [
+      {
+       "book": "jas",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 5
+       }
+      }
+     ],
+     "label": "야고보서 1~5장",
+     "siteLabel": "약 1~5",
+     "chapters": 5
+    },
+    {
+     "day": 92,
+     "segments": [
+      {
+       "book": "1pe",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 5
+       }
+      },
+      {
+       "book": "2pe",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 3
+       }
+      }
+     ],
+     "label": "베드로전서 1~5장, 베드로후서 1~3장",
+     "siteLabel": "벧전 1~5, 벧후 1~3",
+     "chapters": 8
+    },
+    {
+     "day": 93,
+     "segments": [
+      {
+       "book": "1jn",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 5
+       }
+      },
+      {
+       "book": "2jn",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 1
+       }
+      },
+      {
+       "book": "3jn",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 1
+       }
+      },
+      {
+       "book": "jud",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 1
+       }
+      }
+     ],
+     "label": "요한1서 1~5장, 요한2서 1장, 요한3서 1장, 유다서 1장",
+     "siteLabel": "요일 1~5, 요이 1, 요삼 1, 유 1",
+     "chapters": 8
+    },
+    {
+     "day": 94,
+     "segments": [
+      {
+       "book": "rev",
+       "start": {
+        "c": 1
+       },
+       "end": {
+        "c": 11
+       }
+      }
+     ],
+     "label": "요한계시록 1~11장",
+     "siteLabel": "계 1~11",
+     "chapters": 11
+    },
+    {
+     "day": 95,
+     "segments": [
+      {
+       "book": "rev",
+       "start": {
+        "c": 12
+       },
+       "end": {
+        "c": 22
+       }
+      }
+     ],
+     "label": "요한계시록 12~22장",
+     "siteLabel": "계 12~22",
+     "chapters": 11
+    }
+   ]
+  },
+  {
+   "id": "miracle-153",
+   "name": "Miracle 153일 통독",
+   "type": "relative",
+   "length": 153,
+   "days": [],
+   "note": "일정 데이터 미확보. 갓피아에서 시작해야 조회 가능. 데이터가 생기면 같은 형식으로 채움"
+  }
+ ]
+}

@@ -9,3 +9,4 @@ export const IcUser = (p: { size?: number }) => <S size={p.size} d={<><circle cx
 export const IcLeft = (p: { size?: number }) => <S size={p.size || 18} d={<path d="M14.5 6l-6 6 6 6" />} />
 export const IcRight = (p: { size?: number }) => <S size={p.size || 18} d={<path d="M9.5 6l6 6-6 6" />} />
 export const IcDown = (p: { size?: number }) => <S size={p.size || 16} d={<path d="M6 9.5l6 6 6-6" />} />
+export const IcCal = (p: { size?: number }) => <S size={p.size} d={<><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M8.5 3v4M15.5 3v4" /><path d="M8.5 14.5l2 2 4-4" /></>} />

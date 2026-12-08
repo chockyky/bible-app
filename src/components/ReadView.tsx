@@ -12,6 +12,7 @@ type Props = {
   onSwipe?: (dir: 'next' | 'prev') => void
   checking: boolean   // 읽기: 절마다 읽음 체크
   mark?: { vi: number; label: string } | null   // 지난번에 멈춘 곳 표시
+  range?: { from: number | null; to: number | null } | null   // 통독: 이 장에서 읽을 절 범위(절 번호). 밖의 절은 흐리게
 }
 const LONG = 380, SLOP = 8
 
@@ -180,13 +181,18 @@ export default function ReadView(p: Props) {
         const base = ch.offs[vi], n = ch.chars[vi].length, nov = isNoVerse(ch, vi)
         const memos = hls.filter(h => h.memo && h.e >= base && h.e < base + n)
         const rec = !!p.review?.set.has(vi), checked = ckOn && rd.v.includes(vi)
-        const cls = 'v' + (p.playing === vi && p.listening ? ' playing' : '') + (rec ? ' rec' : '') + (checked ? ' done' : '') + (ckOn && rd.cur === vi ? ' now' : '') + (nov ? ' nov' : '')
+        const vv = ch.verses[vi], rg = p.range
+        const out = !!rg && ((rg.from !== null && (vv[1] || vv[0]) < rg.from) || (rg.to !== null && vv[0] > rg.to))
+        const cls = 'v' + (out ? ' out' : '') + (p.playing === vi && p.listening ? ' playing' : '') + (rec ? ' rec' : '') + (checked ? ' done' : '') + (ckOn && rd.cur === vi ? ' now' : '') + (nov ? ' nov' : '')
         // 이 절에서 바뀐 게 있을 때만 다시 그리도록, 형광펜 구간·메모·상태를 짧은 글자로 요약
         let sig = cls + (rec ? p.review!.mode : '') + (ckOn ? 'c' : '')
         for (let k = base, last: unknown = undefined; k < base + n; k++) { const h = at[k]; if (h !== last) { sig += '|' + (k - base) + (h === 'tmp' ? 't' + lastColor : h ? h.id + h.color + (h.id === p.activeId ? '*' : '') : '-'); last = h } }
         for (const h of memos) sig += '#' + h.id + pal(h.color).name + h.memo
         const v = <Verse key={vi} ch={ch} vi={vi} at={at} cls={cls} sig={sig} rec={rec ? p.review!.mode : null} ckOn={ckOn && !nov} checked={checked} memos={memos} activeId={p.activeId} lastColor={lastColor} />
-        return p.mark?.vi === vi ? [v, <div key="mark" className="lastmark" role="note"><span>{p.mark.label}</span></div>] : v
+        const before = rg && !out && rg.from !== null && rg.from > 1 && vi > 0 && (ch.verses[vi - 1][1] || ch.verses[vi - 1][0]) < rg.from ? <div key="rs" className="tdedge" role="note">여기부터 읽어요</div> : null
+        const after = rg && !out && rg.to !== null && vi + 1 < ch.verses.length && ch.verses[vi + 1][0] > rg.to ? <div key="re" className="tdedge end" role="note">여기까지 읽어요</div> : null
+        const vs = before || after ? [before, v, after] : v
+        return p.mark?.vi === vi ? [vs, <div key="mark" className="lastmark" role="note"><span>{p.mark.label}</span></div>] : vs
       })}
     </div>)
 }
