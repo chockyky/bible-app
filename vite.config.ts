@@ -36,6 +36,7 @@ export default defineConfig({
           { urlPattern: /\/(names|names-desc|terms)\.json$/, handler: 'StaleWhileRevalidate', options: { cacheName: 'dict' } },
           { urlPattern: /\/lex\/.+\.json$/, handler: 'StaleWhileRevalidate', options: { cacheName: 'lex', expiration: { maxEntries: 160 } } },
           { urlPattern: /^https:\/\/fonts\.(googleapis|gstatic)\.com\//, handler: 'StaleWhileRevalidate', options: { cacheName: 'fonts' } },
+          { urlPattern: /^https:\/\/(hangeul\.pstatic\.net\/hangeul_static|cdn\.jsdelivr\.net\/gh\/orioncactus\/pretendard)/, handler: 'CacheFirst', options: { cacheName: 'fonts2', expiration: { maxEntries: 120 }, cacheableResponse: { statuses: [0, 200] } } },
         ],
       },
     }),

@@ -9,6 +9,7 @@ export type Settings = {
   checkRead: boolean       // 읽기: 체크하면서 읽기
   autoScroll: boolean      // 체크하면 다음 절로 자동 스크롤
   scrollAt: number         // 다음 절이 올 높이(화면 위에서 0~1), -1 = 기본(40%)
+  readFont?: string        // 본문 글씨체 (lib/fonts.ts)
   theme: 'auto' | 'light' | 'dark'   // 화면: 밝게 / 어둡게 ('auto'는 예전 값: 처음 한 번 휴대폰 설정을 따라요)
   askResume: boolean       // 앱을 열거나 방식을 바꿀 때 '이전에 읽은 곳부터 읽을까요?' 묻기
 }

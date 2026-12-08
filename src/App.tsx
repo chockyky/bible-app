@@ -16,6 +16,7 @@ import { tut } from './lib/tut'
 import { cloudReady } from './lib/sync'
 import { busy } from './lib/busy'
 import { FontButton, usePinchFont } from './components/FontControl'
+import { applyFont } from './lib/fonts'
 import { IcBook, IcCal, IcDown, IcHistory, IcLeft, IcMarker, IcRight, IcUser, IcUsers } from './components/Icons'
 import Tongdok, { liveViews, nextLabel, type TdFocus, type TdOpen } from './components/Tongdok'
 import { pieces, rangeText, type Piece, type Plan } from './lib/plans.ts'
@@ -192,6 +193,7 @@ export default function App() {
     }
     addEventListener('scroll', f, { passive: true }); return () => removeEventListener('scroll', f)
   }, [])
+  useEffect(() => { applyFont(s.readFont) }, [s.readFont])
   useEffect(() => { applyTheme(s.theme); if (s.theme !== 'auto') return; const q = matchMedia('(prefers-color-scheme: dark)'); const f = () => applyTheme('auto'); q.addEventListener('change', f); return () => q.removeEventListener('change', f) }, [s.theme])
   const toast = useCallback((m: string) => { setToast(m); clearTimeout(toastT.current); toastT.current = window.setTimeout(() => setToast(null), 1800) }, [])
   usePinchFont(settings().fontSize, setLiveFs, true)

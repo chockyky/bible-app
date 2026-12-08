@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { saveSettings } from '../lib/model'
+import { saveSettings, settings } from '../lib/model'
+import { FONTS, applyFont, fontOf } from '../lib/fonts'
 import { tut } from '../lib/tut'
 
 export const FS_MIN = 15, FS_MAX = 28
@@ -28,6 +29,10 @@ export function FontButton({ size, onLive }: { size: number; onLive: (z: number 
           <input type="range" min={FS_MIN} max={FS_MAX} step={1} value={z} aria-label="글자 크기"
             onChange={e => { const n = clamp(+e.target.value); setZ(n); onLive(n) }} onPointerUp={() => { onLive(null); set(z) }} onKeyUp={() => { onLive(null); set(z) }} onTouchEnd={() => { onLive(null); set(z) }} />
           <button aria-label="크게" disabled={z >= FS_MAX} onClick={() => set(z + 1)}><span style={{ fontSize: 20 }}>가</span>+</button>
+        </div>
+        <div className="fhead fh2"><b>글씨체</b></div>
+        <div className="ffonts" role="radiogroup" aria-label="글씨체">
+          {FONTS.map(f => <button key={f.k} role="radio" aria-checked={fontOf(settings().readFont).k === f.k} onClick={() => { applyFont(f.k); saveSettings({ readFont: f.k }) }}>{f.n}</button>)}
         </div>
         <p className="fsample" style={{ fontSize: z }}>태초에 하나님이 천지를 창조하시니라</p>
         <p className="fhint">휴대폰에서는 본문을 두 손가락으로 벌리거나 오므려도 바뀌어요</p>
