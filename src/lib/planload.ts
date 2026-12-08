@@ -4,7 +4,7 @@ import { loadBook, loadTimings, type Verse } from './bible'
 
 const files = import.meta.glob<PlanFile>('../data/plans/*.json', { import: 'default' })
 let all: Promise<Plan[]> | null = null
-export const loadPlans = () => all ??= Promise.all(Object.keys(files).sort().map(k => files[k]().then(readPlans))).then(a => a.flat()).catch(e => { all = null; throw e })
+export const loadPlans = () => all ??= Promise.all(Object.keys(files).sort().map(k => files[k]().then(readPlans))).then(a => a.flat().sort((x, y) => (x.type === 'calendar' ? 0 : 1) - (y.type === 'calendar' ? 0 : 1) || x.length - y.length))   // 1년 → 95일 → 153일.catch(e => { all = null; throw e })
 
 /** 절 번호 → 그 장 안에서의 순서(0부터). 합쳐진 절(예: 3-4절)도 찾아요 */
 export const idxOf = (vs: Verse[], vno: number) => { const i = vs.findIndex(v => v[0] <= vno && vno <= (v[1] || v[0])); return i < 0 ? (vno > 1 ? vs.length - 1 : 0) : i }
