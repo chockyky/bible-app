@@ -9,6 +9,9 @@ export const isPunct = (c: string) => /[,()\[\]…―「」!]/.test(c)
 /** 아직 다 안 된 글자: 낱자(ㅇ, ㅏ)나 천지인 점(·, ‥, :) — 다음 획에서 바뀌어요 */
 export const isPart = (c: string) => /[ㄱ-ㆎ·‥ㆍᆢ:∙•]/.test(c)
 
+/** 띄어쓰기를 빠뜨리고 이어 친 자리: 빈 띄어쓰기 칸(틀림 1개)으로 두고, 뒤 글자는 제자리에 맞춰요 (밀려서 줄줄이 틀리지 않게) */
+export const MISS = '␣'
+
 export type Judge =
   | { kind: 'ok'; value: string; caret: number }          // 받아들임
   | { kind: 'reject'; value: string; caret: number; why?: Why }      // 거부: 직전 값으로 되돌림
@@ -48,7 +51,7 @@ export function judge(ok: string, v: string, ans: string, caret = v.length): Jud
   if (v === ok) return { kind: 'ok', value: ok, caret: Math.min(caret, ok.length) }
   const back = { value: ok, caret: ok.length }
   const lock = lockAt(ok, ans)
-  let a: number, ins: string, del: string, atEnd: boolean, out: string, at2: number
+  let a: number, ins: string, del: string, atEnd: boolean, out: string, at2: number, end = -1
 
   const at = insertedAt(ok, v, caret)
   if (at >= 0 && at < ok.length) {
@@ -59,7 +62,7 @@ export function judge(ok: string, v: string, ans: string, caret = v.length): Jud
     const letters = ins.replace(/\s+$/, '')                          // 글자 + 스페이스를 빨리 친 경우
     if (/\s/.test(letters)) return { kind: 'reject', ...back, why: 'notEnd' }
     out = ok.slice(0, at) + letters + ok.slice(at + letters.length)   // 덮어쓰기
-    a = at; del = ''; atEnd = false
+    a = at; del = ''; atEnd = false; end = at + letters.length
     at2 = ins.length > letters.length ? out.length : at + letters.length
   } else {
     // 앞에서 같은 길이 a, 뒤에서 같은 길이 s
@@ -72,6 +75,7 @@ export function judge(ok: string, v: string, ans: string, caret = v.length): Jud
       // 끝에서 지우기: 저절로 채운 부호만 지웠으면 그 앞 글자까지 같이 지워요
       out = v
       if ([...del].every(isPunct) && out.length > lock) out = out.slice(0, -1)
+      while (out.endsWith(MISS) && out.length > lock) out = out.slice(0, -1)   // 빈 띄어쓰기 칸만 남으면 같이 지워요
     } else if (atEnd) {
       // 끝에 덧붙이기: 사용자가 건너뛴 문장부호는 저절로 넣어요
       out = v.slice(0, a)
@@ -85,24 +89,32 @@ export function judge(ok: string, v: string, ans: string, caret = v.length): Jud
           if (alone && ans[out.length] === ' ' && x !== ' ') out += ' '
         }
         else if (ans[out.length] === ' ' && x !== ' ' && /(^| )[,()\[\]…―「」!]+$/.test(out)) out += ' '   // 이미 채운 " … " 뒤
+        // 띄어쓰기를 빠뜨리고 글자를 이어 쳤으면: 그 칸은 빈 띄어쓰기(틀림 1개)로 두고 글자는 다음 칸에
+        if (ans[out.length] === ' ' && x !== ' ' && x !== MISS && !isPart(x)) out += MISS
         out += x
       }
     } else if (ins.length >= del.length && ins.length > 0) {
       // 가운데 글자를 골라서 바꿨어요 (선택한 글자를 바꿔 치기): 남는 글자도 밀지 않고 덮어써요
-      out = ok.slice(0, a) + ins + ok.slice(a + ins.length)
+      out = ok.slice(0, a) + ins + ok.slice(a + ins.length); end = a + ins.length
     } else return { kind: 'reject', ...back, why: 'midDelete' }   // 가운데서 지우기는 막고 커서를 끝으로 (흔한 성경쓰기 방식과 같이)
     at2 = atEnd ? out.length : a + ins.length
   }
 
   if (out.length > ans.length) return { kind: 'reject', ...back, why: 'long' }
-  for (let j = Math.min(a, lock); j < out.length; j++) {
-    const sp = out[j] === ' ', asp = ans[j] === ' '
-    if (asp && !sp && isPart(out[j]) && j >= out.length - 2) continue   // 천지인: 글자를 만드는 중 잠깐 넘친 것
+  // 바뀐 부분만 살펴요 (예전에 받아 둔 글에 틀린 데가 있어도 입력이 잠기지 않게)
+  for (let j = a; j < (end < 0 ? out.length : Math.min(end, out.length)); j++) {
+    const c = out[j], sp = c === ' ', asp = ans[j] === ' '
+    if (c === MISS) { if (asp) continue; return { kind: 'reject', ...back, why: 'notEnd' } }
+    if (asp && !sp && isPart(c) && j >= out.length - 2) continue   // 천지인: 글자를 만드는 중 잠깐 넘친 것
     if (sp !== asp) return { kind: 'reject', ...back, why: sp ? 'notEnd' : 'needSpace' }                                  // 공백 자리에 글자 / 글자 자리에 공백
-    if (sp && j >= a && out.slice(0, j) !== ans.slice(0, j)) return { kind: 'reject', ...back, why: 'typo' }   // 오타가 남은 어절은 확정 안 됨
+    if (sp) {   // 띄어 쓰면 그 어절 확정: 이 어절에 오타가 남아 있으면 확정 안 됨
+      let w = j; while (w > 0 && out[w - 1] !== ' ' && out[w - 1] !== MISS) w--
+      if (out.slice(w, j) !== ans.slice(w, j)) return { kind: 'reject', ...back, why: 'typo' }
+    }
   }
   // 끝에 글자를 더한 뒤 바로 이어지는 문장부호는 미리 채워 둬요 (예: "땅이" 다음 ",")
-  if (atEnd && ins !== '' && !isPart(out[out.length - 1] || '') && out.slice(lockOf(out)) === ans.slice(lockOf(out), out.length)) { out += punctRun(ans, out.length); at2 = out.length }
+  const ws = Math.max(out.lastIndexOf(' '), out.lastIndexOf(MISS)) + 1   // 지금 어절의 시작
+  if (atEnd && ins !== '' && !isPart(out[out.length - 1] || '') && out.slice(ws) === ans.slice(ws, out.length)) { out += punctRun(ans, out.length); at2 = out.length }
   return { kind: 'ok', value: out, caret: Math.min(at2, out.length) }
 }
 

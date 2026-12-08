@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Chapter } from '../lib/bible'
-import { WHY, firstWrong, isPart, isPunct, isPaste, judge, overlay, respace } from '../lib/typing'
+import { MISS, WHY, firstWrong, isPart, isPunct, isPaste, judge, overlay, respace } from '../lib/typing'
 import { isNoVerse, nextReal } from '../lib/bible'
 import { chapterHLs, getPS, paint, savePS, type HLItem, type PS } from '../lib/model'
 
@@ -48,7 +48,7 @@ export default function PilsaView(p: Props) {
     const r = getPS(ch.b, ch.c, v)
     if (p.review && p.review.set.has(v) && r.done && (r.at || 0) < p.review.since) return { t: '', c: [], done: false, errs: 0 } // 복습은 새로 쓰기
     const a = ch.verses[v][2]
-    if (!r.done && r.t && [...r.t].some((x, k) => (x === ' ') !== (a[k] === ' '))) { const t = respace(r.t, a); return { ...r, t, c: new Array(t.length).fill(null) } }   // 예전 방식으로 쓰던 글
+    if (!r.done && r.t && [...r.t].some((x, k) => (x === ' ' || x === MISS) !== (a[k] === ' '))) { const t = respace(r.t, a); return { ...r, t, c: new Array(t.length).fill(null) } }   // 예전 방식으로 쓰던 글
     return r
   }
   useEffect(() => { const v = firstOpen(); go(v, false) }, [ch, p.review?.since])
@@ -171,31 +171,46 @@ export default function PilsaView(p: Props) {
     else if (wantEnter.current) { wantEnter.current = false; finish(false) }
     else if (t === ans) finish(true)
   }
-  /** 고치는 중 친 글자 판단: 한 글자가 다 되면 그 자리를 바꾸고, 남은 오타로 가거나 끝으로 */
+  /** 고치는 중 친 글자 판단 (덮어쓰기): 한 글자가 다 되면 그 칸을 바꾸고 바로 다음 칸으로.
+   *  바로 다음 칸도 틀렸으면 이어서 고치고, 아니면 고치기를 끝내고 쓰던 끝으로 돌아가요 (다른 오타로 건너뛰지 않아요) */
   function processFix(raw: string, final: boolean) {
-    const k = fixRef.current; if (k === null) return
-    const sc = raw.replace(/\n/g, '')
+    if (fixRef.current === null) return
+    let k: number = fixRef.current
+    let sc = raw.replace(/\n/g, '')
     const el = inp.current
-    if (!sc) { if (wantEnter.current) { wantEnter.current = false } return }
-    if (/^\s/.test(sc)) { exitFix(sc); return }              // 띄어쓰기: 고치기를 그만두고 끝에서 이어서
-    const c0 = sc[0], t = recRef.current.t
-    const whole = c0 >= '가' && c0 <= '힣'
-    if (isPart(c0)) { setFix({ k, s: sc }); return }        // 아직 글자를 만드는 중
-    if (whole && !(sc.length >= 2 || final || c0 === ans[k] || wantEnter.current)) { setFix({ k, s: sc }); return }
-    // 그 자리 한 글자만 바꿔요
-    const nt = t.slice(0, k) + c0 + t.slice(k + 1), rest = sc.slice(1)
-    okRef.current = nt; update(nt)
-    const nx = firstWrong(nt, ans)
-    if (nx >= 0) {                                             // 아직 틀린 글자가 있으면 다음 오타로
-      wantEnter.current = false
-      fixRef.current = nx; setFix({ k: nx, s: '' })
-      if (el) { el.value = rest; seenLen.current = rest.length }
-      if (rest) processFix(rest, final)
-      return
+    if (!sc) { setFix({ k, s: '' }); if (wantEnter.current) exitFix(''); return }   // 다 지웠으면 그 칸은 원래대로
+    let t = recRef.current.t, changed = false, rest: string | null = null
+    while (sc) {
+      const c0 = sc[0]
+      if (c0 === ' ' || c0 === '\t') {
+        sc = sc.slice(1)
+        if (ans[k] !== ' ') { rest = ''; break }                // 글자 칸에서 스페이스: 고치기를 그만두고 끝으로
+        t = t.slice(0, k) + ' ' + t.slice(k + 1); changed = true  // 띄어쓰기 칸 고치기
+      } else {
+        if (isPart(c0)) break                                    // 아직 글자를 만드는 중: 이 칸에 머물러요
+        const whole = c0 >= '가' && c0 <= '힣'
+        if (whole && !(sc.length >= 2 || final || c0 === ans[k] || wantEnter.current)) break   // 받침이 더 붙을 수 있어요
+        sc = sc.slice(1)
+        if (ans[k] === ' ') { say('여기는 띄어쓰기 칸이에요. 스페이스를 눌러요'); continue }   // 띄어쓰기 칸에 글자는 넣지 않아요
+        t = t.slice(0, k) + c0 + t.slice(k + 1); changed = true
+      }
+      const n = k + 1
+      if (n < t.length && t[n] !== ans[n]) k = n                // 바로 다음 칸도 틀렸으면 이어서
+      else { rest = sc; sc = ''; break }                        // 이어진 오타를 다 고쳤어요
     }
-    exitFix(rest)                                              // 다 고쳤으면 끝으로
+    if (changed) { okRef.current = t; update(t) }
+    if (rest !== null) { exitFix(rest); return }
+    fixRef.current = k; setFix({ k, s: sc })
+    if (el && el.value !== sc) { el.value = sc; seenLen.current = sc.length }
+    if (wantEnter.current && !sc) exitFix('')
   }
 
+  // 안드로이드 자판은 빈 칸에서 지우기를 눌러도 키 이름을 안 알려 줄 때가 있어요: 고치는 중이면 고치기를 그만둬요
+  useEffect(() => {
+    const el = inp.current; if (!el) return
+    const f = (e: Event) => { const ie = e as InputEvent; if (fixRef.current !== null && ie.inputType === 'deleteContentBackward' && !el.value) { e.preventDefault(); exitFix('') } }
+    el.addEventListener('beforeinput', f); return () => el.removeEventListener('beforeinput', f)
+  })
   const posRef = useRef([-1, -1])
   // 숨은 입력칸을 커서 자리에 두어 자판·조합 창이 제자리에 뜨게, 줄이 바뀌면 화면도 따라가요
   useLayoutEffect(() => {
@@ -211,11 +226,13 @@ export default function PilsaView(p: Props) {
 
   // 정답 글자 위에 친 글자를 자리마다 겹쳐 그려요
   const fk = fix ? fix.k : -1, fs = fix ? fix.s : ''
-  // 고치는 중: 만드는 중인 획(ㅇ·, ㅇ: 등)은 고르는 자리에 한데 모아 보여 줘요
-  const fsHead = fix && fs && isPart(fs[0]) ? fs : ''
-  const t = fix ? rec.t.slice(0, fk) + (fsHead ? '\u0001' : fs[0] ?? rec.t[fk] ?? '') + rec.t.slice(fk + 1) + (fsHead ? '' : fs.slice(1)) : rec.t
+  // 고치는 중: 친 글자를 고르는 칸부터 한 칸씩 덮어 보여 줘요 (뒤 글자는 밀리지 않아요).
+  // 만드는 중인 획(ㅇ·, ㅇ: 등)은 그 칸에 한데 모아서
+  const units: string[] = []
+  for (const c of fs) { const l = units.length - 1; if (isPart(c) && l >= 0 && isPart(units[l][0])) units[l] += c; else units.push(c) }
+  const t: string[] = [...rec.t]; units.forEach((u, i) => { t[fk + i] = u })
   // 커서는 다음에 칠 글자의 왼쪽에 그려요 (어절이 다음 줄로 넘어가면 커서도 같이 넘어가요)
-  const caretAt = fix ? (fs.length <= 1 ? fk : t.length) : focus ? sel : t.length
+  const caretAt = fix ? fk + Math.max(0, units.length - 1) : focus ? sel : t.length
   const nodes: React.ReactNode[] = []
   let errs = 0
   const total = Math.max(o.length, t.length)
@@ -226,13 +243,13 @@ export default function PilsaView(p: Props) {
       const L = rec.c[k - 1], N = rec.c[k + 1], hc = L && L === N ? L : null
       nodes.push(hc || at ? <span key={k} className={'sp' + (hc ? ' tc h' : '') + at} style={hc ? { ['--c' as any]: `var(--hl-${hc})` } : undefined}> </span> : ' '); continue
     }
-    const fixing = k === fk, picked = fixing && !fs   // 고르는 중인 글자 (빨간 바탕)
-    const pend = (fixing && !!fs) || (fix && k >= rec.t.length) || (composing && k === sel - 1) || (!fix && !showErr && (k === t.length - 1 || (k === t.length - 2 && isPart(t[t.length - 1])))) || (isPart(x) && k >= t.length - 2),   // 맨 끝 글자는 아직 만드는 중일 수 있어요(천지인은 어→에, 엑→에게처럼 바뀌어요). 다음 글자로 넘어가면 판단
+    const fixing = fix ? (units.length ? k >= fk && k < fk + units.length : k === fk) : false, picked = k === fk && !fs   // 고르는 중인 글자 (빨간 바탕)
+    const pend = (fixing && !!fs) || (x === MISS && k === t.length - 1) || (fix && k >= rec.t.length) || (composing && k === sel - 1) || (!fix && !showErr && (k === t.length - 1 || (k === t.length - 2 && isPart(t[t.length - 1])))) || (isPart(x) && k >= t.length - 2),   // 맨 끝 글자는 아직 만드는 중일 수 있어요(천지인은 어→에, 엑→에게처럼 바뀌어요). 다음 글자로 넘어가면 판단
       good = x === a && !picked, c = rec.c[k]
     if (!good && !pend) errs++
     // 틀리면 위쪽에 정답 글자를 늘 보여 줘요 (조합 중인 글자도)
     nodes.push(<span key={k} data-k={k} data-wrong={x !== a ? '1' : undefined} className={'tc' + (good ? ' ok' : pend ? ' pend' + (fixing ? ' fixing' : '') : ' bad' + (showErr || picked ? ' bg' : '') + (picked ? ' pick' : '')) + (c ? ' h' : '') + at} style={c ? { ['--c' as any]: `var(--hl-${c})` } : undefined}>
-      {x === '\u0001' ? fsHead : x}{(!good || fixing) && a && a !== ' ' && x !== a && <i className="tip" aria-hidden="true">{a}</i>}</span>)
+      {x}{(!good || fixing) && a && x !== a && <i className="tip" aria-hidden="true">{a === ' ' ? '띄어쓰기' : a}</i>}</span>)
   }
   if (caretAt >= total) nodes.push(<span className="caret" key="caret" />)
   const real = ch.verses.reduce((k, _v, v) => k + (isNoVerse(ch, v) ? 0 : 1), 0)
@@ -268,13 +285,14 @@ export default function PilsaView(p: Props) {
     <div onClick={onListClick}>{before}</div>
     <section className={'cur' + (focus ? ' focus' : '')} ref={card}>
       <div className="tools top">
-        {hint ? <span className="stat hint" role="status">{hint}</span> : <span className="stat">{t.replace(/\s/g, '').length}/{o.filter(c => c !== ' ').length}자{errs ? ` · 틀림 ${errs}` : ''}</span>}
+        {hint ? <span className="stat hint" role="status">{hint}</span> : <span className="stat">{t.filter(x => x && !/\s/.test(x) && x !== MISS).length}/{o.filter(c => c !== ' ').length}자{errs ? ` · 틀림 ${errs}` : ''}</span>}
         <button className="btn" onPointerDown={e => e.preventDefault()} onMouseDown={e => e.preventDefault()} onClick={() => { if (fixRef.current !== null) { wantEnter.current = true; processFix(inp.current?.value || '', true) } else finish(false) }}>다음 절</button>
       </div>
       <div className="note" onClick={e => {
         // 틀린 글자를 누르면 그 글자 고치기 (Enter와 같아요), 아니면 끝에서 이어 쓰기
         const b = (e.target as HTMLElement).closest('.tc[data-wrong]') as HTMLElement | null
         if (b && b.dataset.k) { enterFix(+b.dataset.k); return }
+        if (fixRef.current !== null) exitFix('')   // 다른 곳을 누르면 고치기를 그만두고 끝에서 이어 써요
         inp.current?.focus({ preventScroll: true }); const L = inp.current!.value.length; inp.current!.setSelectionRange(L, L); setSel(L)
       }}>
         <span className="n">{ch.verses[cur][0]}</span><div className="lines">{nodes}</div>
@@ -312,8 +330,12 @@ export default function PilsaView(p: Props) {
           if (busy) {   // 조합 중: 판단하지 않고 보여 주기만
             if (el.value.includes('\n')) wantEnter.current = true
             // 가운데에서 조합 중인 글자도 밀지 않고 그 자리에 겹쳐 보여 줘요
-            const nl = (el.value.slice(0, el.selectionStart).match(/\n/g) || []).length
-            update(overlay(okRef.current, el.value.replace(/\n/g, ''), el.selectionStart - nl), false); setSel(el.selectionStart - nl)
+            const nl = (el.value.slice(0, el.selectionStart).match(/\n/g) || []).length, c = el.selectionStart - nl
+            // 띄어쓰기를 빠뜨리고 친 글자도 조합 중부터 제 칸(빈 띄어쓰기 칸 다음)에 보여 줘요
+            const d = overlay(okRef.current, el.value.replace(/\n/g, ''), c), base = Math.min(okRef.current.length, d.length)
+            let shown = d.slice(0, base), moved = 0
+            for (const x of d.slice(base)) { if (ans[shown.length] === ' ' && x !== ' ' && x !== MISS && !isPart(x)) { shown += MISS; moved++ } shown += x }
+            update(shown, false); setSel(c > base ? c + moved : c)
           } else settle(el)
         }}
         onKeyDown={e => {
