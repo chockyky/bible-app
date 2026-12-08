@@ -28,7 +28,7 @@ type SheetKind = null | 'books' | 'tongdok' | 'log' | 'collect' | 'group' | 'acc
 type LeftTab = 'books' | 'tongdok' | 'log' | 'group' | 'account'
 const ASK: Record<Mode, string> = { read: '읽을까요', listen: '들을까요', pilsa: '필사할까요', recite: '낭독할까요' }
 const DONE: Record<Mode, string> = { read: '읽었어요', listen: '들었어요', pilsa: '필사했어요', recite: '낭독했어요' }
-const LEFT_TABS: { k: LeftTab; i: () => React.ReactNode; t: string }[] = [{ k: 'books', i: () => <IcBook size={26} />, t: '성경' }, { k: 'tongdok', i: () => <IcCal size={26} />, t: '통독' }, { k: 'log', i: () => <IcHistory size={26} />, t: '기록' }, { k: 'group', i: () => <IcUsers size={26} />, t: '그룹' }, { k: 'account', i: () => <IcUser size={26} />, t: '내 정보' }]
+const LEFT_TABS: { k: LeftTab; i: () => React.ReactNode; t: string }[] = [{ k: 'books', i: () => <IcBook size={26} />, t: '성경' }, { k: 'log', i: () => <IcHistory size={26} />, t: '기록' }, { k: 'group', i: () => <IcUsers size={26} />, t: '그룹' }, { k: 'tongdok', i: () => <IcCal size={26} />, t: '통독' }, { k: 'account', i: () => <IcUser size={26} />, t: '내 정보' }]
 const PAGE_TITLE: Record<string, string> = { books: '성경 목록', tongdok: '통독', log: '기록', collect: '모아보기', group: '학장교회', account: '내 정보' }
 const lsGet = (k: string, d: string) => { try { return localStorage.getItem(k) ?? d } catch { return d } }
 const lsSet = (k: string, v: string) => { try { localStorage.setItem(k, v) } catch { /* */ } }
@@ -83,7 +83,7 @@ export default function App() {
   // 끄는 동안 화면이 손가락을 따라오고, 아래 탭 막대의 표시도 함께 움직여요.
   const [swDir, setSwDir] = useState<'' | 'l' | 'r'>('')
   const tabRef = useRef<HTMLElement>(null), indRef = useRef<HTMLElement>(null)
-  const TAB_ORDER: SheetKind[] = [null, 'tongdok', 'log', 'group', 'collect', 'account']
+  const TAB_ORDER: SheetKind[] = [null, 'log', 'group', 'collect', 'tongdok', 'account']
   const tabIdx = sheet === 'books' ? 0 : TAB_ORDER.indexOf(sheet)
   /** 탭 막대 표시를 pos(0~4, 소수도 돼요) 자리로 */
   const placeInd = (pos: number, anim: boolean) => {
@@ -551,10 +551,10 @@ export default function App() {
     {!wide && <nav className="tabbar" aria-label="메뉴" ref={tabRef}>
       <i className="tabind" ref={indRef} aria-hidden="true" />
       <button aria-current={!page} onClick={() => setSheet(null)}><IcBook />성경</button>
-      <button aria-current={sheet === 'tongdok'} onClick={() => setSheet('tongdok')}><IcCal />통독</button>
       <button aria-current={sheet === 'log'} onClick={() => setSheet('log')}><IcHistory />기록</button>
       <button aria-current={sheet === 'group'} onClick={() => setSheet('group')}><IcUsers />그룹</button>
       <button aria-current={sheet === 'collect'} onClick={() => setSheet('collect')}><IcMarker />모아보기</button>
+      <button aria-current={sheet === 'tongdok'} onClick={() => setSheet('tongdok')}><IcCal />통독</button>
       <button aria-current={sheet === 'account'} onClick={() => setSheet('account')}><IcUser />내 정보</button>
     </nav>}
 
