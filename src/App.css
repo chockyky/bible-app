@@ -951,3 +951,12 @@ select.field{appearance:auto;width:100%}
 .tdgo small{grid-area:s;font:600 12px var(--ui);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tdgo b{grid-area:b;font:700 16px var(--ui);word-break:keep-all}
 .tdgo .go{grid-area:go;font:700 14px var(--ui);color:var(--accent);white-space:nowrap}
+/* 모아보기 → 엑셀로 내보내기 */
+.fsum>.fbtn{flex:none}
+.fsum>.fbtn+.fbtn{margin-left:-4px}
+.xpanel h3{margin:14px 0 0;font:700 18px var(--ui)}
+.xcols{display:flex;flex-wrap:wrap;gap:8px 18px}
+.xcols label{display:flex;align-items:center;gap:8px;font:500 15px var(--ui);padding:6px 0;cursor:pointer}
+.xcols input{width:20px;height:20px;accent-color:var(--accent);margin:0}
+.xsum{font:500 14px var(--ui);color:var(--muted)}
+.fpfoot .btn:disabled{opacity:.5}

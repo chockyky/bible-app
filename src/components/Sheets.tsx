@@ -1,5 +1,5 @@
 import { createPortal } from 'react-dom'
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { BOOKS, bookName, loadBook, makeChapter, unit, type Chapter } from '../lib/bible'
 import { allHLs, deleteHL, deleteLog, resetRecords, hlText, logs, pal, saveSettings, settings, updateHL, type HLItem, type LogItem, type Mode } from '../lib/model'
 import { DictBody } from './Dict'
@@ -124,6 +124,62 @@ type Order = 'bible' | 'new' | 'old'
 const ORDERS: [Order, string, string][] = [['bible', '성경순', '창세기 1장 1절부터'], ['new', '최신순', '최근에 칠한 것부터'], ['old', '오래된순', '처음 칠한 것부터']]
 /** 형광펜을 처음 칠한 때 (아이디 앞 8자리가 그 시각) */
 const madeAt = (h: HLItem) => { const t = parseInt(h.id.slice(0, 8), 36); return t > 1.5e12 && t < 4e12 ? t : h.t || 0 }
+const sortHL = (ord: Order) => ord === 'bible' ? (x: HLItem, y: HLItem) => x.b - y.b || x.c - y.c || x.s - y.s
+  : ord === 'new' ? (x: HLItem, y: HLItem) => madeAt(y) - madeAt(x) : (x: HLItem, y: HLItem) => madeAt(x) - madeAt(y)
+const ymd = (t: number) => { if (!t) return ''; const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+type XCols = { color: boolean; memo: boolean; date: boolean }
+const XCOLS: [keyof XCols, string][] = [['color', '형광펜'], ['memo', '메모'], ['date', '칠한 날']]
+/** 엑셀로 내보내기 — 고른 색(책은 모아보기에서 고른 책)의 형광펜을 한 줄씩. 형광펜·메모·칠한 날은 빼고 보낼 수도 있어요. */
+function ExportPanel({ f, bk, ord, onClose, toast }: { f: string | null; bk: number | null; ord: Order; onClose: () => void; toast: (m: string) => void }) {
+  const [c, setC] = useState<string | null>(f)
+  const [cols, setCols] = useState<XCols>(() => { try { return { color: true, memo: true, date: true, ...JSON.parse(localStorage.getItem('md.xCols') || '{}') } } catch { return { color: true, memo: true, date: true } } })
+  const setCol = (k: keyof XCols) => { const n = { ...cols, [k]: !cols[k] }; setCols(n); try { localStorage.setItem('md.xCols', JSON.stringify(n)) } catch { /* */ } }
+  const palette = settings().palette
+  const inBook = allHLs().filter(h => !bk || h.b === bk)
+  const list = inBook.filter(h => !c || h.color === c).sort(sortHL(ord))
+  // 파일 만드는 코드와 장 본문은 창을 열 때 미리 받아 둬요 (휴대폰 공유창은 누른 바로 그때 열어야 해서)
+  const [mod, setMod] = useState<null | { hl: typeof import('../lib/hlexport'); x: typeof import('../lib/xlsx') }>(null)
+  const [, loaded] = useState(0)
+  useEffect(() => { let alive = true; Promise.all([import('../lib/hlexport'), import('../lib/xlsx')]).then(([hl, x]) => { if (alive) setMod({ hl, x }) }, () => {}); return () => { alive = false } }, [])
+  const missing = [...new Set(inBook.map(h => `${h.b}:${h.c}`).filter(k => !chCache.has(k)))]
+  useEffect(() => {
+    if (!missing.length) return
+    let alive = true
+    Promise.all(missing.map(k => { const [b, cc] = k.split(':').map(Number); return loadBook(b).then(d => { chCache.set(k, makeChapter(d, cc)) }, () => {}) }))
+      .then(() => { if (alive) loaded(n => n + 1) })
+    return () => { alive = false }
+  }, [missing.join(',')])
+  const ready = !!mod && !missing.length
+  const go = async () => {
+    if (!mod || !list.length) return
+    const cname = c ? pal(c).name : '전체'
+    const title = [cname === '전체' ? '형광펜' : cname, bk && bookName(bk)].filter(Boolean).join(' · ')
+    const sheet = mod.hl.hlSheet(list, (b, cc) => chCache.get(`${b}:${cc}`), k => pal(k).name, h => ymd(madeAt(h as HLItem)), cols, title)
+    const name = `형광펜_${[cname, bk && bookName(bk), ymd(Date.now())].filter(Boolean).join('_')}.xlsx`.replace(/[\\/:*?"<>|]/g, ' ')
+    const file = new File([mod.x.makeXlsx(sheet) as BlobPart], name, { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
+    const mobile = matchMedia('(pointer: coarse)').matches
+    if (mobile && navigator.canShare?.({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: name }); onClose() } catch (e) { if ((e as Error).name !== 'AbortError') save(file) }
+      return
+    }
+    save(file)
+  }
+  const save = (file: File) => {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 30000)
+    toast('엑셀 파일을 저장했어요'); onClose()
+  }
+  return createPortal(<><div className="fscrim" onClick={onClose} />
+    <div className="fpanel xpanel" role="dialog" aria-label="엑셀로 내보내기">
+      <h3>엑셀로 내보내기</h3>
+      <div className="sub">색</div>
+      <div className="chips"><button className="chip big" aria-pressed={!c} onClick={() => setC(null)}>전체 <small>{inBook.length}</small></button>
+        {palette.map(p => <button key={p.key} className="chip big" aria-pressed={c === p.key} onClick={() => setC(p.key)}><span className="dot" style={{ background: `var(--dot-${p.key})` }} />{p.name} <small>{inBook.filter(h => h.color === p.key).length}</small></button>)}</div>
+      <div className="sub">같이 넣기</div>
+      <div className="xcols">{XCOLS.map(([k, t]) => <label key={k}><input type="checkbox" checked={cols[k]} onChange={() => setCol(k)} />{t}</label>)}</div>
+      <div className="fpfoot"><span className="xsum">{bk ? bookName(bk) + ' · ' : ''}{list.length}개</span><button className="btn" disabled={!list.length || !ready} onClick={go}>{ready || !list.length ? '내보내기' : '준비 중…'}</button></div>
+    </div></>, document.body)
+}
 /** 모아보기 — every highlight across the Bible. Tapping a card opens 사전·컬러·메모·삭제 right inside the card. */
 export function CollectPanel({ onGo, toast }: { onGo: (b: number, c: number, v: number) => void; ver: number; toast: (m: string) => void }) {
   const [f, setF] = useState<string | null>(null)
@@ -133,14 +189,14 @@ export function CollectPanel({ onGo, toast }: { onGo: (b: number, c: number, v: 
   const pickOrd = (o: Order) => { setOrd(o); try { localStorage.setItem('md.colOrder', o) } catch { /* */ } }
   const [edit, setEdit] = useState(false)
   const [fOpen, setFOpen] = useState(false)
+  const [xOpen, setXOpen] = useState(false)
   const [openId, setOpenId] = useState<string | null>(null)
   const [act, setAct] = useState<'dict' | 'color' | 'memo' | null>(null)
   const [memo, setMemo] = useState('')
   const [, loaded] = useState(0)
   const [more, setMore] = useState(1)   // 100개씩 더 보기 (한꺼번에 많이 그리면 휴대폰이 느려져요)
   const inBook = allHLs().filter(h => !bk || h.b === bk)
-  const list = inBook.filter(h => !f || h.color === f).sort(ord === 'bible' ? (x, y) => x.b - y.b || x.c - y.c || x.s - y.s
-    : ord === 'new' ? (x, y) => madeAt(y) - madeAt(x) : (x, y) => madeAt(x) - madeAt(y))
+  const list = inBook.filter(h => !f || h.color === f).sort(sortHL(ord))
   // 장 본문은 한 번 만들면 계속 써요 (형광펜이 바뀔 때마다 다시 만들지 않게)
   const chs = (k: string) => chCache.get(k)
   const shownList = list.slice(0, 100 * more)
@@ -158,12 +214,16 @@ export function CollectPanel({ onGo, toast }: { onGo: (b: number, c: number, v: 
   return (<>
     <div className="ph"><h2>모아보기</h2></div>
     {!edit && <div className="fsum">
-      <span>{[bk && bookName(bk), f && pal(f).name, ORDERS.find(o => o[0] === ord)![1]].filter(Boolean).join(' · ')} · {list.length}개
+      <span>{[bk && bookName(bk), f && pal(f).name, ORDERS.find(o => o[0] === ord)![1], `${list.length}개`].filter(Boolean).map((x, i) => <Fragment key={i}>{i ? ' · ' : ''}<span className="nw">{x}</span></Fragment>)}
         {(bk || f) && <button className="linkbtn" onClick={() => { pickBk(null); setF(null) }}>모두 보기</button>}</span>
       <button className="chip fbtn" aria-expanded={fOpen} onClick={() => setFOpen(true)}>
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
         골라 보기{(bk || f || ord !== 'bible') ? <b className="fcount">{[bk, f, ord !== 'bible'].filter(Boolean).length}</b> : null}</button>
+      {every.length > 0 && <button className="chip fbtn" onClick={() => setXOpen(true)}>
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg>
+        내보내기</button>}
     </div>}
+    {xOpen && <ExportPanel f={f} bk={bk} ord={ord} onClose={() => setXOpen(false)} toast={toast} />}
     {fOpen && createPortal(<><div className="fscrim" onClick={() => setFOpen(false)} />
       <div className="fpanel" role="dialog" aria-label="골라 보기">
         <div className="sub">순서</div>
