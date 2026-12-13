@@ -29,3 +29,5 @@ npm run dev
 
 ## Supabase
 `supabase/schema.sql`을 SQL Editor에서 한 번 실행하세요. 로그인은 이메일+비밀번호예요. Authentication → Sign In / Providers → Email에서 **Confirm email**을 꺼 두세요(기본 메일 발송은 시간당 몇 통으로 제한돼요).
+
+**읽기 기록 숨기기** (`supabase/hide-log.sql`, SQL Editor에서 한 번): 내 정보에서 켜면 그 사람의 날마다 기록(누가 언제 몇 장)이 다른 멤버와 관리자에게 서버에서부터 안 보여요(`items` 읽기 권한). 관리자는 멤버별 진도(%·책별)만 보고, 마지막으로 읽은 때는 비워요. 켜고 끄기는 `set_hide_log`로만 해요.

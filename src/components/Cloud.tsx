@@ -106,7 +106,7 @@ function AudioCard({ toast }: { toast: (m: string) => void }) {
   </div>)
 }
 
-type Prof = { id: string; nickname: string; login?: string | null; role?: string }
+type Prof = { id: string; nickname: string; login?: string | null; role?: string; hide_log?: boolean }
 export function AccountSheet({ onClose, toast, onTutorial }: { onClose: () => void; toast: (m: string) => void; onTutorial: () => void }) {
   const st = useSync()
   const [me, setMe] = useState<Prof | null>(null)
@@ -166,13 +166,29 @@ export function AccountSheet({ onClose, toast, onTutorial }: { onClose: () => vo
           }}>{out === 'unsaved' ? '그래도 로그아웃' : '로그아웃'}</button></>
         : <button className="linkbtn" onClick={() => setOut(true)}>로그아웃</button>}</div>
     </div>
+    {login && me && <HideLog me={me} setMe={setMe} toast={toast} />}
     {menu}
     {fb && <Feedback toast={toast} email={st.session.user.email || ''} onDone={() => setFb(false)} />}
   </Sheet>)
 }
 
+/** 내 읽기 기록 숨기기: 다른 멤버와 관리자에게 날마다 기록이 안 보여요 (관리자는 전체 진도만) */
+function HideLog({ me, setMe, toast }: { me: Prof; setMe: (p: Prof) => void; toast: (m: string) => void }) {
+  const [busy, setBusy] = useState(false)
+  const on = !!me.hide_log
+  const flip = async () => {
+    setBusy(true)
+    const { error } = await sb!.rpc('set_hide_log', { p_on: !on })
+    setBusy(false)
+    if (error) { toast(/function|schema/i.test(error.message) ? '서버 설정(SQL)을 먼저 해 주세요' : '바꾸지 못했어요. 인터넷을 확인해 주세요'); return }
+    setMe({ ...me, hide_log: !on }); toast(!on ? '이제 내 읽기 기록은 나만 봐요' : '내 읽기 기록을 다시 함께 봐요')
+  }
+  return (<div className="card thcard"><span><b>내 읽기 기록 숨기기</b><small>{on ? '다른 멤버와 관리자에게 안 보여요. 관리자는 전체 진도만 봐요' : '켜면 다른 멤버와 관리자에게 내가 읽은 날·시간·장이 안 보여요'}</small></span>
+    <label className="sw"><input type="checkbox" checked={on} disabled={busy} onChange={flip} aria-label="내 읽기 기록 숨기기" /><span className="swk" /></label></div>)
+}
+
 // ---------- 학장교회 그룹 ----------
-type Member = { id: string; nickname: string; login: string | null; role: string }
+type Member = { id: string; nickname: string; login: string | null; role: string; hide: boolean }
 type Row = { user_id: string; data: Log }
 const dayStart = (t: number) => new Date(t).setHours(0, 0, 0, 0)
 
@@ -195,7 +211,9 @@ function TodayList({ members, me }: { members: Member[]; me: string }) {
     return [...m.entries()].map(([u, ls]) => ({ u, start: Math.min(...ls.map(l => l.start)), end: Math.max(...ls.map(l => l.end)), ranges: chapterRanges(ls), modes: MODES.filter(k => ls.some(l => l.mode === k)) })).sort((a, b) => a.start - b.start)
   }, [rows])
   const name = (u: string) => members.find(m => m.id === u)?.nickname || '…'
-  const not = members.filter(m => !people.some(p => p.u === m.id))
+  // 기록을 숨긴 멤버는 '안 읽은 멤버'에도 넣지 않아요 (읽었는지 아무도 몰라요)
+  const not = members.filter(m => !m.hide && !people.some(p => p.u === m.id))
+  const meHidden = members.find(m => m.id === me)?.hide
   const prev = () => { const d = new Date(day); d.setDate(d.getDate() - 1); setDay(d.getTime()) }
   const next = () => { const d = new Date(day); d.setDate(d.getDate() + 1); setDay(d.getTime()) }
   const isToday = day >= dayStart(Date.now())
@@ -203,7 +221,7 @@ function TodayList({ members, me }: { members: Member[]; me: string }) {
     <div className="daynav"><button className="chip" onClick={prev} aria-label="전날">‹</button><b>{dayTitle(day)}{rows && ` · ${people.length}명`}</b><button className="chip" onClick={next} disabled={isToday} aria-label="다음날">›</button></div>
     {err ? <p className="empty">불러오지 못했어요. 인터넷 연결을 확인해 주세요. <button className="linkbtn" onClick={() => setRetry(r => r + 1)}>다시 시도</button></p> : rows === null ? <p className="empty">불러오는 중…</p> : !people.length ? <p className="empty">이 날 읽은 멤버가 아직 없어요.</p> :
       <div className="tlist">{people.map(p => <div key={p.u} className="trow">
-        <b>{name(p.u)}{p.u === me && <small> (나)</small>}</b><span className="tm">{span(p.start, p.end)}</span><span className="rg"><Rg s={p.ranges} /></span>
+        <b>{name(p.u)}{p.u === me && <small>{meHidden ? ' (나 · 나만 보여요)' : ' (나)'}</small>}</b><span className="tm">{span(p.start, p.end)}</span><span className="rg"><Rg s={p.ranges} /></span>
         <span className="mds">{p.modes.map(k => <span key={k} className="md" style={{ ['--mc' as any]: `var(--m-${k})` }}>{MODE[k].k}</span>)}</span>
       </div>)}</div>}
     {rows && !!not.length && <details className="notyet"><summary>아직 안 읽은 멤버 {not.length}명</summary><p>{not.map(m => m.nickname).join(', ')}</p></details>}
@@ -252,7 +270,7 @@ export function GroupSheet({ onClose, toast, openAccount }: { onClose: () => voi
       const { data: ps, error: e2 } = await sb!.from('profiles').select('*').in('id', ids)
       if (e1 || e2) throw e1 || e2
       if (!alive) return
-      setMembers(ids.map(id => { const p = (ps as Prof[] | null)?.find(x => x.id === id); return { id, nickname: p?.nickname || '이름 없음', login: p?.login ?? null, role: p?.role || 'member' } })
+      setMembers(ids.map(id => { const p = (ps as Prof[] | null)?.find(x => x.id === id); return { id, nickname: p?.nickname || '이름 없음', login: p?.login ?? null, role: p?.role || 'member', hide: !!p?.hide_log } })
         .sort((a, b) => a.nickname.localeCompare(b.nickname, 'ko')))
       setGid(g.id)
     })().catch(() => { if (alive) setGid(false) })
@@ -305,7 +323,7 @@ export function GroupSheet({ onClose, toast, openAccount }: { onClose: () => voi
     return (<Sheet onClose={onClose}>
       {back(() => setSel(null), '멤버 목록으로')}
       <h2 className="gname">{sel.nickname}<RoleBadge r={sel.role} /></h2>
-      <div className="ref" style={{ margin: '2px 0 12px' }}>{[sel.login ? `아이디 ${sel.login}` : sel.role === 'super' ? '' : '예전 계정', p.last ? `마지막으로 읽은 때 ${dayLabel(p.last)}` : '아직 읽은 기록이 없어요'].filter(Boolean).join(' · ')}</div>
+      <div className="ref" style={{ margin: '2px 0 12px' }}>{[sel.login ? `아이디 ${sel.login}` : sel.role === 'super' ? '' : '예전 계정', sel.hide && sel.id !== me ? '날마다 기록은 숨김' : p.last ? `마지막으로 읽은 때 ${dayLabel(p.last)}` : '아직 읽은 기록이 없어요'].filter(Boolean).join(' · ')}</div>
       <div className="card"><ProgressView p={p} /></div>
       {canManage(sel) && actions(sel)}
     </Sheet>)
@@ -321,7 +339,7 @@ export function GroupSheet({ onClose, toast, openAccount }: { onClose: () => voi
       <div className="ph" style={{ marginTop: 6 }}><h2 className="gname">멤버별 진도</h2>
         <div className="seg small">{([['name', '이름순'], ['pct', '진도순']] as const).map(([k, t]) => <button key={k} aria-pressed={order === k} onClick={() => setOrder(k)}>{t}</button>)}</div></div>
       {!prog ? <p className="empty">불러오는 중…</p> : <div className="mlist plist">{list.map(({ m, p, all }) =>
-        <button key={m.id} onClick={() => setSel(m)}><span><b>{m.nickname}<RoleBadge r={m.role} /></b><small>{[m.login || (m.role === 'super' ? '' : '예전 계정'), p.last >= today ? '오늘 읽음' : ''].filter(Boolean).join(' · ')}</small></span>
+        <button key={m.id} onClick={() => setSel(m)}><span><b>{m.nickname}<RoleBadge r={m.role} /></b><small>{[m.login || (m.role === 'super' ? '' : '예전 계정'), m.hide && m.id !== me ? '기록 숨김' : p.last >= today ? '오늘 읽음' : ''].filter(Boolean).join(' · ')}</small></span>
           <span className="pv2"><b>{pct(all, ALL_CH)}%</b><span className="pt"><i style={{ width: pct(all, ALL_CH) + '%' }} /></span></span></button>)}</div>}
     </Sheet>)
   }
