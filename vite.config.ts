@@ -20,7 +20,7 @@ export default defineConfig({
       manifest: {
         name: '학장교회성경읽기', short_name: '학장교회성경읽기', lang: 'ko',
         description: '학장교회가 함께 개역한글 성경을 읽고, 듣고, 필사해요',
-        theme_color: '#2f5d50', background_color: '#fbfbfa', display: 'standalone', start_url: '/',
+        theme_color: '#fbfbfa', background_color: '#fbfbfa', display: 'standalone', start_url: '/',
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },

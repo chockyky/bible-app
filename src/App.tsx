@@ -26,10 +26,10 @@ import { nextUp, todayDay, view as tdView } from './lib/planlogic.ts'
 import { carryYear, doneOf, hasRuns, runsOf, setDone } from './lib/planstore'
 
 type SheetKind = null | 'books' | 'tongdok' | 'log' | 'collect' | 'group' | 'account' | { memo: HLItem } | { dict: HLItem }
-type LeftTab = 'books' | 'tongdok' | 'log' | 'group' | 'account'
+type LeftTab = 'books' | 'tongdok' | 'log' | 'group' | 'collect' | 'account'
 const ASK: Record<Mode, string> = { read: '읽을까요', listen: '들을까요', pilsa: '필사할까요', recite: '낭독할까요' }
 const DONE: Record<Mode, string> = { read: '읽었어요', listen: '들었어요', pilsa: '필사했어요', recite: '낭독했어요' }
-const LEFT_TABS: { k: LeftTab; i: () => React.ReactNode; t: string }[] = [{ k: 'books', i: () => <IcBook size={26} />, t: '성경' }, { k: 'log', i: () => <IcHistory size={26} />, t: '기록' }, { k: 'group', i: () => <IcUsers size={26} />, t: '그룹' }, { k: 'tongdok', i: () => <IcCal size={26} />, t: '통독' }, { k: 'account', i: () => <IcUser size={26} />, t: '내 정보' }]
+const LEFT_TABS: { k: LeftTab; i: () => React.ReactNode; t: string }[] = [{ k: 'books', i: () => <IcBook size={26} />, t: '성경' }, { k: 'log', i: () => <IcHistory size={26} />, t: '기록' }, { k: 'group', i: () => <IcUsers size={26} />, t: '그룹' }, { k: 'collect', i: () => <IcMarker size={26} />, t: '모아보기' }, { k: 'tongdok', i: () => <IcCal size={26} />, t: '통독' }, { k: 'account', i: () => <IcUser size={26} />, t: '내 정보' }]
 const PAGE_TITLE: Record<string, string> = { books: '성경 목록', tongdok: '통독', log: '기록', collect: '모아보기', group: '학장교회', account: '내 정보' }
 const lsGet = (k: string, d: string) => { try { return localStorage.getItem(k) ?? d } catch { return d } }
 const lsSet = (k: string, v: string) => { try { localStorage.setItem(k, v) } catch { /* */ } }
@@ -77,15 +77,12 @@ export default function App() {
   useEffect(() => { if (sheet && typeof sheet === 'object' && 'dict' in sheet) tut('dict:open') }, [sheet])
   const [pickBook, setPickBook] = useState<number | undefined>(undefined)
   const [pc, setPc] = useState(-1)   // 필사에서 지금 쓰는 형광펜 (-1 = 없음)
-  // PC: 왼쪽 = 성경 목록·기록·그룹·내 정보 (아이콘 막대 + 펼침 패널), 오른쪽 = 모아보기
+  // PC·태블릿: 왼쪽 = 메뉴 막대 + 펼침 패널 (성경 목록·기록·그룹·모아보기·통독·내 정보), 오른쪽은 본문만
   const [left, setLeftState] = useState<LeftTab | null>(() => (lsGet('md.left', '') || null) as LeftTab | null)
   const setLeft = (k: LeftTab | null) => { setLeftState(k); lsSet('md.left', k || '') }
-  const [sideOpen, setSideOpenState] = useState(() => lsGet('md.sideOpen', '1') === '1')
-  const setSideOpen = (o: boolean) => { setSideOpenState(o); lsSet('md.sideOpen', o ? '1' : '0') }
   /** open a sheet on phones; on PC the same screen opens in the right panel */
   const open = (k: SheetKind) => {
-    if (wide && k === 'collect') { setSideOpen(true); setSheet(null) }
-    else if (wide && (k === 'log' || k === 'group' || k === 'account' || k === 'books' || k === 'tongdok')) { setLeft(left === k && k !== 'books' && k !== 'tongdok' ? null : k); setSheet(null) }
+    if (wide && (k === 'log' || k === 'group' || k === 'collect' || k === 'account' || k === 'books' || k === 'tongdok')) { setLeft(left === k && k !== 'books' && k !== 'tongdok' ? null : k); setSheet(null) }
     else setSheet(k)
   }
   const toastT = useRef<number>(0)
@@ -481,7 +478,7 @@ export default function App() {
     }
   }
 
-  return (<div className={'app' + (listening ? ' listening' : '') + (wide ? (sideOpen ? ' side-open' : ' side-folded') + (left ? ' left-open' : ' left-rail') : '')} style={fs}>
+  return (<div className={'app' + (listening ? ' listening' : '') + (wide ? (left ? ' left-open' : ' left-rail') : '')} style={fs}>
     {!page && <header className={hideHead && !menuH ? 'hid' : ''}><div className="bar">
       <div className="booksel" role="group" aria-label="책과 장 고르기">
         <button className="bk" onClick={() => { setPickBook(undefined); open('books') }}><IcBook size={18} /><b>{ch.name}</b><IcDown /></button>
@@ -606,22 +603,17 @@ export default function App() {
       {LEFT_TABS.map(x => <button key={x.k} aria-pressed={left === x.k} title={x.t} onClick={() => setLeft(left === x.k ? null : x.k)}><span>{x.i()}</span>{x.t}</button>)}
     </nav>}
     {wide && left && <aside id="left" aria-label={LEFT_TABS.find(x => x.k === left)!.t}>
-      <div className="pbar"><b>{LEFT_TABS.find(x => x.k === left)!.t === '성경' ? '성경 목록' : LEFT_TABS.find(x => x.k === left)!.t}</b><button className="fold" aria-label="패널 접기" title="접기" onClick={() => setLeft(null)}>«</button></div>
+      <div className="ptitle"><b>{LEFT_TABS.find(x => x.k === left)!.t === '성경' ? '성경 목록' : LEFT_TABS.find(x => x.k === left)!.t}</b><button className="fold" aria-label="패널 접기" title="접기" onClick={() => setLeft(null)}>«</button></div>
       <div className="sbody"><InPanel.Provider value={true}>
         {left === 'books' && <BookPicker key={pickBook ?? 0} cur={pos} startBook={pickBook} onClose={() => {}} onPick={(b, c) => go(b, c)} onGoVerse={goSearch} />}
         {left === 'tongdok' && <Tongdok ver={ver} toast={toast} onOpen={openTd} focus={tdFocus} onFocusUsed={() => setTdFocus(null)} />}
         {left === 'log' && <LogSheet onClose={() => {}} onOpen={l => startReview(l, 'read')} />}
+        {left === 'collect' && <CollectPanel onGo={goFlash} ver={ver} toast={toast} />}
         {left === 'group' && <GroupSheet onClose={() => {}} toast={toast} openAccount={() => setLeft('account')} />}
         {left === 'account' && <AccountSheet onClose={() => {}} toast={toast} onTutorial={startTutorial} />}
       </InPanel.Provider></div>
     </aside>}
 
-    {wide && <aside id="side" className={sideOpen ? '' : 'folded'}>
-      {sideOpen ? <>
-        <div className="pbar"><b>모아보기</b><button className="fold" aria-label="모아보기 접기" title="접기" onClick={() => setSideOpen(false)}>»</button></div>
-        <div className="sbody"><InPanel.Provider value={true}><CollectPanel onGo={goFlash} ver={ver} toast={toast} /></InPanel.Provider></div>
-      </> : <button className="ropen" title="모아보기 펼치기" onClick={() => setSideOpen(true)}><IcMarker size={26} />모아보기</button>}
-    </aside>}
     {menuH && <HLMenu key={menuH.id} h={menuH} toast={toast} onClose={() => setMenuH(null)} onDict={() => { setSheet({ dict: menuH }); setMenuH(null) }} onMemo={() => { setSheet({ memo: menuH }); setMenuH(null) }} />}
     {sheet && typeof sheet === 'object' && 'memo' in sheet && <MemoSheet ch={ch} h={sheet.memo} toast={toast} onClose={() => setSheet(null)} />}
     {sheet && typeof sheet === 'object' && 'dict' in sheet && <DictSheet ch={ch} h={sheet.dict} onClose={() => setSheet(null)} onGo={goFlash} />}

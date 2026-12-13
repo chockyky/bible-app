@@ -451,10 +451,10 @@ header.hid{transform:translateY(calc(-100% - env(safe-area-inset-top,0px)));box-
 /* PC panel title bar */
 @media (min-width:1100px){
   #left .lclose,#side .rclose{display:none}
-  .pbar{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 10px 20px;border-bottom:1px solid var(--line);background:var(--surface)}
-  .pbar b{font:700 16px var(--ui)}
-  .pbar .fold{border:1px solid var(--line);background:var(--bg);color:var(--muted);width:32px;height:32px;border-radius:8px;cursor:pointer;font-size:15px}
-  .pbar .fold:hover{color:var(--fg);border-color:var(--accent)}
+  .ptitle{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 10px 20px;border-bottom:1px solid var(--line);background:var(--surface)}
+  .ptitle b{font:700 16px var(--ui)}
+  .ptitle .fold{border:1px solid var(--line);background:var(--bg);color:var(--muted);width:32px;height:32px;border-radius:8px;cursor:pointer;font-size:15px}
+  .ptitle .fold:hover{color:var(--fg);border-color:var(--accent)}
   #left .sbody,#side .sbody{padding-top:14px}
   #left .panel-body>h2:first-child,#side .panel-body>h2:first-child,.sbody .ph h2{display:none}
   .sbody .ph{justify-content:flex-end;padding-right:0!important;margin-bottom:8px}
@@ -960,3 +960,29 @@ select.field{appearance:auto;width:100%}
 .xcols input{width:20px;height:20px;accent-color:var(--accent);margin:0}
 .xsum{font:500 14px var(--ui);color:var(--muted)}
 .fpfoot .btn:disabled{opacity:.5}
+/* PC·태블릿: 오른쪽 패널 없음 (모아보기는 왼쪽 메뉴로) */
+@media (min-width:1100px){ .app{--sw:0px} }
+/* 태블릿(손가락으로 누르는 큰 화면): 버튼·글자를 크게, 사이를 넉넉하게 */
+@media (min-width:1100px) and (pointer:coarse){
+  .app.left-open{--lw:516px}
+  #left{width:420px}
+  #left .sbody{zoom:1.12}
+  #rail{gap:12px}
+  #rail button{width:80px;height:80px;font-size:14px}
+  .ptitle{padding:12px 14px 12px 20px}
+  .ptitle b{font-size:18px}
+  .ptitle .fold{width:44px;height:44px;font-size:18px;border-radius:10px}
+  header .bar{gap:12px}
+  .booksel button{font-size:18px;padding:11px 14px}
+  .pn{gap:10px}
+  .pn button,.pn button:last-child{font-size:16px;padding:11px 14px}
+  .bar2{margin-top:4px}
+  .bar2 .seg{padding:4px}
+  .bar2 .seg button{font-size:16px;padding:10px 24px}
+  .fbtn{min-height:50px;padding:0 18px}
+  .fbtn .ga-s{font-size:14px} .fbtn .ga-l{font-size:20px}
+  .rdbar{gap:14px;font-size:15px}
+  .rdbar .sw{font-size:16px}
+  .rdbar .btn.sm{font-size:15px;padding:10px 14px}
+  .hint2{display:none}
+}
