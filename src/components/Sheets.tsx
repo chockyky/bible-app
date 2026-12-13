@@ -4,6 +4,7 @@ import { BOOKS, bookName, loadBook, makeChapter, unit, type Chapter } from '../l
 import { allHLs, deleteHL, deleteLog, resetRecords, hlText, logs, pal, saveSettings, settings, updateHL, type HLItem, type LogItem, type Mode } from '../lib/model'
 import { DictBody } from './Dict'
 import { tut } from '../lib/tut'
+import { copyText } from '../lib/clip'
 import { BibleSearch } from './Search'
 import { VCOUNT } from '../data/vcount'
 import { myProgress } from '../lib/church'
@@ -23,9 +24,13 @@ const ICON = {
   memo: <svg viewBox="0 0 24 24"><path d="M15.5 4.5l4 4L9 19H5v-4z" /><path d="M13.5 6.5l4 4" /></svg>,
   del: <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>,
   go: <svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6" /></svg>,
+  copy: <svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3" /></svg>,
 }
-/** The floating menu above a tapped highlight: 사전 · 컬러 · 메모 · 삭제 */
-export function HLMenu({ h, onClose, onDict, onMemo, toast }: { h: HLItem; onClose: () => void; onDict: () => void; onMemo: () => void; toast: (m: string) => void }) {
+/** 칠한 글 + 줄 바꿔 (책 장:절) — 복사할 때 */
+const hlCopy = (ch: Chapter, h: HLItem, toast: (m: string) => void) =>
+  copyText(`${hlText(ch, h)}\n(${hlRef(ch, h)})`).then(ok => toast(ok ? '복사했어요' : '복사하지 못했어요'))
+/** The floating menu above a tapped highlight: 사전 · 컬러 · 메모 · 복사 · 삭제 */
+export function HLMenu({ ch, h, onClose, onDict, onMemo, toast }: { ch: Chapter; h: HLItem; onClose: () => void; onDict: () => void; onMemo: () => void; toast: (m: string) => void }) {
   const ref = useRef<HTMLDivElement>(null)
   const [colors, setColors] = useState(false)
   useLayoutEffect(() => {
@@ -52,6 +57,7 @@ export function HLMenu({ h, onClose, onDict, onMemo, toast }: { h: HLItem; onClo
           <button onClick={onDict}>{ICON.dict}사전</button>
           <button onClick={() => setColors(true)}><span className="swatch" style={{ background: `var(--dot-${h.color})` }} />컬러</button>
           <button onClick={onMemo}>{ICON.memo}메모</button>
+          <button onClick={() => { hlCopy(ch, h, toast); onClose() }}>{ICON.copy}복사</button>
           <button onClick={() => { tut('hl:delete'); deleteHL(h.id); onClose(); toast('형광펜을 지웠어요') }}>{ICON.del}삭제</button>
         </>)}
     </div>)
@@ -169,12 +175,7 @@ function ExportPanel({ f, bk, ord, onClose, toast }: { f: string | null; bk: num
     const cname = c ? pal(c).name : '전체'
     const title = ['형광펜', c && cname, bk && bookName(bk)].filter(Boolean).join(' · ')
     const text = mod.hl.hlPlain(list, (b, cc) => chCache.get(`${b}:${cc}`), k => pal(k).name, h => ymd(madeAt(h as HLItem)), cols, title)
-    let ok = false
-    try { await navigator.clipboard.writeText(text); ok = true } catch { /* 옛 브라우저: 아래 방법으로 */ }
-    if (!ok) try {
-      const t = document.createElement('textarea'); t.value = text; t.setAttribute('readonly', ''); t.style.cssText = 'position:fixed;top:0;left:0;opacity:0'
-      document.body.appendChild(t); t.select(); ok = document.execCommand('copy'); t.remove()
-    } catch { /* */ }
+    const ok = await copyText(text)
     toast(ok ? `${list.length}개를 복사했어요. 붙여 넣기 하면 돼요` : '복사하지 못했어요')
     if (ok) onClose()
   }
@@ -194,7 +195,7 @@ function ExportPanel({ f, bk, ord, onClose, toast }: { f: string | null; bk: num
       <div className="fpfoot"><span className="xsum">{bk ? bookName(bk) + ' · ' : ''}{list.length}개</span><span className="xbtns"><button className="btn ghost" disabled={!list.length || !ready} onClick={copy}>복사</button><button className="btn" disabled={!list.length || !ready} onClick={go}>{ready || !list.length ? '엑셀 받기' : '준비 중…'}</button></span></div>
     </div></>, document.body)
 }
-/** 모아보기 — every highlight across the Bible. Tapping a card opens 사전·컬러·메모·삭제 right inside the card. */
+/** 모아보기 — every highlight across the Bible. Tapping a card opens 사전·컬러·메모·복사·삭제 right inside the card. */
 export function CollectPanel({ onGo, toast }: { onGo: (b: number, c: number, v: number) => void; ver: number; toast: (m: string) => void }) {
   const [f, setF] = useState<string | null>(null)
   const [bk, setBk] = useState<number | null>(() => { try { const n = Number(localStorage.getItem('md.colBook')); return n >= 1 && n <= 66 ? n : null } catch { return null } })
@@ -265,6 +266,7 @@ export function CollectPanel({ onGo, toast }: { onGo: (b: number, c: number, v: 
               <button aria-pressed={act === 'dict'} onClick={() => setAct(act === 'dict' ? null : 'dict')}>{ICON.dict}사전</button>
               <button aria-pressed={act === 'color'} onClick={() => setAct(act === 'color' ? null : 'color')}><span className="swatch" style={{ background: `var(--dot-${h.color})` }} />컬러</button>
               <button aria-pressed={act === 'memo'} onClick={() => setAct(act === 'memo' ? null : 'memo')}>{ICON.memo}메모</button>
+              <button onClick={() => hlCopy(ch, h, toast)}>{ICON.copy}복사</button>
               <button onClick={() => { tut('hl:delete'); deleteHL(h.id); setOpenId(null); toast('형광펜을 지웠어요') }}>{ICON.del}삭제</button>
               <button onClick={() => onGo(h.b, h.c, v)}>{ICON.go}본문</button>
             </div>
@@ -278,7 +280,7 @@ export function CollectPanel({ onGo, toast }: { onGo: (b: number, c: number, v: 
         </div>) })}</div>
         {missing.length > 0 && <p className="empty">본문을 불러오는 중…</p>}
         {list.length > shownList.length && <div className="row"><button className="btn ghost wide" onClick={() => setMore(m => m + 1)}>더 보기 ({(list.length - shownList.length).toLocaleString()}개 남음)</button></div>}</>
-        : <p className="empty">{f || bk ? '고른 책·색으로 칠한 부분이 아직 없어요.' : '본문을 꾹 눌러 끌면(PC는 마우스로 끌면) 형광펜이 칠해지고, 여기에 모여요. 카드를 누르면 사전·컬러·메모·삭제를 할 수 있어요.'}</p>}
+        : <p className="empty">{f || bk ? '고른 책·색으로 칠한 부분이 아직 없어요.' : '본문을 꾹 눌러 끌면(PC는 마우스로 끌면) 형광펜이 칠해지고, 여기에 모여요. 카드를 누르면 사전·컬러·메모·복사·삭제를 할 수 있어요.'}</p>}
     </>}
   </>)
 }

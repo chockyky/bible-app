@@ -227,7 +227,7 @@ export default function App() {
     saveSettings({ pos }); endLive()
     return () => { alive = false }
   }, [pos.b, pos.c, retry])
-  // 모아보기에서 항목을 누르면: 그 구절로 가서 사전·컬러·메모·삭제 메뉴를 띄움
+  // 모아보기에서 항목을 누르면: 그 구절로 가서 사전·컬러·메모·복사·삭제 메뉴를 띄움
   function showMenuFor(h: HLItem) {
     requestAnimationFrame(() => {
       const el = [...document.querySelectorAll(`.hl[data-h="${h.id}"]`)].find(e => (e as HTMLElement).offsetParent) as HTMLElement | undefined
@@ -614,7 +614,7 @@ export default function App() {
       </InPanel.Provider></div>
     </aside>}
 
-    {menuH && <HLMenu key={menuH.id} h={menuH} toast={toast} onClose={() => setMenuH(null)} onDict={() => { setSheet({ dict: menuH }); setMenuH(null) }} onMemo={() => { setSheet({ memo: menuH }); setMenuH(null) }} />}
+    {menuH && <HLMenu key={menuH.id} ch={ch} h={menuH} toast={toast} onClose={() => setMenuH(null)} onDict={() => { setSheet({ dict: menuH }); setMenuH(null) }} onMemo={() => { setSheet({ memo: menuH }); setMenuH(null) }} />}
     {sheet && typeof sheet === 'object' && 'memo' in sheet && <MemoSheet ch={ch} h={sheet.memo} toast={toast} onClose={() => setSheet(null)} />}
     {sheet && typeof sheet === 'object' && 'dict' in sheet && <DictSheet ch={ch} h={sheet.dict} onClose={() => setSheet(null)} onGo={goFlash} />}
     {tutOn && !gate && <Tutorial sheetOpen={!!(sheet && typeof sheet === 'object')} onClose={() => setTutOn(false)} />}
