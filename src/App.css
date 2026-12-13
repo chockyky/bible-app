@@ -986,3 +986,5 @@ select.field{appearance:auto;width:100%}
   .rdbar .btn.sm{font-size:15px;padding:10px 14px}
   .hint2{display:none}
 }
+.xbtns{display:flex;gap:8px}
+.fpfoot .xbtns .btn{padding:13px 20px}

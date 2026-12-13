@@ -164,20 +164,34 @@ function ExportPanel({ f, bk, ord, onClose, toast }: { f: string | null; bk: num
     }
     save(file)
   }
+  const copy = async () => {
+    if (!mod || !list.length) return
+    const cname = c ? pal(c).name : '전체'
+    const title = ['형광펜', c && cname, bk && bookName(bk)].filter(Boolean).join(' · ')
+    const text = mod.hl.hlPlain(list, (b, cc) => chCache.get(`${b}:${cc}`), k => pal(k).name, h => ymd(madeAt(h as HLItem)), cols, title)
+    let ok = false
+    try { await navigator.clipboard.writeText(text); ok = true } catch { /* 옛 브라우저: 아래 방법으로 */ }
+    if (!ok) try {
+      const t = document.createElement('textarea'); t.value = text; t.setAttribute('readonly', ''); t.style.cssText = 'position:fixed;top:0;left:0;opacity:0'
+      document.body.appendChild(t); t.select(); ok = document.execCommand('copy'); t.remove()
+    } catch { /* */ }
+    toast(ok ? `${list.length}개를 복사했어요. 붙여 넣기 하면 돼요` : '복사하지 못했어요')
+    if (ok) onClose()
+  }
   const save = (file: File) => {
     const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 30000)
     toast('엑셀 파일을 저장했어요'); onClose()
   }
   return createPortal(<><div className="fscrim" onClick={onClose} />
-    <div className="fpanel xpanel" role="dialog" aria-label="엑셀로 내보내기">
-      <h3>엑셀로 내보내기</h3>
+    <div className="fpanel xpanel" role="dialog" aria-label="내보내기">
+      <h3>내보내기</h3>
       <div className="sub">색</div>
       <div className="chips"><button className="chip big" aria-pressed={!c} onClick={() => setC(null)}>전체 <small>{inBook.length}</small></button>
         {palette.map(p => <button key={p.key} className="chip big" aria-pressed={c === p.key} onClick={() => setC(p.key)}><span className="dot" style={{ background: `var(--dot-${p.key})` }} />{p.name} <small>{inBook.filter(h => h.color === p.key).length}</small></button>)}</div>
       <div className="sub">같이 넣기</div>
       <div className="xcols">{XCOLS.map(([k, t]) => <label key={k}><input type="checkbox" checked={cols[k]} onChange={() => setCol(k)} />{t}</label>)}</div>
-      <div className="fpfoot"><span className="xsum">{bk ? bookName(bk) + ' · ' : ''}{list.length}개</span><button className="btn" disabled={!list.length || !ready} onClick={go}>{ready || !list.length ? '내보내기' : '준비 중…'}</button></div>
+      <div className="fpfoot"><span className="xsum">{bk ? bookName(bk) + ' · ' : ''}{list.length}개</span><span className="xbtns"><button className="btn ghost" disabled={!list.length || !ready} onClick={copy}>복사</button><button className="btn" disabled={!list.length || !ready} onClick={go}>{ready || !list.length ? '엑셀 받기' : '준비 중…'}</button></span></div>
     </div></>, document.body)
 }
 /** 모아보기 — every highlight across the Bible. Tapping a card opens 사전·컬러·메모·삭제 right inside the card. */

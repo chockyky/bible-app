@@ -48,3 +48,16 @@ test('엑셀 파일: zip으로 묶이고 시트·글자 파일이 들어 있어�
   assert.ok(s.includes('&lt;중요&gt; &amp; 기도'))
   if (process.env.XLSX_OUT) writeFileSync(process.env.XLSX_OUT, x)
 })
+
+test('복사용 글: 장:절 · 형광펜 · 날, 칠한 곳은 【 】, 메모', async () => {
+  const { hlPlain } = await import('./hlexport.ts')
+  const t = hlPlain(hls, () => jn3 as never, k => names[k], () => '2026-12-12', { color: true, memo: true, date: true }, '형광펜')
+  const [head, , first] = t.split('\n')
+  assert.equal(head, '형광펜 (2개)')
+  assert.equal(first, '요한복음 3:16 · 중요 · 2026-12-12')
+  assert.ok(t.includes('【' + Array.from(jn3.verses[15][2]).slice(0, 16).join('') + '】'))
+  assert.ok(t.includes('메모: 가장 좋아하는 구절'))
+  assert.ok(t.includes('요한복음 3:16-17 · 기도 제목'))
+  const t2 = hlPlain(hls, () => jn3 as never, k => names[k], () => '2026-12-12', { color: false, memo: false, date: false }, '형광펜')
+  assert.ok(!t2.includes('중요') && !t2.includes('메모') && !t2.includes('2026'))
+})
