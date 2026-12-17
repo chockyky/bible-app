@@ -1030,3 +1030,8 @@ html.tvmode.nocur,html.tvmode.nocur *{cursor:none!important}
 .tvmode #player{overflow:visible}
 .tvmode #text .v{grid-template-columns:1.5em 1fr}
 .tvmode #text .n{padding-top:.5em}
+/* TV 한 절씩: 위에 몇 절, 아래 말씀. 절이 바뀌면 살짝 바뀌어요 */
+.tvmode .lcard.tvslide{min-height:calc(100vh - var(--fs) * 3 - 120px);gap:clamp(8px,1.4vw,28px)}
+.tvmode .lcard.tvslide .lnum{display:block;font:700 calc(var(--fs) * .7) var(--ui);color:var(--verse)}
+.tvmode .lcard.tvslide .ltext{line-height:1.7}
+@media (prefers-reduced-motion:no-preference){.tvmode .lcard.tvslide{animation:tvin .35s ease-out}@keyframes tvin{from{opacity:0;transform:translateY(12px)}}}

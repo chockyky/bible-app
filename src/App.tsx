@@ -273,7 +273,14 @@ export default function App() {
     const root = document.documentElement; let t = 0
     const mv = () => { root.classList.remove('nocur'); clearTimeout(t); t = window.setTimeout(() => root.classList.add('nocur'), 3000) }
     mv(); addEventListener('pointermove', mv)
-    return () => { alive = false; lock?.release().catch(() => {}); document.removeEventListener('visibilitychange', vis); removeEventListener('pointermove', mv); clearTimeout(t); root.classList.remove('nocur') }
+    const fsOn = (e: Event) => {
+      if ((e.target as Element | null)?.closest?.('.tvx')) return
+      const d = document as Document & { webkitFullscreenElement?: Element }, el = root as HTMLElement & { webkitRequestFullscreen?: () => void }
+      if (d.fullscreenElement || d.webkitFullscreenElement) return
+      try { if (el.requestFullscreen) el.requestFullscreen().catch(() => {}); else el.webkitRequestFullscreen?.() } catch { /* */ }
+    }
+    addEventListener('pointerdown', fsOn, true); addEventListener('keydown', fsOn, true)
+    return () => { removeEventListener('pointerdown', fsOn, true); removeEventListener('keydown', fsOn, true); alive = false; lock?.release().catch(() => {}); document.removeEventListener('visibilitychange', vis); removeEventListener('pointermove', mv); clearTimeout(t); root.classList.remove('nocur') }
   }, [tv])   // eslint-disable-line react-hooks/exhaustive-deps
   const setMode = (m: Mode) => { setResume(null); if (m === 'listen') tut('mode:listen'); if (m === 'pilsa') tut('mode:pilsa'); if (m === 'recite') tut('mode:recite'); setMenuH(null); setModeState(m); saveSettings({ mode: m }); endLive(); if (m !== 'listen') au.current.pause(); if (review && !((m === 'read' && review.kind === 'read') || (m === 'pilsa' && review.kind === 'pilsa'))) setReview(null) }
 
@@ -560,7 +567,14 @@ export default function App() {
       </div>
     </main>}
 
-    {!page && listening && !withRead && <main>{tdBar || (!tv && tdTodayBar)}<div className="lcard">
+    {!page && listening && !withRead && tv && (() => {   // TV 한 절씩: 위에 몇 절, 아래 말씀 (길면 조금 작게)
+      const v = ch.verses[playing], t = v ? v[2] : `${ch.name} ${ch.c}${unit(ch.b)}`
+      return <main>{tdBar}<div className="lcard tvslide" key={`${ch.b}:${ch.c}:${playing}`}>
+        <div className="lnum">{v ? `${v[0]}절` : '장 안내'}</div>
+        <p className="ltext" style={{ fontSize: `calc(var(--fs) * ${t.length > 220 ? .8 : t.length > 120 ? 1 : 1.25})` }}>{t}</p>
+      </div></main>
+    })()}
+    {!page && listening && !withRead && !tv && <main>{tdBar || tdTodayBar}<div className="lcard">
       <div className="lref">{ch.name} {ch.c}{unit(ch.b)}</div>
       <div className="lnum">{!ch.verses[playing] ? '장 안내' : `${ch.verses[playing][0]}절`}</div>
       <p className="ltext">{!ch.verses[playing] ? `${ch.name} ${ch.c}${unit(ch.b)}` : ch.verses[playing][2]}</p>
@@ -586,8 +600,8 @@ export default function App() {
     {listening && <div id="player"><div className="pin">
       <div className="ptop">
         <div className="seg small" role="group" aria-label="듣기 방식">
-          <button aria-pressed={!withRead} onClick={() => { setWithRead(false); saveSettings({ withRead: false }) }}>듣기만</button>
-          <button aria-pressed={withRead} onClick={() => { setWithRead(true); saveSettings({ withRead: true }) }}>읽기 같이</button>
+          <button aria-pressed={!withRead} onClick={() => { setWithRead(false); saveSettings({ withRead: false }) }}>{tv ? '한 절씩' : '듣기만'}</button>
+          <button aria-pressed={withRead} onClick={() => { setWithRead(true); saveSettings({ withRead: true }) }}>{tv ? '장 전체' : '읽기 같이'}</button>
         </div>
         {!tv && <PTime a={au.current} d={tm?.d || 0} />}
       </div>
