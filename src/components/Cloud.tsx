@@ -107,7 +107,7 @@ function AudioCard({ toast }: { toast: (m: string) => void }) {
 }
 
 type Prof = { id: string; nickname: string; login?: string | null; role?: string; hide_log?: boolean }
-export function AccountSheet({ onClose, toast, onTutorial }: { onClose: () => void; toast: (m: string) => void; onTutorial: () => void }) {
+export function AccountSheet({ onClose, toast, onTutorial, onTv }: { onClose: () => void; toast: (m: string) => void; onTutorial: () => void; onTv?: () => void }) {
   const st = useSync()
   const [me, setMe] = useState<Prof | null>(null)
   const [inbox, setInbox] = useState(false), [newFb, setNewFb] = useState(0)
@@ -127,6 +127,7 @@ export function AccountSheet({ onClose, toast, onTutorial }: { onClose: () => vo
     <div className="card thcard"><span><b>이어서 읽기</b><small>앱을 열 때 "이전에 읽은 곳부터 읽을까요?" 물어봐요</small></span>
       <label className="sw"><input type="checkbox" checked={settings().askResume} onChange={e => saveSettings({ askResume: e.target.checked })} aria-label="이어서 읽기 물어보기" /><span className="swk" /></label></div>
     <AudioCard toast={toast} />
+    {onTv && <div className="card thcard"><span><b>TV 모드</b><small>TV·모니터에 크게 띄워 함께 읽고 들어요</small></span><button className="chip" onClick={onTv}>켜기</button></div>}
     <div className="mlist">
       <button onClick={onTutorial}><span><b>사용법 배우기</b><small>형광펜·사전·메모·글자 크기를 직접 해 보며 배워요</small></span>›</button>
       {st.session && isSuper && <button onClick={() => setInbox(true)}><span><b>문의 · 건의함</b><small>{newFb ? `새로 온 글 ${newFb}개` : '멤버들이 보낸 문의와 건의'}</small></span>{newFb > 0 && <span className="badge2 newb">{newFb}</span>}›</button>}

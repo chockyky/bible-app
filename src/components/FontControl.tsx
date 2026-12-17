@@ -8,7 +8,8 @@ const label = (z: number) => z <= 16 ? '작게' : z <= 19 ? '보통' : z <= 22 ?
 const clamp = (z: number) => Math.min(FS_MAX, Math.max(FS_MIN, Math.round(z)))
 
 /** "가" button in the header: tap to open − / + and a slider; changes apply to the text right away. */
-export function FontButton({ size, onLive }: { size: number; onLive: (z: number | null) => void }) {
+export function FontButton({ size, onLive, min = FS_MIN, max = FS_MAX, onSave }: { size: number; onLive: (z: number | null) => void; min?: number; max?: number; onSave?: (z: number) => void }) {
+  const clamp = (z: number) => Math.min(max, Math.max(min, Math.round(z)))
   const [open, setOpen] = useState(false)
   const [z, setZ] = useState(size)
   const ref = useRef<HTMLDivElement>(null)
@@ -18,23 +19,23 @@ export function FontButton({ size, onLive }: { size: number; onLive: (z: number 
     const down = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false) }
     document.addEventListener('pointerdown', down); return () => document.removeEventListener('pointerdown', down)
   }, [open])
-  const set = (v: number) => { const n = clamp(v); setZ(n); saveSettings({ fontSize: n }); tut('font:change') }
+  const set = (v: number) => { const n = clamp(v); setZ(n); if (onSave) onSave(n); else saveSettings({ fontSize: n }); tut('font:change') }
   return (
     <div className="fontctl" ref={ref}>
       <button className="pill fbtn" aria-label="글자 크기" aria-expanded={open} onClick={() => setOpen(!open)}><span className="ga-s">가</span><span className="ga-l">가</span></button>
       {open && <div className="fpop" role="dialog" aria-label="글자 크기">
-        <div className="fhead"><b>글자 크기</b><span>{label(z)} · {z}</span></div>
+        <div className="fhead"><b>글자 크기</b><span>{onSave ? z : `${label(z)} · ${z}`}</span></div>
         <div className="frow">
-          <button aria-label="작게" disabled={z <= FS_MIN} onClick={() => set(z - 1)}><span style={{ fontSize: 14 }}>가</span>−</button>
-          <input type="range" min={FS_MIN} max={FS_MAX} step={1} value={z} aria-label="글자 크기"
+          <button aria-label="작게" disabled={z <= min} onClick={() => set(z - 1)}><span style={{ fontSize: 14 }}>가</span>−</button>
+          <input type="range" min={min} max={max} step={1} value={z} aria-label="글자 크기"
             onChange={e => { const n = clamp(+e.target.value); setZ(n); onLive(n) }} onPointerUp={() => { onLive(null); set(z) }} onKeyUp={() => { onLive(null); set(z) }} onTouchEnd={() => { onLive(null); set(z) }} />
-          <button aria-label="크게" disabled={z >= FS_MAX} onClick={() => set(z + 1)}><span style={{ fontSize: 20 }}>가</span>+</button>
+          <button aria-label="크게" disabled={z >= max} onClick={() => set(z + 1)}><span style={{ fontSize: 20 }}>가</span>+</button>
         </div>
         <div className="fhead fh2"><b>글씨체</b></div>
         <div className="ffonts" role="radiogroup" aria-label="글씨체">
           {FONTS.map(f => <button key={f.k} role="radio" aria-checked={fontOf(settings().readFont).k === f.k} onClick={() => { applyFont(f.k); saveSettings({ readFont: f.k }) }}>{f.n}</button>)}
         </div>
-        <p className="fsample" style={{ fontSize: z }}>태초에 하나님이 천지를 창조하시니라</p>
+        <p className="fsample" style={{ fontSize: Math.min(z, 30) }}>태초에 하나님이 천지를 창조하시니라</p>
       </div>}
     </div>)
 }

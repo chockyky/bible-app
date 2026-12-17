@@ -69,7 +69,11 @@ export default function App() {
   const tdNav = useRef<{ next: Piece | null; toIdx: number } | null>(null)
   const goPieceRef = useRef<(x: Piece, play: boolean) => void>(() => {})
   const [toastMsg, setToast] = useState<string | null>(null)
-  const [wide, setWide] = useState(() => matchMedia('(min-width:1100px)').matches)
+  const [wideRaw, setWide] = useState(() => matchMedia('(min-width:1100px)').matches)
+  // TV 모드: 큰 화면에 띄워 함께 읽기·듣기. 위 한 줄(책·장 · 읽기/듣기 · 글자 · 끝내기)과 본문만. 화면 폭·운영체제와 상관없이 같은 모양
+  const [tv, setTvState] = useState(() => lsGet('md.tv', '') === '1')
+  const [tvSize, setTvSize] = useState(() => +lsGet('md.tvSize', '') || 28)
+  const wide = wideRaw && !tv
   const scrollTo = useRef<number | null>(null)
   const tdVno = useRef<number | null>(null)   // 통독: 장을 불러온 뒤 이 절(번호)로 이동
   const pendingMenu = useRef<HLItem | null>(null)
@@ -106,7 +110,7 @@ export default function App() {
   }
   useLayoutEffect(() => { placeInd(tabIdx, true) })
   useEffect(() => {
-    if (wide || menuH || (sheet !== null && typeof sheet === 'object')) return
+    if (wide || tv || menuH || (sheet !== null && typeof sheet === 'object')) return
     const cur = tabIdx; if (cur < 0) return
     let x0 = 0, y0 = 0, t0 = 0, st: '' | 'wait' | 'h' = '', dir = 0, dx = 0
     // 가로로 움직이는 것(가로 목록·슬라이더·팝업 등) 위에서는 밀기를 쓰지 않아요
@@ -163,7 +167,7 @@ export default function App() {
       document.removeEventListener('touchstart', ts); document.removeEventListener('touchmove', tm)
       document.removeEventListener('touchend', te); document.removeEventListener('touchcancel', tc)
     }
-  }, [wide, sheet, menuH])
+  }, [wide, tv, sheet, menuH])
   useEffect(() => { if (!swDir) return; const t = setTimeout(() => setSwDir(''), 300); return () => clearTimeout(t) }, [swDir, sheet])
   // 이어서 하기: 읽기·듣기·필사·낭독마다 지난번에 멈춘 곳을 따로 기억해요 (기록에서 찾아요)
   type Resume = { mode: Mode; b: number; c: number; v: number; t: number; nb: number; nc: number; nv: number }
@@ -193,7 +197,7 @@ export default function App() {
   useEffect(() => { applyFont(s.readFont) }, [s.readFont])
   useEffect(() => { applyTheme(s.theme); if (s.theme !== 'auto') return; const q = matchMedia('(prefers-color-scheme: dark)'); const f = () => applyTheme('auto'); q.addEventListener('change', f); return () => q.removeEventListener('change', f) }, [s.theme])
   const toast = useCallback((m: string) => { setToast(m); clearTimeout(toastT.current); toastT.current = window.setTimeout(() => setToast(null), 1800) }, [])
-  usePinchFont(settings().fontSize, setLiveFs, true)
+  usePinchFont(settings().fontSize, setLiveFs, !tv)
   useEffect(() => { const q = matchMedia('(min-width:1100px)'); const f = () => setWide(q.matches); q.addEventListener('change', f); return () => q.removeEventListener('change', f) }, [])
 
   // load chapter text + audio timings
@@ -245,6 +249,32 @@ export default function App() {
   const goSearch = (b: number, c: number, v: number) => { if (mode === 'pilsa' || mode === 'recite') setMode('read'); goFlash(b, c, v) }
   const go = useCallback((b: number, c: number, v?: number) => { setSheet(null); setMenuH(null); scrollTo.current = v ?? null; if (b === pos.b && c === pos.c) { if (v !== undefined) document.getElementById('v' + v)?.scrollIntoView({ block: 'center', behavior: 'smooth' }) } else setPos({ b, c }) }, [pos])
 
+  const setTv = (on: boolean) => {
+    setTvState(on); lsSet('md.tv', on ? '1' : ''); setLiveFs(null)
+    const d = document as Document & { webkitFullscreenElement?: Element; webkitExitFullscreen?: () => void }, el = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => void }
+    try {
+      if (on) { if (el.requestFullscreen) el.requestFullscreen().catch(() => {}); else el.webkitRequestFullscreen?.() }
+      else if (d.fullscreenElement) d.exitFullscreen().catch(() => {}); else if (d.webkitFullscreenElement) d.webkitExitFullscreen?.()
+    } catch { /* 전체 화면이 안 되는 기기 */ }
+    window.scrollTo(0, 0)
+  }
+  useEffect(() => {
+    document.documentElement.classList.toggle('tvmode', tv)
+    if (!tv) return
+    setSheet(null); setLeft(null); setMenuH(null); setResume(null)
+    if (settings().mode !== 'read' && settings().mode !== 'listen') setMode('read')
+    // 화면이 꺼지지 않게
+    let lock: { release: () => Promise<void> } | null = null, alive = true
+    const wake = () => (navigator as Navigator & { wakeLock?: { request: (t: 'screen') => Promise<{ release: () => Promise<void> }> } }).wakeLock?.request('screen')
+      .then(l => { if (alive) lock = l; else l.release().catch(() => {}) }).catch(() => {})
+    wake(); const vis = () => { if (!document.hidden) wake() }
+    document.addEventListener('visibilitychange', vis)
+    // 마우스를 3초 안 움직이면 화살표를 숨겨요
+    const root = document.documentElement; let t = 0
+    const mv = () => { root.classList.remove('nocur'); clearTimeout(t); t = window.setTimeout(() => root.classList.add('nocur'), 3000) }
+    mv(); addEventListener('pointermove', mv)
+    return () => { alive = false; lock?.release().catch(() => {}); document.removeEventListener('visibilitychange', vis); removeEventListener('pointermove', mv); clearTimeout(t); root.classList.remove('nocur') }
+  }, [tv])   // eslint-disable-line react-hooks/exhaustive-deps
   const setMode = (m: Mode) => { setResume(null); if (m === 'listen') tut('mode:listen'); if (m === 'pilsa') tut('mode:pilsa'); if (m === 'recite') tut('mode:recite'); setMenuH(null); setModeState(m); saveSettings({ mode: m }); endLive(); if (m !== 'listen') au.current.pause(); if (review && !((m === 'read' && review.kind === 'read') || (m === 'pilsa' && review.kind === 'pilsa'))) setReview(null) }
 
   // ---------- audio ----------
@@ -462,7 +492,7 @@ export default function App() {
       </button>
       <button className="tdx" aria-label="오늘은 숨기기" title="오늘은 숨기기" onClick={() => { setTdHide(today); lsSet('md.tdHide', today) }}>✕</button>
     </div>)
-  const fs = { ['--fs' as any]: (liveFs ?? s.fontSize) + 'px' }
+  const fs = { ['--fs' as any]: tv ? `max(calc(${liveFs ?? tvSize} * min(0.1vw, 0.178vh)), ${((liveFs ?? tvSize) * 0.7).toFixed(1)}px)` : (liveFs ?? s.fontSize) + 'px' }
   const palette = s.palette
   const pcKey = pc < 0 ? null : palette[pc]?.key ?? null
   const penKey = mode === 'pilsa' ? pcKey : s.lastColor
@@ -479,7 +509,18 @@ export default function App() {
   }
 
   return (<div className={'app' + (listening ? ' listening' : '') + (wide ? (left ? ' left-open' : ' left-rail') : '')} style={fs}>
-    {!page && <header className={hideHead && !menuH ? 'hid' : ''}><div className="bar">
+    {!page && tv && <header className="tvhead"><div className="bar">
+      <div className="booksel" role="group" aria-label="책과 장 고르기">
+        <button className="bk" onClick={() => { setPickBook(undefined); open('books') }}><IcBook size={18} /><b>{ch.name}</b><IcDown /></button>
+        <button className="cp" onClick={() => { setPickBook(ch.b); open('books') }}>{ch.c}{unit(ch.b)}<IcDown /></button>
+      </div>
+      <div className="seg" role="tablist" aria-label="모드">
+        {(['read', 'listen'] as Mode[]).map(m => <button key={m} role="tab" aria-selected={mode === m} onClick={() => setMode(m)}>{MODE[m].tab}</button>)}
+      </div>
+      <FontButton size={tvSize} min={14} max={60} onLive={setLiveFs} onSave={z => { setTvSize(z); lsSet('md.tvSize', String(z)) }} />
+      <button className="pill tvx" onClick={() => setTv(false)}>TV 모드 끝내기</button>
+    </div></header>}
+    {!page && !tv && <header className={hideHead && !menuH ? 'hid' : ''}><div className="bar">
       <div className="booksel" role="group" aria-label="책과 장 고르기">
         <button className="bk" onClick={() => { setPickBook(undefined); open('books') }}><IcBook size={18} /><b>{ch.name}</b><IcDown /></button>
         <button className="cp" onClick={() => { setPickBook(ch.b); open('books') }}>{ch.c}{unit(ch.b)}<IcDown /></button>
@@ -501,12 +542,12 @@ export default function App() {
 
     {!page && showRead && <main>
       {reviewHere?.kind === 'read' && reviewBar}
-      {tdBar || tdTodayBar}
+      {tdBar || (!tv && tdTodayBar)}
       {inTd && tdIdx > 0 && tdPs[tdIdx - 1].b !== ch.b && <div className="tdbook" role="note">여기부터 {ch.name}</div>}
       <ReadView range={tdPiece ? { from: tdPiece.from, to: tdPiece.to } : null} ch={ch} ver={ver} playing={playing} listening={listening} activeId={menuH?.id || null} mark={lastMark}
         review={reviewHere ? { set: reviewHere.set, mode: reviewHere.log.mode } : null}
         onTapHL={h => setMenuH(cur => cur?.id === h.id ? null : h)} onTapMemo={h => setSheet({ memo: h })} onSeekVerse={i => { seekVerse(i); if (au.current.paused) au.current.play().catch(() => {}) }}
-        onSeen={vi => track('read', ch.b, ch.c, vi, reviewHere?.kind === 'read' ? reviewHere.log.id : undefined)} trackReading={mode === 'read' && (!!reviewHere || !s.checkRead)} checking={mode === 'read' && !reviewHere}  /* 체크하면서 읽을 때는 체크한 절만 읽은 기록으로 */
+        onSeen={vi => track('read', ch.b, ch.c, vi, reviewHere?.kind === 'read' ? reviewHere.log.id : undefined)} trackReading={mode === 'read' && (!!reviewHere || !s.checkRead || tv)} checking={mode === 'read' && !reviewHere && !tv}  /* 체크하면서 읽을 때는 체크한 절만 읽은 기록으로 */
         toast={toast} onCloseMenu={() => setMenuH(null)}
         onSwipe={!wide ? undefined : d => { const t = d === 'next' ? next : prev; if (t) { goCh(t); toast(`${BOOKS[t[0] - 1].name} ${t[1]}${unit(t[0])}`) } }} />
       <div className="endcard">
@@ -514,12 +555,12 @@ export default function App() {
         {inTd && !next && tdEnd}
         {next && <button className="nextbtn" onClick={() => goCh(next, listening && !au.current.paused)}>
           <span><small>다음 {unit(next[0]) === '편' ? '편' : '장'}</small>{BOOKS[next[0] - 1].name} {next[1]}{unit(next[0])}</span><IcRight size={22} /></button>}
-        {prev && <button className="prevbtn" onClick={() => goCh(prev)}><IcLeft size={16} />이전: {BOOKS[prev[0] - 1].name} {prev[1]}{unit(prev[0])}</button>}
+        {prev && !tv && <button className="prevbtn" onClick={() => goCh(prev)}><IcLeft size={16} />이전: {BOOKS[prev[0] - 1].name} {prev[1]}{unit(prev[0])}</button>}
         {wide && <p className="hint2">본문을 옆으로 밀거나 키보드 ← → 로도 장을 넘길 수 있어요</p>}
       </div>
     </main>}
 
-    {!page && listening && !withRead && <main>{tdBar || tdTodayBar}<div className="lcard">
+    {!page && listening && !withRead && <main>{tdBar || (!tv && tdTodayBar)}<div className="lcard">
       <div className="lref">{ch.name} {ch.c}{unit(ch.b)}</div>
       <div className="lnum">{!ch.verses[playing] ? '장 안내' : `${ch.verses[playing][0]}절`}</div>
       <p className="ltext">{!ch.verses[playing] ? `${ch.name} ${ch.c}${unit(ch.b)}` : ch.verses[playing][2]}</p>
@@ -548,9 +589,9 @@ export default function App() {
           <button aria-pressed={!withRead} onClick={() => { setWithRead(false); saveSettings({ withRead: false }) }}>듣기만</button>
           <button aria-pressed={withRead} onClick={() => { setWithRead(true); saveSettings({ withRead: true }) }}>읽기 같이</button>
         </div>
-        <PTime a={au.current} d={tm?.d || 0} />
+        {!tv && <PTime a={au.current} d={tm?.d || 0} />}
       </div>
-      <PSeek a={au.current} d={tm?.d || 0} />
+      {tv ? <PLine a={au.current} d={tm?.d || 0} /> : <PSeek a={au.current} d={tm?.d || 0} />}
       <div className="pctl">
         <button className="pb" aria-label="재생 속도" onClick={() => { const n = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]; setSpeed(n); au.current.playbackRate = n; saveSettings({ speed: n }) }}>{speed.toFixed(1)}×</button>
         <button className="pb" aria-label="이전 절" onClick={() => seekVerse(playing >= 0 && tm && au.current.currentTime - tm.s[playing] < 2 ? playing - 1 : Math.max(playing, 0))}><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5L9 12l10 7z" /></svg></button>
@@ -569,7 +610,7 @@ export default function App() {
         {sheet === 'log' && <LogSheet onClose={() => setSheet(null)} onOpen={l => startReview(l, 'read')} />}
         {sheet === 'collect' && <CollectPanel onGo={goFlash} ver={ver} toast={toast} />}
         {sheet === 'group' && <GroupSheet onClose={() => setSheet(null)} toast={toast} openAccount={() => setSheet('account')} />}
-        {sheet === 'account' && <AccountSheet onClose={() => setSheet(null)} toast={toast} onTutorial={startTutorial} />}
+        {sheet === 'account' && <AccountSheet onClose={() => setSheet(null)} toast={toast} onTutorial={startTutorial} onTv={() => setTv(true)} />}
       </InPanel.Provider>
     </main>}
 
@@ -589,7 +630,7 @@ export default function App() {
         <div className="row"><button className="btn ghost" onClick={() => setTdAsk(null)}>닫기</button><button className="btn" onClick={() => markTd(true)}>완료</button></div>
       </>}
     </div>}
-    {!wide && <nav className="tabbar" aria-label="메뉴" ref={tabRef}>
+    {!wide && !tv && <nav className="tabbar" aria-label="메뉴" ref={tabRef}>
       <i className="tabind" ref={indRef} aria-hidden="true" />
       <button aria-current={!page} onClick={() => setSheet(null)}><IcBook />성경</button>
       <button aria-current={sheet === 'log'} onClick={() => setSheet('log')}><IcHistory />기록</button>
@@ -610,7 +651,7 @@ export default function App() {
         {left === 'log' && <LogSheet onClose={() => {}} onOpen={l => startReview(l, 'read')} />}
         {left === 'collect' && <CollectPanel onGo={goFlash} ver={ver} toast={toast} />}
         {left === 'group' && <GroupSheet onClose={() => {}} toast={toast} openAccount={() => setLeft('account')} />}
-        {left === 'account' && <AccountSheet onClose={() => {}} toast={toast} onTutorial={startTutorial} />}
+        {left === 'account' && <AccountSheet onClose={() => {}} toast={toast} onTutorial={startTutorial} onTv={() => setTv(true)} />}
       </InPanel.Provider></div>
     </aside>}
 
@@ -638,6 +679,11 @@ function useAudioTime(a: HTMLAudioElement) {
 function PTime({ a, d }: { a: HTMLAudioElement; d: number }) {
   const t = useAudioTime(a), dur = a.duration || d
   return <span className="ptime">{fmt(t)} / {fmt(dur)}</span>
+}
+/** TV: 숫자 없이 얇은 진행 선만 */
+function PLine({ a, d }: { a: HTMLAudioElement; d: number }) {
+  const t = useAudioTime(a), dur = a.duration || d
+  return <i className="pline" aria-hidden="true" style={{ width: dur ? `${Math.min(100, t / dur * 100)}%` : 0 }} />
 }
 function PSeek({ a, d }: { a: HTMLAudioElement; d: number }) {
   const t = useAudioTime(a), dur = a.duration || d

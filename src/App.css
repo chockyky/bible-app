@@ -994,3 +994,39 @@ select.field{appearance:auto;width:100%}
 }
 .xbtns{display:flex;gap:8px}
 .fpfoot .xbtns .btn{padding:13px 20px}
+
+/* 스크롤 막대: 윈도우에서도 맥처럼 얇게 */
+html{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--muted) 45%,transparent) transparent}
+
+/* TV 모드: 위 한 줄 + 본문 + (듣기) 아래 한 줄. 화면 폭·운영체제와 상관없이 같은 모양 */
+html.tvmode{scrollbar-width:none}
+html.tvmode::-webkit-scrollbar{display:none}
+html.tvmode.nocur,html.tvmode.nocur *{cursor:none!important}
+.tvmode .app{padding-left:0!important;padding-right:0!important}
+.tvmode header.tvhead{padding:clamp(6px,.7vw,14px) clamp(12px,2vw,40px);transform:none}
+.tvmode header.tvhead .bar{max-width:none;gap:clamp(8px,1vw,20px);font-size:clamp(15px,1.15vw,26px)}
+.tvmode header.tvhead .booksel button{font-size:1em;padding:.45em .7em}
+.tvmode header.tvhead .booksel svg{width:1em;height:1em}
+.tvmode header.tvhead .seg button{font-size:1em;padding:.4em 1.1em}
+.tvmode header.tvhead .fontctl{margin-left:auto}
+.tvmode header.tvhead .pill.fbtn{font-size:1em;padding:.35em .7em}
+.tvmode .tvx{border:1px solid var(--line);background:var(--surface);color:var(--fg);font:600 1em var(--ui);padding:.45em .9em;border-radius:999px;cursor:pointer;white-space:nowrap}
+.tvmode .app main{max-width:min(94vw,calc(var(--fs) * 32));padding-top:clamp(10px,1.2vw,28px);padding-bottom:calc(var(--fs) * 3 + 60px)}
+.tvmode #text .n{font-size:max(14px,calc(var(--fs) * .45))}
+.tvmode .lcard{min-height:60vh}
+.tvmode .lref,.tvmode .lnum{display:none}
+.tvmode .ltext{font-size:var(--fs);line-height:1.8}
+.tvmode .lnext{font-size:calc(var(--fs) * .55)}
+.tvmode .endcard{font-size:clamp(15px,1.1vw,24px)}
+.tvmode #player{left:0!important;right:0!important;bottom:0;padding:clamp(6px,.6vw,12px) clamp(12px,2vw,40px) calc(clamp(6px,.6vw,12px) + env(safe-area-inset-bottom,0px))}
+.tvmode .pin{max-width:none;display:flex;align-items:center;gap:clamp(8px,1vw,20px);font-size:clamp(14px,1.05vw,24px)}
+.tvmode .ptop{flex:none}
+.tvmode .ptop .seg button{font-size:1em;padding:.35em .9em}
+.tvmode .pctl{flex:1;justify-content:center;gap:clamp(8px,1.4vw,28px)}
+.tvmode .pb{font-size:1em;min-width:2.6em;height:2.6em}
+.tvmode .pb svg{width:1.3em;height:1.3em}
+.tvmode .pb.main{width:2.9em;height:2.9em}
+.tvmode .pline{position:absolute;left:0;top:-1px;height:3px;background:var(--accent);border-radius:0 2px 2px 0;transition:width .3s linear}
+.tvmode #player{overflow:visible}
+.tvmode #text .v{grid-template-columns:1.5em 1fr}
+.tvmode #text .n{padding-top:.5em}
