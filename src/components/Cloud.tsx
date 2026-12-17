@@ -1,10 +1,10 @@
 // 로그인·가입(이름만), 내 정보, 학장교회 그룹(오늘 읽은 멤버 · 멤버별 진도)
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
-import { changePin, cloudReady, loginNames, loginOf, sb, signIn, signInEmail, signOut, signUpName, syncState, syncSubscribe } from '../lib/sync'
+import { changePin, cloudReady, loginNames, loginOf, renameMe, sb, signIn, signInEmail, signOut, signUpName, syncState, syncSubscribe } from '../lib/sync'
 import { MODE, MODES, Rg, Sheet, chapterRanges, dayLabel, dayTitle, span } from './Sheets'
 import { tut } from '../lib/tut'
 import { saveSettings, settings, type Log } from '../lib/model'
-import { ALL_CH, loginPrefix, pct, progressFrom, sum, type Progress } from '../lib/church'
+import { ALL_CH, loginPrefix, nameOk, needsName, pct, progressFrom, sum, type Progress } from '../lib/church'
 import { ProgressView } from './Progress'
 import { audioStats, clearAudio } from '../lib/audioCache'
 
@@ -22,7 +22,7 @@ export function AuthForms({ toast, onDone, start = 'join' }: { toast: (m: string
   const join = async (e: React.FormEvent | null, sure = false) => {
     e?.preventDefault()
     const jn = nm.replace(/\s+/g, '')   // 이름 사이 띄어쓰기는 빼고 저장해요
-    if (jn.length < 2) { toast('이름을 넣어 주세요'); return }
+    if (!nameOk(jn)) { toast(jn ? '이름을 한글로 넣어 주세요 (예: 홍길동)' : '이름을 넣어 주세요'); return }
     setBusy(true)
     try {
       if (!sure) {
@@ -166,6 +166,9 @@ export function AccountSheet({ onClose, toast, onTutorial }: { onClose: () => vo
           }}>{out === 'unsaved' ? '그래도 로그아웃' : '로그아웃'}</button></>
         : <button className="linkbtn" onClick={() => setOut(true)}>로그아웃</button>}</div>
     </div>
+    {login && me && needsName(me.nickname) && <div className="card namebox"><b>실제 이름으로 바꿔 주세요</b>
+      <span>이름으로 로그인하지 않으면 그룹에서 내보내질 수 있어요.</span>
+      <RenameForm toast={toast} onDone={(n, id) => setMe({ ...me, nickname: n, login: id })} /></div>}
     {login && me && <HideLog me={me} setMe={setMe} toast={toast} />}
     {menu}
     {fb && <Feedback toast={toast} email={st.session.user.email || ''} onDone={() => setFb(false)} />}
@@ -173,6 +176,44 @@ export function AccountSheet({ onClose, toast, onTutorial }: { onClose: () => vo
 }
 
 /** 내 읽기 기록 숨기기: 다른 멤버와 관리자에게 날마다 기록이 안 보여요 (관리자는 전체 진도만) */
+/** 이름 바꾸기 (숫자 같은 이름으로 가입한 분만). 비밀번호는 그대로예요 */
+function RenameForm({ toast, onDone }: { toast: (m: string) => void; onDone: (name: string, login: string) => void }) {
+  const [v, setV] = useState(''), [busy, setBusy] = useState(false)
+  const go = async (e: React.FormEvent) => {
+    e.preventDefault(); const n = v.replace(/\s+/g, '')
+    if (!nameOk(n)) { toast(n ? '이름을 한글로 넣어 주세요 (예: 홍길동)' : '이름을 넣어 주세요'); return }
+    setBusy(true)
+    try { const id = await renameMe(n, loginPrefix(n)); toast(`이름을 바꿨어요. 다음부터 '${n}' 이름으로 로그인해요 (비밀번호는 그대로)`); onDone(n, id) }
+    catch (er: any) { toast(er.message) }
+    setBusy(false)
+  }
+  return (<form className="pinrow" onSubmit={go}>
+    <input className="field" maxLength={20} autoComplete="name" aria-label="실제 이름" placeholder="예: 홍길동" value={v} onChange={e => setV(e.target.value)} />
+    <button className="btn" disabled={busy}>{busy ? '바꾸는 중…' : '이름 바꾸기'}</button>
+  </form>)
+}
+
+/** 앱을 열 때: 숫자 같은 이름이면 실제 이름으로 바꾸라고 알려요 (나중에 → 다음에 열 때 다시) */
+export function NameNag({ toast, hold }: { toast: (m: string) => void; hold?: boolean }) {
+  const st = useSync()
+  const [nick, setNick] = useState<string | null>(null), [later, setLater] = useState(false)
+  const uid = st.session?.user.id, hak = !!loginOf(st.session?.user.email)
+  useEffect(() => {
+    setNick(null); if (!uid || !hak || !sb) return
+    sb.from('profiles').select('nickname').eq('id', uid).maybeSingle().then(({ data }) => setNick((data as { nickname: string } | null)?.nickname ?? null))
+  }, [uid, hak])
+  if (later || hold || nick === null || !needsName(nick)) return null
+  return (<>
+    <div className="fscrim" onClick={() => setLater(true)} />
+    <div className="nag card" role="dialog" aria-modal="true" aria-label="이름 바꾸기">
+      <b>실제 이름으로 바꿔 주세요</b>
+      <span>지금 이름은 '{nick}'이에요. 이름으로 로그인하지 않으면 그룹에서 내보내질 수 있어요.</span>
+      <RenameForm toast={toast} onDone={n => setNick(n)} />
+      <button className="linkbtn" onClick={() => setLater(true)}>나중에</button>
+    </div>
+  </>)
+}
+
 function HideLog({ me, setMe, toast }: { me: Prof; setMe: (p: Prof) => void; toast: (m: string) => void }) {
   const [busy, setBusy] = useState(false)
   const on = !!me.hide_log

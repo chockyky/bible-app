@@ -111,6 +111,14 @@ export async function signUpName(name: string, prefix: string): Promise<string> 
   if (!data.session) throw new Error('가입은 됐지만 이메일 확인이 켜져 있어요. 관리자에게 알려 주세요')
   return login as string
 }
+/** 숫자 같은 이름으로 가입한 분이 실제 이름으로 바꿔요. 성이 바뀌면 아이디도 새로(kim3) → 새 아이디 */
+export async function renameMe(name: string, prefix: string): Promise<string> {
+  if (!sb) throw new Error('인터넷 연결을 확인해 주세요')
+  const { data, error } = await sb.rpc('rename_me', { p_name: name, p_prefix: prefix })
+  if (error) throw new Error(/function|schema/i.test(error.message) ? '서버 설정(SQL)을 먼저 해 주세요' : /has name/.test(error.message) ? '이미 이름이 있어요' : /bad name/.test(error.message) ? '이름을 한글로 넣어 주세요' : ko(error))
+  await sb.auth.refreshSession().catch(() => {})   // 바뀐 아이디(이메일)를 세션에도
+  return data as string
+}
 export async function changePin(pin: string) {
   if (!sb) return
   const { error } = await sb.auth.updateUser({ password: pinPw(pin) })

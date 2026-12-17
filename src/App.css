@@ -630,6 +630,12 @@ select.field{appearance:auto;width:100%}
 .authform .btn.big{font-size:17px;padding:15px}
 .field.pin{letter-spacing:.4em;font-variant-numeric:tabular-nums}
 .pinrow{display:flex;gap:8px;align-items:center}
+.namebox{display:grid;gap:8px;margin:12px 0 8px;border-left:5px solid var(--accent,#2f5d50)}
+.namebox b,.nag b{font:700 17px var(--ui)}
+.namebox span,.nag span{font:500 14px var(--ui);color:var(--muted);line-height:1.5;word-break:keep-all}
+.namebox .field,.nag .field{flex:1;min-width:0;max-width:none}
+.nag{position:fixed;left:50%;top:22%;transform:translateX(-50%);width:min(420px,calc(100vw - 32px));z-index:42;display:grid;gap:10px;padding:18px;margin:0;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+.nag .linkbtn{justify-self:center}
 .pinrow .field{max-width:12em}
 .pname .badge2,.gname .badge2,.mlist b .badge2{margin-left:8px;vertical-align:3px}
 /* 읽기 진도 */

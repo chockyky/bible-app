@@ -8,7 +8,7 @@ import ReadView from './components/ReadView'
 import PilsaView from './components/PilsaView'
 import ReciteView from './components/ReciteView'
 import { BookPicker, CollectPanel, DictSheet, HLMenu, InPanel, LogSheet, MemoSheet, MODE, dayLabel, hm, logRef } from './components/Sheets'
-import { AccountSheet, GroupSheet, useSync } from './components/Cloud'
+import { AccountSheet, GroupSheet, NameNag, useSync } from './components/Cloud'
 import { cachedAudio, keepAudio } from './lib/audioCache'
 import { AuthScreen, InstallScreen, isMobile, isStandalone } from './components/Gate'
 import Tutorial from './components/Tutorial'
@@ -617,6 +617,7 @@ export default function App() {
     {menuH && <HLMenu key={menuH.id} ch={ch} h={menuH} toast={toast} onClose={() => setMenuH(null)} onDict={() => { setSheet({ dict: menuH }); setMenuH(null) }} onMemo={() => { setSheet({ memo: menuH }); setMenuH(null) }} />}
     {sheet && typeof sheet === 'object' && 'memo' in sheet && <MemoSheet ch={ch} h={sheet.memo} toast={toast} onClose={() => setSheet(null)} />}
     {sheet && typeof sheet === 'object' && 'dict' in sheet && <DictSheet ch={ch} h={sheet.dict} onClose={() => setSheet(null)} onGo={goFlash} />}
+    {!gate && <NameNag toast={toast} hold={tutOn} />}
     {tutOn && !gate && <Tutorial sheetOpen={!!(sheet && typeof sheet === 'object')} onClose={() => setTutOn(false)} />}
     {gate === 'install' && <InstallScreen toast={toast} onBrowse={setBrowse} />}
     {gate === 'auth' && <AuthScreen toast={toast} onBrowse={setBrowse} onDone={() => { let done = false; try { done = localStorage.getItem('md.tutDone') === '1' } catch { /* */ } if (!done) setTimeout(startTutorial, 300) }} />}

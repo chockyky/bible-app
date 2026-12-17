@@ -1,4 +1,5 @@
 -- 학장교회 전용으로 바꾸기: 이름만으로 가입 · 관리자 · 성도 읽기 진도 · 알림 정리
+-- ※ 예전(이메일) 계정을 이름 아이디로 바꾸고, 숫자 이름 계정이 이름을 바꿀 수 있게 하려면 name-id.sql도 실행하세요.
 -- ※ hide-log.sql(읽기 기록 숨기기)을 실행한 뒤 이 파일을 다시 실행했다면, hide-log.sql도 한 번 더 실행해 주세요.
 -- Supabase → SQL Editor에 통째로 붙여 넣고 Run 한 번. 여러 번 실행해도 괜찮아요.
 -- (Authentication → Sign In / Providers → Email 의 "Confirm email"은 꺼져 있어야 해요)

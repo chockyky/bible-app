@@ -31,6 +31,11 @@ export function loginPrefix(name: string) {
   return p || 'user'
 }
 
+/** 실제 이름(한글 2~20자, 띄어쓰기 빼고)인지 */
+export const nameOk = (n: string) => /^[가-힣]{2,20}$/.test(n.replace(/\s+/g, ''))
+/** '0000'처럼 한글이 하나도 없는 이름 → 실제 이름으로 바꾸라고 권해요 */
+export const needsName = (n?: string | null) => !/[가-힣]/.test(n || '')
+
 // ---------- 읽기 진도 ----------
 /** 한 장에서 '읽기'로 본 절이 이만큼 넘으면 읽은 장 */
 export const READ_RATIO = 0.9
