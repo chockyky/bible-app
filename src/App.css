@@ -1034,7 +1034,7 @@ html.tvmode.nocur,html.tvmode.nocur *{cursor:none!important}
 .tvmode .lcard.tvslide{min-height:calc(100vh - var(--fs) * 3 - 120px);gap:clamp(8px,1.4vw,28px)}
 .tvmode .lcard.tvslide .lnum{display:block;font:700 calc(var(--fs) * .7) var(--ui);color:var(--verse)}
 .tvmode .lcard.tvslide .ltext{line-height:1.7}
-@media (prefers-reduced-motion:no-preference){.tvmode .lcard.tvslide{animation:tvin .22s ease-out}@keyframes tvin{from{opacity:0;transform:translateY(12px)}}}
+@media (prefers-reduced-motion:no-preference){.tvmode .lcard.tvslide{animation:tvin .12s linear}@keyframes tvin{from{opacity:.55}}}
 /* TV 모드 색: 칠판 같은 중간 녹색 바탕 + 밝은 글자 (밝게·어둡게 설정과 상관없이) */
 :root.tvmode,:root.tvmode[data-theme]{--bg:#3f5e4d;--surface:#486a57;--fg:#eef4ec;--muted:#c3d4c7;--line:#5b7b69;--verse:#ffc09a;--accent:#bfe5cf;color-scheme:dark}
 :root.tvmode body{background:var(--bg)}
