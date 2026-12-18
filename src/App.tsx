@@ -604,7 +604,7 @@ export default function App() {
       <div className="pctl">
         <button className="pb" aria-label="재생 속도" onClick={() => { const n = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]; setSpeed(n); au.current.playbackRate = n; saveSettings({ speed: n }) }}>{speed.toFixed(1)}×</button>
         <button className="pb" aria-label="이전 절" onClick={() => seekVerse(playing >= 0 && tm && au.current.currentTime - tm.s[playing] < 2 ? playing - 1 : Math.max(playing, 0))}><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5L9 12l10 7z" /></svg></button>
-        <button className="pb main" aria-label={paused ? '재생' : '일시정지'} onClick={togglePlay}><svg viewBox="0 0 24 24">{paused ? <path d="M8 5l11 7-11 7z" /> : <path d="M7 5h4v14H7zM13 5h4v14h-4z" />}</svg></button>
+        <button className="pb main" aria-label={paused ? '재생' : '일시정지'} onClick={togglePlay}><svg viewBox="0 0 24 24">{paused ? <path d="M8 5l11 7-11 7z" /> : <path d="M6 5.5h3v13H6zM15 5.5h3v13h-3z" />}</svg></button>
         <button className="pb" aria-label="다음 절" onClick={() => seekVerse(playing + 1)}><svg viewBox="0 0 24 24"><path d="M18 5v14M5 5l10 7-10 7z" /></svg></button>
         <button className="pb" aria-label="수면 타이머" onClick={() => { const opts = [0, 10, 20, 30, 60]; const cur = sleepAt ? Math.round((sleepAt - Date.now()) / 6e4) : 0; const nx = opts[(opts.findIndex(m => m >= cur) + 1) % opts.length] || 0; setSleepAt(nx ? Date.now() + nx * 6e4 : 0); toast(nx ? `${nx}분 뒤에 멈춰요` : '수면 타이머를 껐어요') }}>{sleepAt ? `${Math.max(1, Math.round((sleepAt - Date.now()) / 6e4))}분` : '타이머'}</button>
       </div>
