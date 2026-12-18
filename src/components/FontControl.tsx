@@ -8,7 +8,7 @@ const label = (z: number) => z <= 16 ? '작게' : z <= 19 ? '보통' : z <= 22 ?
 const clamp = (z: number) => Math.min(FS_MAX, Math.max(FS_MIN, Math.round(z)))
 
 /** "가" button in the header: tap to open − / + and a slider; changes apply to the text right away. */
-export function FontButton({ size, onLive, min = FS_MIN, max = FS_MAX, onSave }: { size: number; onLive: (z: number | null) => void; min?: number; max?: number; onSave?: (z: number) => void }) {
+export function FontButton({ size, onLive, min = FS_MIN, max = FS_MAX, onSave, presets }: { size: number; onLive: (z: number | null) => void; min?: number; max?: number; onSave?: (z: number) => void; presets?: { t: string; z: number }[] }) {
   const clamp = (z: number) => Math.min(max, Math.max(min, Math.round(z)))
   const [open, setOpen] = useState(false)
   const [z, setZ] = useState(size)
@@ -31,6 +31,10 @@ export function FontButton({ size, onLive, min = FS_MIN, max = FS_MAX, onSave }:
             onChange={e => { const n = clamp(+e.target.value); setZ(n); onLive(n) }} onPointerUp={() => { onLive(null); set(z) }} onKeyUp={() => { onLive(null); set(z) }} onTouchEnd={() => { onLive(null); set(z) }} />
           <button aria-label="크게" disabled={z >= max} onClick={() => set(z + 1)}><span style={{ fontSize: 20 }}>가</span>+</button>
         </div>
+        {presets && <><div className="fhead fh2"><b>화면에 맞추기</b></div>
+          <div className="ffonts" role="radiogroup" aria-label="화면에 맞추기">
+            {presets.map(x => <button key={x.t} role="radio" aria-checked={z === x.z} onClick={() => set(x.z)}>{x.t}</button>)}
+          </div></>}
         <div className="fhead fh2"><b>글씨체</b></div>
         <div className="ffonts" role="radiogroup" aria-label="글씨체">
           {FONTS.map(f => <button key={f.k} role="radio" aria-checked={fontOf(settings().readFont).k === f.k} onClick={() => { applyFont(f.k); saveSettings({ readFont: f.k }) }}>{f.n}</button>)}

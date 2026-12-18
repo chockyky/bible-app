@@ -525,7 +525,7 @@ export default function App() {
       <div className="seg" role="tablist" aria-label="모드">
         {(['read', 'listen'] as Mode[]).map(m => <button key={m} role="tab" aria-selected={mode === m} onClick={() => setMode(m)}>{MODE[m].tab}</button>)}
       </div>
-      <FontButton size={tvSize} min={14} max={90} onLive={setLiveFs} onSave={z => { setTvSize(z); lsSet('md.tvSize', String(z)) }} />
+      <FontButton size={tvSize} min={14} max={90} presets={[{ t: 'TV (멀리서)', z: 28 }, { t: '노트북 (가까이)', z: 22 }]} onLive={setLiveFs} onSave={z => { setTvSize(z); lsSet('md.tvSize', String(z)) }} />
       <button className="pill tvx" onClick={() => setTv(false)}>TV 모드 끝내기</button>
     </div></header>}
     {!page && !tv && <header className={hideHead && !menuH ? 'hid' : ''}><div className="bar">

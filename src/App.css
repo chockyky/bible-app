@@ -1043,3 +1043,4 @@ html.tvmode.nocur,html.tvmode.nocur *{cursor:none!important}
 .tvmode .ptop{grid-column:1;justify-self:start}
 .tvmode .pctl{grid-column:2;flex:none}
 .tvmode .pctl .pb:first-child,.tvmode .pctl .pb:last-child{min-width:4.4em}
+.tvmode .fpop{max-height:calc(100vh - 90px);overflow:auto}
