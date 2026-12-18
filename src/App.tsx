@@ -568,13 +568,7 @@ export default function App() {
       </div>
     </main>}
 
-    {!page && listening && !withRead && tv && (() => {   // TV 한 절씩: 위에 몇 절, 아래 말씀 (길면 조금 작게)
-      const v = ch.verses[playing], t = v ? v[2] : `${ch.name} ${ch.c}${unit(ch.b)}`
-      return <main>{tdBar}<div className="lcard tvslide" key={`${ch.b}:${ch.c}:${playing}`}>
-        <div className="lnum">{v ? `${v[0]}절` : '장 안내'}</div>
-        <p className="ltext" style={{ fontSize: `calc(var(--fs) * ${t.length > 220 ? .8 : t.length > 120 ? 1 : 1.25})` }}>{t}</p>
-      </div></main>
-    })()}
+    {!page && listening && !withRead && tv && <main>{tdBar}<TvSlide a={au.current} ch={ch} starts={tm && tmFor.current === ch.b + ':' + ch.c ? tm.s : null} playing={playing} /></main>}
     {!page && listening && !withRead && !tv && <main>{tdBar || tdTodayBar}<div className="lcard">
       <div className="lref">{ch.name} {ch.c}{unit(ch.b)}</div>
       <div className="lnum">{!ch.verses[playing] ? '장 안내' : `${ch.verses[playing][0]}절`}</div>
@@ -699,6 +693,26 @@ function PTime({ a, d }: { a: HTMLAudioElement; d: number }) {
 function PLine({ a, d }: { a: HTMLAudioElement; d: number }) {
   const t = useAudioTime(a), dur = a.duration || d
   return <i className="pline" aria-hidden="true" style={{ width: dur ? `${Math.min(100, t / dur * 100)}%` : 0 }} />
+}
+/** TV 한 절씩: 위에 몇 절, 아래 말씀 (길면 조금 작게). 읽는 소리보다 조금 먼저(LEAD초) 다음 절로 넘겨요 */
+const LEAD = 0.8
+function TvSlide({ a, ch, starts, playing }: { a: HTMLAudioElement; ch: Chapter; starts: number[] | null; playing: number }) {
+  const [t, setT] = useState(a.currentTime)
+  useEffect(() => {
+    let iv = 0
+    const f = () => setT(a.currentTime)
+    const on = () => { clearInterval(iv); iv = window.setInterval(f, 100) }, off = () => { clearInterval(iv); f() }
+    if (!a.paused) on()
+    a.addEventListener('play', on); a.addEventListener('pause', off); a.addEventListener('seeked', f); a.addEventListener('emptied', f)
+    return () => { clearInterval(iv); a.removeEventListener('play', on); a.removeEventListener('pause', off); a.removeEventListener('seeked', f); a.removeEventListener('emptied', f) }
+  }, [a])
+  let i = playing
+  if (starts) { const at = t + (a.paused ? 0.05 : LEAD); i = -1; for (let k = 0; k < starts.length; k++) if (starts[k] <= at) i = k; i = Math.max(i, playing) }
+  const v = ch.verses[i], txt = v ? v[2] : `${ch.name} ${ch.c}${unit(ch.b)}`
+  return (<div className="lcard tvslide" key={`${ch.b}:${ch.c}:${i}`}>
+    <div className="lnum">{v ? `${v[0]}절` : '장 안내'}</div>
+    <p className="ltext" style={{ fontSize: `calc(var(--fs) * ${txt.length > 220 ? .8 : txt.length > 120 ? 1 : 1.25})` }}>{txt}</p>
+  </div>)
 }
 function PSeek({ a, d }: { a: HTMLAudioElement; d: number }) {
   const t = useAudioTime(a), dur = a.duration || d
