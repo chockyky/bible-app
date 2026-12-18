@@ -260,7 +260,8 @@ export default function App() {
   }
   useEffect(() => {
     document.documentElement.classList.toggle('tvmode', tv)
-    if (!tv) return
+    if (!tv) { applyTheme(settings().theme); return }
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', settings().theme === 'dark' ? '#17231d' : '#e4eee5')
     setSheet(null); setLeft(null); setMenuH(null); setResume(null)
     if (settings().mode !== 'read' && settings().mode !== 'listen') setMode('read')
     // 화면이 꺼지지 않게
@@ -524,7 +525,7 @@ export default function App() {
       <div className="seg" role="tablist" aria-label="모드">
         {(['read', 'listen'] as Mode[]).map(m => <button key={m} role="tab" aria-selected={mode === m} onClick={() => setMode(m)}>{MODE[m].tab}</button>)}
       </div>
-      <FontButton size={tvSize} min={14} max={60} onLive={setLiveFs} onSave={z => { setTvSize(z); lsSet('md.tvSize', String(z)) }} />
+      <FontButton size={tvSize} min={14} max={90} onLive={setLiveFs} onSave={z => { setTvSize(z); lsSet('md.tvSize', String(z)) }} />
       <button className="pill tvx" onClick={() => setTv(false)}>TV 모드 끝내기</button>
     </div></header>}
     {!page && !tv && <header className={hideHead && !menuH ? 'hid' : ''}><div className="bar">
