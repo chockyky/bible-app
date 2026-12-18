@@ -261,7 +261,7 @@ export default function App() {
   useEffect(() => {
     document.documentElement.classList.toggle('tvmode', tv)
     if (!tv) { applyTheme(settings().theme); return }
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', settings().theme === 'dark' ? '#17231d' : '#e4eee5')
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#3f5e4d')
     setSheet(null); setLeft(null); setMenuH(null); setResume(null)
     if (settings().mode !== 'read' && settings().mode !== 'listen') setMode('read')
     // 화면이 꺼지지 않게

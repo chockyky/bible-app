@@ -1035,7 +1035,6 @@ html.tvmode.nocur,html.tvmode.nocur *{cursor:none!important}
 .tvmode .lcard.tvslide .lnum{display:block;font:700 calc(var(--fs) * .7) var(--ui);color:var(--verse)}
 .tvmode .lcard.tvslide .ltext{line-height:1.7}
 @media (prefers-reduced-motion:no-preference){.tvmode .lcard.tvslide{animation:tvin .35s ease-out}@keyframes tvin{from{opacity:0;transform:translateY(12px)}}}
-/* TV 모드 색: 눈이 편한 연한 녹색 (밤에는 어두운 녹색) */
-:root.tvmode{--bg:#e4eee5;--surface:#eef5ee;--fg:#22302a;--muted:#5d6e64;--line:#c9d9cc;--verse:#a5522a;--accent:#2f6b52;color-scheme:light}
-:root.tvmode[data-theme="dark"]{--bg:#17231d;--surface:#1e2d25;--fg:#d6e5d9;--muted:#93a89a;--line:#2c3d33;--verse:#f0a58a;--accent:#8fcdb0;color-scheme:dark}
+/* TV 모드 색: 칠판 같은 중간 녹색 바탕 + 밝은 글자 (밝게·어둡게 설정과 상관없이) */
+:root.tvmode,:root.tvmode[data-theme]{--bg:#3f5e4d;--surface:#486a57;--fg:#eef4ec;--muted:#c3d4c7;--line:#5b7b69;--verse:#ffc09a;--accent:#bfe5cf;color-scheme:dark}
 :root.tvmode body{background:var(--bg)}
