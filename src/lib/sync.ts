@@ -13,8 +13,11 @@ const client = () => (sbP ||= cloudReady
   ? import('@supabase/supabase-js').then(({ createClient }) => (sb = createClient(URL_!, KEY!, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } })))
   : Promise.resolve(null))
 
-type State = { session: Session | null; status: 'off' | 'syncing' | 'ok' | 'error'; lastSync: number; ready: boolean }
-let st: State = { session: null, status: 'off', lastSync: 0, ready: !URL_ || !KEY }
+type State = { session: Session | null; status: 'off' | 'syncing' | 'ok' | 'error'; lastSync: number; ready: boolean; td: boolean }
+// td: 통독 탭을 볼 수 있는지 (최고 관리자 + 최고 관리자가 허락한 멤버). 인터넷이 없을 때도 쓰게 이 기기에 기억해요
+const TDK = 'md.tdOk'
+const tdSaved = () => { try { return localStorage.getItem(TDK) === '1' } catch { return false } }
+let st: State = { session: null, status: 'off', lastSync: 0, ready: !URL_ || !KEY, td: tdSaved() }
 const ls = new Set<() => void>()
 const emit = (p: Partial<State>) => { st = { ...st, ...p }; ls.forEach(l => l()) }
 export const syncSubscribe = (l: () => void) => { ls.add(l); return () => { ls.delete(l) } }
@@ -59,6 +62,18 @@ export async function syncNow() {
     if (again) { again = false; setTimeout(syncNow, 500) }
   }
 }
+const setTd = (on: boolean) => { try { localStorage.setItem(TDK, on ? '1' : '0') } catch { /* */ } if (on !== st.td) emit({ td: on }) }
+let tdAt = 0
+/** 통독 탭을 볼 수 있는지 서버에서 다시 확인 (못 불러오면 전에 기억한 대로) */
+export async function checkTd(force = false) {
+  if (!sb || !st.session) { setTd(false); return }
+  if (!force && Date.now() - tdAt < 60000) return
+  tdAt = Date.now()
+  const uid = st.session.user.id
+  const { data, error } = await sb.from('profiles').select('*').eq('id', uid).maybeSingle()
+  if (error || st.session?.user.id !== uid) return
+  setTd(!!data && (data.role === 'super' || data.tongdok === true))
+}
 let timer: number | undefined
 const soon = () => { clearTimeout(timer); timer = window.setTimeout(syncNow, 1500) }
 
@@ -69,10 +84,11 @@ export async function initSync() {
   setDirtyHook(soon)
   const { data } = await sb.auth.getSession()
   emit({ session: data.session, status: data.session ? 'ok' : 'off', ready: true })
-  sb.auth.onAuthStateChange((_e, session) => { const was = st.session?.user.id; emit({ session, status: session ? st.status : 'off' }); if (session && session.user.id !== was) syncNow() })
+  sb.auth.onAuthStateChange((_e, session) => { const was = st.session?.user.id; emit({ session, status: session ? st.status : 'off' }); if (session?.user.id !== was) checkTd(true); if (session && session.user.id !== was) syncNow() })
+  checkTd(true)
   if (data.session) syncNow()
   addEventListener('online', syncNow)
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) syncNow() })
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { syncNow(); checkTd() } })
   setInterval(syncNow, 60000)
 }
 const KO: Record<string, string> = {

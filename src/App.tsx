@@ -39,6 +39,8 @@ const fmt = (x: number) => { x = Math.max(0, Math.floor(x || 0)); return Math.fl
 
 export default function App() {
   const ver = useSyncExternalStore(subscribe, getVersion)
+  const tdOn = useSync().td   // 통독 탭은 최고 관리자와, 최고 관리자가 허락한 멤버만 봐요
+  const leftTabs = tdOn ? LEFT_TABS : LEFT_TABS.filter(x => x.k !== 'tongdok')
   const s = settings()
   const [pos, setPos] = useState(s.pos)
   const [mode, setModeState] = useState<Mode>(s.mode)
@@ -84,6 +86,12 @@ export default function App() {
   // PC·태블릿: 왼쪽 = 메뉴 막대 + 펼침 패널 (성경 목록·기록·그룹·모아보기·통독·내 정보), 오른쪽은 본문만
   const [left, setLeftState] = useState<LeftTab | null>(() => (lsGet('md.left', '') || null) as LeftTab | null)
   const setLeft = (k: LeftTab | null) => { setLeftState(k); lsSet('md.left', k || '') }
+  // 통독을 볼 수 없게 되면 열려 있던 통독 화면·통독 읽기를 닫아요 (진도는 그대로 둬요)
+  useEffect(() => {
+    if (tdOn) return
+    setSheet(k => k === 'tongdok' ? null : k); if (left === 'tongdok') setLeft(null)
+    setTdState(null); setTdAsk(null)
+  }, [tdOn, left])
   /** open a sheet on phones; on PC the same screen opens in the right panel */
   const open = (k: SheetKind) => {
     if (wide && (k === 'log' || k === 'group' || k === 'collect' || k === 'account' || k === 'books' || k === 'tongdok')) { setLeft(left === k && k !== 'books' && k !== 'tongdok' ? null : k); setSheet(null) }
@@ -96,7 +104,7 @@ export default function App() {
   // 끄는 동안 화면이 손가락을 따라오고, 아래 탭 막대의 표시도 함께 움직여요.
   const [swDir, setSwDir] = useState<'' | 'l' | 'r'>('')
   const tabRef = useRef<HTMLElement>(null), indRef = useRef<HTMLElement>(null)
-  const TAB_ORDER: SheetKind[] = [null, 'log', 'group', 'collect', 'tongdok', 'account']
+  const TAB_ORDER: SheetKind[] = tdOn ? [null, 'log', 'group', 'collect', 'tongdok', 'account'] : [null, 'log', 'group', 'collect', 'account']
   const tabIdx = sheet === 'books' ? 0 : TAB_ORDER.indexOf(sheet)
   /** 탭 막대 표시를 pos(0~4, 소수도 돼요) 자리로 */
   const placeInd = (pos: number, anim: boolean) => {
@@ -167,7 +175,7 @@ export default function App() {
       document.removeEventListener('touchstart', ts); document.removeEventListener('touchmove', tm)
       document.removeEventListener('touchend', te); document.removeEventListener('touchcancel', tc)
     }
-  }, [wide, tv, sheet, menuH])
+  }, [wide, tv, sheet, menuH, tdOn])
   useEffect(() => { if (!swDir) return; const t = setTimeout(() => setSwDir(''), 300); return () => clearTimeout(t) }, [swDir, sheet])
   // 이어서 하기: 읽기·듣기·필사·낭독마다 지난번에 멈춘 곳을 따로 기억해요 (기록에서 찾아요)
   type Resume = { mode: Mode; b: number; c: number; v: number; t: number; nb: number; nc: number; nv: number }
@@ -489,7 +497,7 @@ export default function App() {
     : <button className="nextbtn tdfin" onClick={() => markTd()}><span><small>{td.day}일차 · {rangeText(tdDay)}</small>{mode === 'pilsa' ? '다 썼어요' : '다 읽었어요'}</span><b aria-hidden="true">✓</b></button>)
   // 성경 화면 위 '오늘 통독' 줄: 진행 중인 통독의 오늘 분량을 아직 안 했으면 (✕로 그날은 숨겨요)
   const today = seoulToday()
-  const tdToday = !td && tdPlans && tdHide !== today && (mode === 'read' || mode === 'listen') && !reviewHere
+  const tdToday = tdOn && !td && tdPlans && tdHide !== today && (mode === 'read' || mode === 'listen') && !reviewHere
     ? liveViews(tdPlans, today).map(v => ({ v, day: todayDay(v) })).find(x => x.day > 0 && !x.v.done.has(x.day)) : null
   const tdTodayBar = tdToday && (
     <div className="tdtodaybar">
@@ -615,7 +623,7 @@ export default function App() {
       {sheet !== 'books' && <h1 className="ptitle">{PAGE_TITLE[sheet as string]}</h1>}
       <InPanel.Provider value={true}>
         {sheet === 'books' && <BookPicker key={pickBook ?? 0} cur={pos} startBook={pickBook} onClose={() => setSheet(null)} onPick={(b, c) => go(b, c)} onGoVerse={goSearch} />}
-        {sheet === 'tongdok' && <Tongdok ver={ver} toast={toast} onOpen={openTd} focus={tdFocus} onFocusUsed={() => setTdFocus(null)} />}
+        {sheet === 'tongdok' && tdOn && <Tongdok ver={ver} toast={toast} onOpen={openTd} focus={tdFocus} onFocusUsed={() => setTdFocus(null)} />}
         {sheet === 'log' && <LogSheet onClose={() => setSheet(null)} onOpen={l => startReview(l, 'read')} />}
         {sheet === 'collect' && <CollectPanel onGo={goFlash} ver={ver} toast={toast} />}
         {sheet === 'group' && <GroupSheet onClose={() => setSheet(null)} toast={toast} openAccount={() => setSheet('account')} />}
@@ -645,18 +653,18 @@ export default function App() {
       <button aria-current={sheet === 'log'} onClick={() => setSheet('log')}><IcHistory />기록</button>
       <button aria-current={sheet === 'group'} onClick={() => setSheet('group')}><IcUsers />그룹</button>
       <button aria-current={sheet === 'collect'} onClick={() => setSheet('collect')}><IcMarker />모아보기</button>
-      <button aria-current={sheet === 'tongdok'} onClick={() => setSheet('tongdok')}><IcCal />통독</button>
+      {tdOn && <button aria-current={sheet === 'tongdok'} onClick={() => setSheet('tongdok')}><IcCal />통독</button>}
       <button aria-current={sheet === 'account'} onClick={() => setSheet('account')}><IcUser />내 정보</button>
     </nav>}
 
     {wide && <nav id="rail" aria-label="메뉴">
-      {LEFT_TABS.map(x => <button key={x.k} aria-pressed={left === x.k} title={x.t} onClick={() => setLeft(left === x.k ? null : x.k)}><span>{x.i()}</span>{x.t}</button>)}
+      {leftTabs.map(x => <button key={x.k} aria-pressed={left === x.k} title={x.t} onClick={() => setLeft(left === x.k ? null : x.k)}><span>{x.i()}</span>{x.t}</button>)}
     </nav>}
     {wide && left && <aside id="left" aria-label={LEFT_TABS.find(x => x.k === left)!.t}>
       <div className="ptitle"><b>{LEFT_TABS.find(x => x.k === left)!.t === '성경' ? '성경 목록' : LEFT_TABS.find(x => x.k === left)!.t}</b><button className="fold" aria-label="패널 접기" title="접기" onClick={() => setLeft(null)}>«</button></div>
       <div className="sbody"><InPanel.Provider value={true}>
         {left === 'books' && <BookPicker key={pickBook ?? 0} cur={pos} startBook={pickBook} onClose={() => {}} onPick={(b, c) => go(b, c)} onGoVerse={goSearch} />}
-        {left === 'tongdok' && <Tongdok ver={ver} toast={toast} onOpen={openTd} focus={tdFocus} onFocusUsed={() => setTdFocus(null)} />}
+        {left === 'tongdok' && tdOn && <Tongdok ver={ver} toast={toast} onOpen={openTd} focus={tdFocus} onFocusUsed={() => setTdFocus(null)} />}
         {left === 'log' && <LogSheet onClose={() => {}} onOpen={l => startReview(l, 'read')} />}
         {left === 'collect' && <CollectPanel onGo={goFlash} ver={ver} toast={toast} />}
         {left === 'group' && <GroupSheet onClose={() => {}} toast={toast} openAccount={() => setLeft('account')} />}
