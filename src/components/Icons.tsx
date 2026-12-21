@@ -9,4 +9,6 @@ export const IcUser = (p: { size?: number }) => <S size={p.size} d={<><circle cx
 export const IcLeft = (p: { size?: number }) => <S size={p.size || 18} d={<path d="M14.5 6l-6 6 6 6" />} />
 export const IcRight = (p: { size?: number }) => <S size={p.size || 18} d={<path d="M9.5 6l6 6-6 6" />} />
 export const IcDown = (p: { size?: number }) => <S size={p.size || 16} d={<path d="M6 9.5l6 6 6-6" />} />
+export const IcSearch = (p: { size?: number }) => <S size={p.size} d={<><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></>} />
+export const IcMemory = (p: { size?: number }) => <S size={p.size} d={<><path d="M6.5 4h11a1 1 0 0 1 1 1v15.5L12 16l-6.5 4.5V5a1 1 0 0 1 1-1z" /><path d="M9 9.8l2.2 2.2L15.2 8" /></>} />
 export const IcCal = (p: { size?: number }) => <S size={p.size} d={<><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M8.5 3v4M15.5 3v4" /><path d="M8.5 14.5l2 2 4-4" /></>} />

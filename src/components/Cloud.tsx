@@ -1,4 +1,6 @@
 // 로그인·가입(이름만), 내 정보, 학장교회 그룹(오늘 읽은 멤버 · 멤버별 진도)
+import { MemoryCheck } from './Memory'
+import { IcMemory } from './Icons'
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { changePin, cloudReady, loginNames, loginOf, renameMe, sb, signIn, signInEmail, signOut, signUpName, syncState, syncSubscribe } from '../lib/sync'
 import { MODE, MODES, Rg, Sheet, chapterRanges, dayLabel, dayTitle, span } from './Sheets'
@@ -292,7 +294,7 @@ export function GroupSheet({ onClose, toast, openAccount }: { onClose: () => voi
   const [gid, setGid] = useState<string | null | undefined | false>(undefined)   // false = 불러오지 못함(인터넷)
   const [retry, setRetry] = useState(0)
   const [members, setMembers] = useState<Member[]>([])
-  const [view, setView] = useState<'home' | 'today' | 'members' | 'manage'>('home')
+  const [view, setView] = useState<'home' | 'today' | 'members' | 'memory' | 'manage'>('home')
   const [sel, setSel] = useState<Member | null>(null)
   const [prog, setProg] = useState<Map<string, Progress> | null>(null)
   const [order, setOrder] = useState<'name' | 'pct'>('name')
@@ -394,6 +396,8 @@ export function GroupSheet({ onClose, toast, openAccount }: { onClose: () => voi
           <span className="pv2"><b>{pct(all, ALL_CH)}%</b><span className="pt"><i style={{ width: pct(all, ALL_CH) + '%' }} /></span></span></button>)}</div>}
     </Sheet>)
   }
+  // 암송 확인 (관리자)
+  if (view === 'memory' && admin) return (<Sheet onClose={onClose}>{back(() => setView('home'), '뒤로')}<h2 className="gname">암송 확인</h2><MemoryCheck members={members} toast={toast} /></Sheet>)
   // 멤버 관리 (관리자): 이름을 누르면 할 일이 펼쳐져요
   if (view === 'manage' && admin) return (<Sheet onClose={onClose}>{back(() => { setOpenM(null); setView('home') }, '뒤로')}
     <h2 className="gname">멤버 관리</h2>{head}
@@ -414,6 +418,9 @@ export function GroupSheet({ onClose, toast, openAccount }: { onClose: () => voi
       <button className="bigbtn" onClick={() => setView('members')}>
         <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></svg>
         <span><b>멤버별 진도</b><small>성경을 몇 % 읽었는지</small></span><i aria-hidden="true">›</i></button>
+      <button className="bigbtn" onClick={() => setView('memory')}>
+        <IcMemory size={40} />
+        <span><b>암송 확인</b><small>말씀 정하기 · 누가 외웠는지</small></span><i aria-hidden="true">›</i></button>
       <button className="bigbtn" onClick={() => setView('manage')}>
         <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 11h6M19 8v6" /></svg>
         <span><b>멤버 관리</b><small>관리자 자격 주기 · 내보내기</small></span><i aria-hidden="true">›</i></button>

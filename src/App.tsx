@@ -17,7 +17,9 @@ import { cloudReady } from './lib/sync'
 import { busy } from './lib/busy'
 import { FontButton, usePinchFont } from './components/FontControl'
 import { applyFont } from './lib/fonts'
-import { IcBook, IcCal, IcDown, IcHistory, IcLeft, IcMarker, IcRight, IcUser, IcUsers } from './components/Icons'
+import { IcBook, IcCal, IcDown, IcHistory, IcLeft, IcMarker, IcMemory, IcRight, IcSearch, IcUser, IcUsers } from './components/Icons'
+import { BibleSearch } from './components/Search'
+import { MemoryPage } from './components/Memory'
 import Tongdok, { liveViews, nextLabel, type TdFocus, type TdOpen } from './components/Tongdok'
 import { pieces, rangeText, type Piece, type Plan } from './lib/plans.ts'
 import { loadPlans, verseIdx, idxOf } from './lib/planload'
@@ -25,12 +27,12 @@ import { dateLabel, seoulToday } from './lib/plandate.ts'
 import { nextUp, todayDay, view as tdView } from './lib/planlogic.ts'
 import { carryYear, doneOf, hasRuns, runsOf, setDone } from './lib/planstore'
 
-type SheetKind = null | 'books' | 'tongdok' | 'log' | 'collect' | 'group' | 'account' | { memo: HLItem } | { dict: HLItem }
-type LeftTab = 'books' | 'tongdok' | 'log' | 'group' | 'collect' | 'account'
+type SheetKind = null | 'books' | 'search' | 'memory' | 'tongdok' | 'log' | 'collect' | 'group' | 'account' | { memo: HLItem } | { dict: HLItem }
+type LeftTab = 'books' | 'search' | 'memory' | 'tongdok' | 'log' | 'group' | 'collect' | 'account'
 const ASK: Record<Mode, string> = { read: '읽을까요', listen: '들을까요', pilsa: '필사할까요', recite: '낭독할까요' }
 const DONE: Record<Mode, string> = { read: '읽었어요', listen: '들었어요', pilsa: '필사했어요', recite: '낭독했어요' }
-const LEFT_TABS: { k: LeftTab; i: () => React.ReactNode; t: string }[] = [{ k: 'books', i: () => <IcBook size={26} />, t: '성경' }, { k: 'log', i: () => <IcHistory size={26} />, t: '기록' }, { k: 'group', i: () => <IcUsers size={26} />, t: '그룹' }, { k: 'collect', i: () => <IcMarker size={26} />, t: '모아보기' }, { k: 'tongdok', i: () => <IcCal size={26} />, t: '통독' }, { k: 'account', i: () => <IcUser size={26} />, t: '내 정보' }]
-const PAGE_TITLE: Record<string, string> = { books: '성경 목록', tongdok: '통독', log: '기록', collect: '모아보기', group: '학장교회', account: '내 정보' }
+const LEFT_TABS: { k: LeftTab; i: () => React.ReactNode; t: string }[] = [{ k: 'books', i: () => <IcBook size={26} />, t: '성경' }, { k: 'log', i: () => <IcHistory size={26} />, t: '기록' }, { k: 'group', i: () => <IcUsers size={26} />, t: '그룹' }, { k: 'collect', i: () => <IcMarker size={26} />, t: '모아보기' }, { k: 'memory', i: () => <IcMemory size={26} />, t: '암송' }, { k: 'tongdok', i: () => <IcCal size={26} />, t: '통독' }, { k: 'account', i: () => <IcUser size={26} />, t: '내 정보' }]
+const PAGE_TITLE: Record<string, string> = { books: '성경 목록', search: '말씀 검색', memory: '암송', tongdok: '통독', log: '기록', collect: '모아보기', group: '학장교회', account: '내 정보' }
 const lsGet = (k: string, d: string) => { try { return localStorage.getItem(k) ?? d } catch { return d } }
 const lsSet = (k: string, v: string) => { try { localStorage.setItem(k, v) } catch { /* */ } }
 type Review = { log: LogItem; kind: 'read' | 'pilsa'; set: Set<number>; since: number }
@@ -94,18 +96,18 @@ export default function App() {
   }, [tdOn, left])
   /** open a sheet on phones; on PC the same screen opens in the right panel */
   const open = (k: SheetKind) => {
-    if (wide && (k === 'log' || k === 'group' || k === 'collect' || k === 'account' || k === 'books' || k === 'tongdok')) { setLeft(left === k && k !== 'books' && k !== 'tongdok' ? null : k); setSheet(null) }
+    if (wide && typeof k === 'string') { setLeft(left === k && k !== 'books' && k !== 'tongdok' ? null : k); setSheet(null) }
     else setSheet(k)
   }
   const toastT = useRef<number>(0)
   const [liveFs, setLiveFs] = useState<number | null>(null)   // 글자 크기를 바꾸는 동안의 임시 크기
-  // 휴대폰: 옆으로 밀면 탭 이동 (성경 → 기록 → 그룹 → 모아보기 → 내 정보)
+  // 휴대폰: 옆으로 밀면 탭 이동 (성경 → 기록 → 그룹 → 모아보기 → 암송 → 내 정보)
   // 화면 어디서든 오른쪽으로 끌면 앞 탭, 왼쪽으로 끌면 다음 탭.
   // 끄는 동안 화면이 손가락을 따라오고, 아래 탭 막대의 표시도 함께 움직여요.
   const [swDir, setSwDir] = useState<'' | 'l' | 'r'>('')
   const tabRef = useRef<HTMLElement>(null), indRef = useRef<HTMLElement>(null)
-  const TAB_ORDER: SheetKind[] = tdOn ? [null, 'log', 'group', 'collect', 'tongdok', 'account'] : [null, 'log', 'group', 'collect', 'account']
-  const tabIdx = sheet === 'books' ? 0 : TAB_ORDER.indexOf(sheet)
+  const TAB_ORDER: SheetKind[] = [null, 'log', 'group', 'collect', 'memory', ...(tdOn ? ['tongdok' as const] : []), 'account']
+  const tabIdx = sheet === 'books' || sheet === 'search' ? 0 : TAB_ORDER.indexOf(sheet)
   /** 탭 막대 표시를 pos(0~4, 소수도 돼요) 자리로 */
   const placeInd = (pos: number, anim: boolean) => {
     const nav = tabRef.current, ind = indRef.current; if (!nav || !ind || pos < 0) return
@@ -550,6 +552,7 @@ export default function App() {
         {(['read', 'listen', 'pilsa', 'recite'] as Mode[]).map(m => <button key={m} role="tab" aria-selected={mode === m} onClick={() => setMode(m)}>{MODE[m].tab}</button>)}
       </div>
       <FontButton size={s.fontSize} onLive={setLiveFs} />
+      <button className="pill srch" aria-label="말씀 검색" title="말씀 검색" onClick={() => open('search')}><IcSearch size={20} /></button>
       {mode === 'pilsa' && <button className="pill pen" data-none={mode === 'pilsa' && !pcKey ? '1' : '0'} onPointerDown={e => e.preventDefault()} onMouseDown={e => e.preventDefault()} onClick={() => cyclePen(1)}
         aria-label={mode === 'pilsa' ? '필사 형광펜 바꾸기 (Tab)' : '기본 형광펜 바꾸기'} title={mode === 'pilsa' ? 'Tab으로도 바꿀 수 있어요' : '꾹 눌러 칠할 때 쓰는 색'}>
         <span className="dot" style={penKey ? { background: `var(--dot-${penKey})` } : undefined} /><span className="penname">{penKey ? pal(penKey).name : '형광펜 없음'}</span>{hasTab && <kbd>Tab</kbd>}
@@ -623,6 +626,8 @@ export default function App() {
       {sheet !== 'books' && <h1 className="ptitle">{PAGE_TITLE[sheet as string]}</h1>}
       <InPanel.Provider value={true}>
         {sheet === 'books' && <BookPicker key={pickBook ?? 0} cur={pos} startBook={pickBook} onClose={() => setSheet(null)} onPick={(b, c) => go(b, c)} onGoVerse={goSearch} />}
+        {sheet === 'search' && <BibleSearch focus onGo={goSearch} />}
+        {sheet === 'memory' && <MemoryPage ver={ver} onGo={goSearch} openAccount={() => setSheet('account')} />}
         {sheet === 'tongdok' && tdOn && <Tongdok ver={ver} toast={toast} onOpen={openTd} focus={tdFocus} onFocusUsed={() => setTdFocus(null)} />}
         {sheet === 'log' && <LogSheet onClose={() => setSheet(null)} onOpen={l => startReview(l, 'read')} />}
         {sheet === 'collect' && <CollectPanel onGo={goFlash} ver={ver} toast={toast} />}
@@ -653,6 +658,7 @@ export default function App() {
       <button aria-current={sheet === 'log'} onClick={() => setSheet('log')}><IcHistory />기록</button>
       <button aria-current={sheet === 'group'} onClick={() => setSheet('group')}><IcUsers />그룹</button>
       <button aria-current={sheet === 'collect'} onClick={() => setSheet('collect')}><IcMarker />모아보기</button>
+      <button aria-current={sheet === 'memory'} onClick={() => setSheet('memory')}><IcMemory />암송</button>
       {tdOn && <button aria-current={sheet === 'tongdok'} onClick={() => setSheet('tongdok')}><IcCal />통독</button>}
       <button aria-current={sheet === 'account'} onClick={() => setSheet('account')}><IcUser />내 정보</button>
     </nav>}
@@ -660,10 +666,12 @@ export default function App() {
     {wide && <nav id="rail" aria-label="메뉴">
       {leftTabs.map(x => <button key={x.k} aria-pressed={left === x.k} title={x.t} onClick={() => setLeft(left === x.k ? null : x.k)}><span>{x.i()}</span>{x.t}</button>)}
     </nav>}
-    {wide && left && <aside id="left" aria-label={LEFT_TABS.find(x => x.k === left)!.t}>
-      <div className="ptitle"><b>{LEFT_TABS.find(x => x.k === left)!.t === '성경' ? '성경 목록' : LEFT_TABS.find(x => x.k === left)!.t}</b><button className="fold" aria-label="패널 접기" title="접기" onClick={() => setLeft(null)}>«</button></div>
+    {wide && left && <aside id="left" aria-label={PAGE_TITLE[left]}>
+      <div className="ptitle"><b>{left === 'group' ? '그룹' : PAGE_TITLE[left]}</b><button className="fold" aria-label="패널 접기" title="접기" onClick={() => setLeft(null)}>«</button></div>
       <div className="sbody"><InPanel.Provider value={true}>
         {left === 'books' && <BookPicker key={pickBook ?? 0} cur={pos} startBook={pickBook} onClose={() => {}} onPick={(b, c) => go(b, c)} onGoVerse={goSearch} />}
+        {left === 'search' && <BibleSearch focus onGo={goSearch} />}
+        {left === 'memory' && <MemoryPage ver={ver} onGo={goSearch} openAccount={() => setLeft('account')} />}
         {left === 'tongdok' && tdOn && <Tongdok ver={ver} toast={toast} onOpen={openTd} focus={tdFocus} onFocusUsed={() => setTdFocus(null)} />}
         {left === 'log' && <LogSheet onClose={() => {}} onOpen={l => startReview(l, 'read')} />}
         {left === 'collect' && <CollectPanel onGo={goFlash} ver={ver} toast={toast} />}
