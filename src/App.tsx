@@ -41,9 +41,9 @@ const fmt = (x: number) => { x = Math.max(0, Math.floor(x || 0)); return Math.fl
 
 export default function App() {
   const ver = useSyncExternalStore(subscribe, getVersion)
-  const tdOn = useSync().td   // 통독 탭은 최고 관리자와, 최고 관리자가 허락한 멤버만 봐요
-  const leftTabs = tdOn ? LEFT_TABS : LEFT_TABS.filter(x => x.k !== 'tongdok')
   const s = settings()
+  const tdOn = s.tongdok   // 통독 탭은 내 정보에서 켠 사람에게만 보여요
+  const leftTabs = tdOn ? LEFT_TABS : LEFT_TABS.filter(x => x.k !== 'tongdok')
   const [pos, setPos] = useState(s.pos)
   const [mode, setModeState] = useState<Mode>(s.mode)
   const [ch, setCh] = useState<Chapter | null>(null)
@@ -88,7 +88,7 @@ export default function App() {
   // PC·태블릿: 왼쪽 = 메뉴 막대 + 펼침 패널 (성경 목록·기록·그룹·모아보기·통독·내 정보), 오른쪽은 본문만
   const [left, setLeftState] = useState<LeftTab | null>(() => (lsGet('md.left', '') || null) as LeftTab | null)
   const setLeft = (k: LeftTab | null) => { setLeftState(k); lsSet('md.left', k || '') }
-  // 통독을 볼 수 없게 되면 열려 있던 통독 화면·통독 읽기를 닫아요 (진도는 그대로 둬요)
+  // 통독을 끄면 열려 있던 통독 화면·통독 읽기를 닫아요 (진도는 그대로 둬요)
   useEffect(() => {
     if (tdOn) return
     setSheet(k => k === 'tongdok' ? null : k); if (left === 'tongdok') setLeft(null)

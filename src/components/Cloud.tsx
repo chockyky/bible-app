@@ -108,7 +108,7 @@ function AudioCard({ toast }: { toast: (m: string) => void }) {
   </div>)
 }
 
-type Prof = { id: string; nickname: string; login?: string | null; role?: string; hide_log?: boolean; tongdok?: boolean }
+type Prof = { id: string; nickname: string; login?: string | null; role?: string; hide_log?: boolean }
 export function AccountSheet({ onClose, toast, onTutorial, onTv }: { onClose: () => void; toast: (m: string) => void; onTutorial: () => void; onTv?: () => void }) {
   const st = useSync()
   const [me, setMe] = useState<Prof | null>(null)
@@ -128,6 +128,8 @@ export function AccountSheet({ onClose, toast, onTutorial, onTv }: { onClose: ()
     <div className="seg small">{([['light', '밝게'], ['dark', '어둡게']] as const).map(([k, t]) => <button key={k} aria-pressed={th === k} onClick={() => saveSettings({ theme: k })}>{t}</button>)}</div></div>
     <div className="card thcard"><span><b>이어서 읽기</b><small>앱을 열 때 "이전에 읽은 곳부터 읽을까요?" 물어봐요</small></span>
       <label className="sw"><input type="checkbox" checked={settings().askResume} onChange={e => saveSettings({ askResume: e.target.checked })} aria-label="이어서 읽기 물어보기" /><span className="swk" /></label></div>
+    <div className="card thcard"><span><b>통독</b><small>날마다 정해진 분량을 읽어요. 켜면 통독 탭이 생겨요</small></span>
+      <label className="sw"><input type="checkbox" checked={settings().tongdok} onChange={e => saveSettings({ tongdok: e.target.checked })} aria-label="통독 탭 보이기" /><span className="swk" /></label></div>
     <AudioCard toast={toast} />
     {onTv && <div className="card thcard"><span><b>TV 모드</b><small>TV·모니터에 크게 띄워 함께 읽고 들어요</small></span><button className="chip" onClick={onTv}>켜기</button></div>}
     <div className="mlist">
@@ -232,7 +234,7 @@ function HideLog({ me, setMe, toast }: { me: Prof; setMe: (p: Prof) => void; toa
 }
 
 // ---------- 학장교회 그룹 ----------
-type Member = { id: string; nickname: string; login: string | null; role: string; hide: boolean; td: boolean }
+type Member = { id: string; nickname: string; login: string | null; role: string; hide: boolean }
 type Row = { user_id: string; data: Log }
 const dayStart = (t: number) => new Date(t).setHours(0, 0, 0, 0)
 
@@ -314,7 +316,7 @@ export function GroupSheet({ onClose, toast, openAccount }: { onClose: () => voi
       const { data: ps, error: e2 } = await sb!.from('profiles').select('*').in('id', ids)
       if (e1 || e2) throw e1 || e2
       if (!alive) return
-      setMembers(ids.map(id => { const p = (ps as Prof[] | null)?.find(x => x.id === id); return { id, nickname: p?.nickname || '이름 없음', login: p?.login ?? null, role: p?.role || 'member', hide: !!p?.hide_log, td: !!p?.tongdok } })
+      setMembers(ids.map(id => { const p = (ps as Prof[] | null)?.find(x => x.id === id); return { id, nickname: p?.nickname || '이름 없음', login: p?.login ?? null, role: p?.role || 'member', hide: !!p?.hide_log } })
         .sort((a, b) => a.nickname.localeCompare(b.nickname, 'ko')))
       setGid(g.id)
     })().catch(() => { if (alive) setGid(false) })
@@ -322,7 +324,6 @@ export function GroupSheet({ onClose, toast, openAccount }: { onClose: () => voi
   }, [st.session, retry])
   const me = st.session?.user.id || ''
   const admin = isAdm(members.find(m => m.id === me)?.role)
-  const isSuper = members.find(m => m.id === me)?.role === 'super'
   useEffect(() => { if (admin && view === 'members' && !prog) loadProgress().then(setProg, () => toast('진도를 불러오지 못했어요')) }, [admin, view, prog])
   if (!cloudReady || !st.session) return (<Sheet onClose={onClose}><h2>학장교회</h2>
     <p className="empty">로그인하면 오늘 누가 얼마나 읽었는지 함께 볼 수 있어요. 형광펜과 메모는 공유되지 않아요.</p>
@@ -354,18 +355,10 @@ export function GroupSheet({ onClose, toast, openAccount }: { onClose: () => voi
       setMembers(ms => ms.filter(x => x.id !== m.id)); setSel(null); setOpenM(null); toast(`${m.nickname}님을 내보냈어요`)
     }
   }
-  // 최고 관리자만: 이 멤버에게 통독 탭 보이기·숨기기
-  const setTd = async (m: Member) => {
-    const on = !m.td, { error } = await sb!.rpc('set_tongdok', { p_user: m.id, p_on: on })
-    if (error) { toast(/function|schema/i.test(error.message) ? '서버 설정(SQL)을 먼저 해 주세요' : '바꾸지 못했어요'); return }
-    const n = { ...m, td: on }; if (sel) setSel(n); setMembers(ms => ms.map(x => x.id === n.id ? n : x))
-    toast(on ? `${m.nickname}님에게 통독 탭이 보여요` : `${m.nickname}님에게 통독 탭이 안 보여요`)
-  }
   const actions = (m: Member) => (<div className="card mgmt2">
     {confirm ? <><span>{ask(m)}</span>
       <div className="row"><button className="chip" onClick={() => setConfirm(null)}>아니요</button><button className={'btn' + (confirm === 'out' ? ' danger' : '')} onClick={() => act(m)}>{confirm === 'out' ? '내보내기' : '네'}</button></div></>
       : <><button className="linkbtn" onClick={() => setConfirm('admin')}>{isAdm(m.role) ? '관리자 자격 빼기' : '관리자 자격 주기'}</button>
-        {isSuper && <button className="linkbtn" onClick={() => setTd(m)}>{m.td ? '통독 탭 숨기기' : '통독 탭 보이게 하기'}</button>}
         <button className="linkbtn" onClick={() => setConfirm('pin')} disabled={!m.login}>비밀번호 0000으로 되돌리기</button>
         <button className="linkbtn danger" onClick={() => setConfirm('out')}>학장교회에서 내보내기</button></>}
   </div>)
@@ -376,7 +369,7 @@ export function GroupSheet({ onClose, toast, openAccount }: { onClose: () => voi
     return (<Sheet onClose={onClose}>
       {back(() => setSel(null), '멤버 목록으로')}
       <h2 className="gname">{sel.nickname}<RoleBadge r={sel.role} /></h2>
-      <div className="ref" style={{ margin: '2px 0 12px' }}>{[sel.login ? `아이디 ${sel.login}` : sel.role === 'super' ? '' : '예전 계정', isSuper && sel.td && sel.role !== 'super' ? '통독 탭 보임' : '', sel.hide && sel.id !== me ? '날마다 기록은 숨김' : p.last ? `마지막으로 읽은 때 ${dayLabel(p.last)}` : '아직 읽은 기록이 없어요'].filter(Boolean).join(' · ')}</div>
+      <div className="ref" style={{ margin: '2px 0 12px' }}>{[sel.login ? `아이디 ${sel.login}` : sel.role === 'super' ? '' : '예전 계정', sel.hide && sel.id !== me ? '날마다 기록은 숨김' : p.last ? `마지막으로 읽은 때 ${dayLabel(p.last)}` : '아직 읽은 기록이 없어요'].filter(Boolean).join(' · ')}</div>
       <div className="card"><ProgressView p={p} /></div>
       {canManage(sel) && actions(sel)}
     </Sheet>)
@@ -404,7 +397,7 @@ export function GroupSheet({ onClose, toast, openAccount }: { onClose: () => voi
     <div className="mglist">{members.map(m => { const open = openM === m.id
       return (<div key={m.id} className={'mgrow' + (open ? ' open' : '')}>
         <button onClick={() => { setConfirm(null); setOpenM(open ? null : m.id) }} disabled={!canManage(m)} aria-expanded={open}>
-          <span><b>{m.nickname}<RoleBadge r={m.role} /></b><small>{m.id === me ? '나' : [m.login || (m.role === 'super' ? '' : '예전 계정'), isSuper && m.td ? '통독' : ''].filter(Boolean).join(' · ')}</small></span>{canManage(m) && <i aria-hidden="true">{open ? '⌃' : '⌄'}</i>}</button>
+          <span><b>{m.nickname}<RoleBadge r={m.role} /></b><small>{m.id === me ? '나' : m.login || (m.role === 'super' ? '' : '예전 계정')}</small></span>{canManage(m) && <i aria-hidden="true">{open ? '⌃' : '⌄'}</i>}</button>
         {open && actions(m)}
       </div>) })}</div>
   </Sheet>)

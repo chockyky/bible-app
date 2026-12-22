@@ -33,7 +33,7 @@
 - 실행 순서와 각 파일의 설명은 README의 "Supabase" 부분과 각 파일 첫 줄 주석에 있어요.
 - 권한:
   - 멤버는 `profiles`에서 `nickname`만 직접 고칠 수 있어요.
-  - 나머지 값은 `security definer` 함수(RPC)로만 바꿔요. 예: `set_admin`, `set_hide_log`, `set_tongdok`, `rename_me`.
+  - 나머지 값은 `security definer` 함수(RPC)로만 바꿔요. 예: `set_admin`, `set_hide_log`, `set_memory`, `rename_me`.
 - 로그인 방식:
   - 이름으로 로그인해요. 아이디는 성의 영어 표기에 번호를 붙여요(예: kim1).
   - 이메일은 `{아이디}@hakjang.kr`로 만들어요.
@@ -48,7 +48,7 @@
   - `src/components/`: 화면별 컴포넌트 (`Cloud.tsx` = 로그인·내 정보·그룹, `Tongdok.tsx` = 통독)
   - `src/lib/`: 데이터와 로직 (`sync.ts` = 로그인·동기화, `plan*.ts` = 통독, `model.ts` = 설정·기록)
   - `public/bible`, `public/timings`: 본문 데이터, 절마다 음성이 시작하는 시간
-- 기기 안에만 두는 설정은 localStorage의 `md.*` 키에 저장해요. 예: TV 모드 `md.tv`, 통독 탭 권한 기억 `md.tdOk`.
+- 기기 안에만 두는 설정은 localStorage의 `md.*` 키에 저장해요. 예: TV 모드 `md.tv`.
 
 ## 확인하는 방법
 ```bash
