@@ -1,7 +1,7 @@
 // 학장교회: 이름 → 아이디 앞부분(성의 영어 표기), 읽기 진도(장 · 구약 · 신약 · 책별)
 import { BOOKS } from '../data/books'
 import { VCOUNT } from '../data/vcount'
-import { logs } from './model'
+import { roundLogs, type LogItem } from './model'
 
 // ---------- 성 → 영어 ----------
 const SURNAME: Record<string, string> = {
@@ -50,10 +50,10 @@ export function progressFrom(rows: { b: number; c: number; n: number; last?: num
   for (const r of rows) { if (isRead(r.b, r.c, r.n)) books[r.b - 1]++; if (r.last && r.last > last) last = r.last }
   return { books, last }
 }
-/** 내 기록으로 (읽기·듣기·필사·낭독을 모두 합쳐서) */
-export function myProgress(): Progress {
+/** 내 기록으로 (읽기·듣기·필사·낭독을 모두 합쳐서). 따로 정하지 않으면 지금 1독의 기록 */
+export function myProgress(list: LogItem[] = roundLogs()): Progress {
   const m = new Map<string, { b: number; c: number; v: Set<number>; last: number }>()
-  for (const l of logs()) {
+  for (const l of list) {
     const k = l.b + ':' + l.c; let e = m.get(k); if (!e) m.set(k, e = { b: l.b, c: l.c, v: new Set(), last: 0 })
     l.verses.forEach(v => e!.v.add(v)); e.last = Math.max(e.last, l.end)
   }

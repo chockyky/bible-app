@@ -740,6 +740,10 @@ select.field{appearance:auto;width:100%}
 .permode .mk{font:700 12px var(--ui);color:var(--mc)}
 .permode .mk::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--mc);margin-right:5px;vertical-align:1px}
 .permode b{font:700 17px var(--ui);font-variant-numeric:tabular-nums}
+.years{margin:0 0 4px}
+.years .chip{min-height:40px;padding:6px 14px}
+.years .chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:700}
+.since{font-weight:500;color:var(--muted)}
 .resetbox{margin:22px 0 6px;display:grid;justify-items:center}
 .resetbox .card{width:100%;font:14px/1.6 var(--ui)}
 /* 기록 날짜별: 날짜마다 요약 한 장, 누르면 방식별 */

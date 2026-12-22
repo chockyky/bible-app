@@ -115,15 +115,24 @@ export function applyTheme(t = settings().theme) {
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#141615' : '#fbfbfa')
 }
 
-/** 기록 모두 지우기: 읽기·듣기·필사·낭독 기록과 읽기·낭독 체크 표시 */
-export function resetRecords() {
-  removeMany([...all('log').map(i => ['log', i.key] as ['log', string]), ...all('set').filter(i => /^(rd|rc):/.test(i.key)).map(i => ['set', i.key] as ['set', string])])
-  live = null
+// ---------- 1독 (말씀 진도를 어디부터 셀지) ----------
+/** 지금 1독을 시작한 때 (0 = 처음부터). 기록은 지우지 않고, 이때부터의 기록만 말씀 진도로 세요 */
+let roundV = -1, roundC = 0
+export const roundAt = () => {
+  const v = getVersion(); if (v !== roundV) { roundV = v; roundC = all<{ at: number }>('set').reduce((m, i) => i.key.startsWith('round:') ? Math.max(m, i.data.at || 0) : m, 0) }
+  return roundC
+}
+export const roundLogs = () => { const t = roundAt(); return t ? logs().filter(l => l.start >= t) : logs() }
+/** 새로 1독 시작: 진도를 0%부터 다시 세고, 읽기·낭독 체크 표시를 비워요 (기록·형광펜·메모·필사한 글은 그대로) */
+export function startRound() {
+  const at = Date.now(); live = null
+  removeMany(all('set').filter(i => /^(rd|rc):/.test(i.key)).map(i => ['set', i.key] as ['set', string]))
+  put('set', 'round:' + at, { at })
 }
 
 /** 방식(읽기·듣기·필사·낭독)마다 가장 최근에 멈춘 곳: 그 장과 마지막 절(0부터), 시각 */
 export function lastPlace(mode: Mode): { b: number; c: number; v: number; t: number } | null {
   let best: LogItem | null = null
-  for (const l of logs()) if (l.mode === mode && !l.reviewOf && l.verses.length && (!best || l.end > best.end)) best = l
+  for (const l of roundLogs()) if (l.mode === mode && !l.reviewOf && l.verses.length && (!best || l.end > best.end)) best = l
   return best ? { b: best.b, c: best.c, v: Math.max(...best.verses), t: best.end } : null
 }

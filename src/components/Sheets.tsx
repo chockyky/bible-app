@@ -1,13 +1,13 @@
 import { createPortal } from 'react-dom'
 import { Fragment, createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { BOOKS, bookName, loadBook, makeChapter, unit, type Chapter } from '../lib/bible'
-import { allHLs, deleteHL, deleteLog, resetRecords, hlText, logs, pal, saveSettings, settings, updateHL, type HLItem, type LogItem, type Mode } from '../lib/model'
+import { allHLs, deleteHL, deleteLog, startRound, roundAt, roundLogs, hlText, logs, pal, saveSettings, settings, updateHL, type HLItem, type LogItem, type Mode } from '../lib/model'
 import { DictBody } from './Dict'
 import { tut } from '../lib/tut'
 import { copyText } from '../lib/clip'
 import { BibleSearch } from './Search'
 import { VCOUNT } from '../data/vcount'
-import { myProgress } from '../lib/church'
+import { ALL_CH, myProgress, sum } from '../lib/church'
 import { ProgressView } from './Progress'
 
 /** On PC the same screens render inside the right-hand panel instead of a bottom sheet. */
@@ -362,7 +362,7 @@ export function LogSheet({ onClose, onOpen }: { onClose: () => void; onOpen: (l:
       <button role="tab" aria-selected={tab === 'day'} onClick={() => setTab('day')}>날짜별</button>
       <button role="tab" aria-selected={tab === 'all'} onClick={() => { finish(); setTab('all') }}>전체</button>
     </div>
-    {tab === 'all' ? <AllRecords onReset={() => redraw(n => n + 1)} /> : <>
+    {tab === 'all' ? <AllRecords onRound={() => redraw(n => n + 1)} /> : <>
     {!list.length && <p className="empty">아직 기록이 없어요. 읽거나 듣거나 필사·낭독하면 여기에 하루 단위로 쌓여요. 날짜를 누르면 읽음·들음·필사·낭독을 자세히 볼 수 있어요.</p>}
     {edit && list.length > 0 && <div className="selbar">
       <button className="chip" onClick={() => { setSel(sel.size === list.length ? new Set() : new Set(list.map(l => l.id))); setConfirm(false) }}>{sel.size === list.length ? '선택 해제' : '전체 선택'}</button>
@@ -395,22 +395,26 @@ export function LogSheet({ onClose, onOpen }: { onClose: () => void; onOpen: (l:
   </Sheet>)
 }
 
-/** 기록 → 전체: 나의 말씀 진도 (읽기·듣기·필사·낭독 모두), 방식별 장 수, 모두 지우기 */
-function AllRecords({ onReset }: { onReset: () => void }) {
-  const [ask, setAsk] = useState(0)
-  const p = myProgress(), ls = logs()
+/** 기록 → 전체: 지금 1독의 말씀 진도, 또는 고른 해에 읽은 것. 방식별 장 수, 새로 1독 시작 */
+function AllRecords({ onRound }: { onRound: () => void }) {
+  const [ask, setAsk] = useState(false)
+  const [year, setYear] = useState(0)   // 0 = 지금 1독
+  const all = logs(), at = roundAt(), years = [...new Set(all.map(l => new Date(l.start).getFullYear()))].sort((a, b) => b - a)
+  const ls = year ? all.filter(l => new Date(l.start).getFullYear() === year) : roundLogs()
+  const p = myProgress(ls), full = !year && sum(p.books) >= ALL_CH, from = new Date(at)
   const per = MODES.map(m => [m, new Set(ls.filter(l => l.mode === m).map(l => l.b * 1000 + l.c)).size] as const)
   return (<>
-    <div className="sub">나의 말씀 진도</div>
+    {years.length > 0 && <div className="chips years" role="group" aria-label="볼 기간">{[0, ...years].map(y => <button key={y} className="chip" aria-pressed={year === y} onClick={() => { setYear(y); setAsk(false) }}>{y ? `${y}년` : '지금 1독'}</button>)}</div>}
+    <div className="sub">{year ? `${year}년에 읽은 말씀` : '나의 말씀 진도'}{!year && at > 0 && <small className="since"> · {from.getFullYear()}년 {from.getMonth() + 1}월 {from.getDate()}일부터</small>}</div>
     <div className="card"><ProgressView p={p} verb="마쳤어요" /></div>
     <p className="empty small" style={{ margin: '6px 2px 0' }}>읽기·듣기·필사·낭독을 모두 합쳐, 한 장의 90% 이상을 보면 그 장을 마친 걸로 세요.</p>
     <div className="sub">방식별로 함께한 장</div>
     <div className="card permode">{per.map(([m, n]) => <div key={m} style={{ ['--mc' as any]: `var(--m-${m})` }}><span className="mk">{MODE[m].k}</span><b>{n.toLocaleString()}장</b></div>)}</div>
-    <div className="resetbox">{ask === 0 ? <button className="linkbtn" onClick={() => setAsk(1)}>기록 모두 지우기</button>
-      : <div className="card"><p style={{ margin: '0 0 10px' }}>{ask === 1 ? '읽기·듣기·필사·낭독 기록과 체크 표시를 모두 지우고 처음부터 시작할까요? 형광펜·메모·필사한 글은 그대로 남아요.' : '정말 지울까요? 되돌릴 수 없어요. 관리자가 보는 내 진도도 0%가 돼요.'}</p>
-        <div className="row" style={{ marginTop: 0 }}><button className="chip" onClick={() => setAsk(0)}>아니요</button>
-          <button className={'btn danger' + (ask === 2 ? ' sure' : '')} onClick={() => { if (ask === 1) { setAsk(2); return } resetRecords(); setAsk(0); onReset() }}>{ask === 1 ? '지우기' : '정말 모두 지우기'}</button></div></div>}
-    </div>
+    {!year && ls.length > 0 && <div className="resetbox">{!ask ? <button className={full ? 'btn wide big' : 'linkbtn'} onClick={() => setAsk(true)}>새로 1독 시작</button>
+      : <div className="card"><p style={{ margin: '0 0 10px' }}>말씀 진도를 0%부터 다시 셀까요? <b>지금까지의 기록은 지워지지 않고</b>, 날짜별과 해마다 보기에 그대로 남아요. 읽기·낭독 체크 표시는 비워져요.</p>
+        <div className="row" style={{ marginTop: 0 }}><button className="chip" onClick={() => setAsk(false)}>아니요</button>
+          <button className="btn" onClick={() => { startRound(); setAsk(false); onRound() }}>새로 시작</button></div></div>}
+    </div>}
   </>)
 }
 
@@ -419,7 +423,7 @@ export function BookPicker({ cur, onClose, onPick, onGoVerse, startBook }: { cur
   const [b, setB] = useState<number | null>(startBook ?? null)
   const [searching, setSearching] = useState(false)
   const done = new Map<string, Set<string>>()
-  logs().forEach(l => { const k = `${l.b}:${l.c}`; if (!done.has(k)) done.set(k, new Set()); done.get(k)!.add(l.mode) })
+  roundLogs().forEach(l => { const k = `${l.b}:${l.c}`; if (!done.has(k)) done.set(k, new Set()); done.get(k)!.add(l.mode) })
   if (b) {
     const bk = BOOKS[b - 1]
     return (<Sheet onClose={onClose}>
