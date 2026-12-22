@@ -19,7 +19,7 @@ import { FontButton, usePinchFont } from './components/FontControl'
 import { applyFont } from './lib/fonts'
 import { IcBook, IcCal, IcDown, IcHistory, IcLeft, IcMarker, IcMemory, IcRight, IcSearch, IcUser, IcUsers } from './components/Icons'
 import { BibleSearch } from './components/Search'
-import { MemoryPage } from './components/Memory'
+import { MemoryNag, MemoryPage } from './components/Memory'
 import Tongdok, { liveViews, nextLabel, type TdFocus, type TdOpen } from './components/Tongdok'
 import { pieces, rangeText, type Piece, type Plan } from './lib/plans.ts'
 import { loadPlans, verseIdx, idxOf } from './lib/planload'
@@ -42,8 +42,8 @@ const fmt = (x: number) => { x = Math.max(0, Math.floor(x || 0)); return Math.fl
 export default function App() {
   const ver = useSyncExternalStore(subscribe, getVersion)
   const s = settings()
-  const tdOn = s.tongdok   // 통독 탭은 내 정보에서 켠 사람에게만 보여요
-  const leftTabs = tdOn ? LEFT_TABS : LEFT_TABS.filter(x => x.k !== 'tongdok')
+  const tdOn = s.tongdok, colOn = s.collect   // 통독·모아보기 탭은 내 정보에서 켠 사람에게만 보여요
+  const leftTabs = LEFT_TABS.filter(x => (x.k !== 'tongdok' || tdOn) && (x.k !== 'collect' || colOn))
   const [pos, setPos] = useState(s.pos)
   const [mode, setModeState] = useState<Mode>(s.mode)
   const [ch, setCh] = useState<Chapter | null>(null)
@@ -55,6 +55,7 @@ export default function App() {
   useEffect(() => { if (!loadErr) return; const f = () => setRetry(r => r + 1); addEventListener('online', f); return () => removeEventListener('online', f) }, [loadErr])
   const [sheet, setSheet] = useState<SheetKind>(null)
   const [menuH, setMenuH] = useState<HLItem | null>(null)
+  const [nameNag, setNameNag] = useState(false)   // 이름 바꾸기 창이 떠 있는지 (암송 알림과 겹치지 않게)
   const [review, setReview] = useState<Review | null>(null)
   const [td, setTdState] = useState<{ plan: Plan; runId: string; day: number } | null>(null)   // 통독으로 읽는 중인 날
   const [tdFocus, setTdFocus] = useState<TdFocus | null>(null)
@@ -88,6 +89,8 @@ export default function App() {
   // PC·태블릿: 왼쪽 = 메뉴 막대 + 펼침 패널 (성경 목록·기록·그룹·모아보기·통독·내 정보), 오른쪽은 본문만
   const [left, setLeftState] = useState<LeftTab | null>(() => (lsGet('md.left', '') || null) as LeftTab | null)
   const setLeft = (k: LeftTab | null) => { setLeftState(k); lsSet('md.left', k || '') }
+  // 모아보기를 끄면 열려 있던 화면을 닫아요 (형광펜·메모는 그대로)
+  useEffect(() => { if (colOn) return; setSheet(k => k === 'collect' ? null : k); if (left === 'collect') setLeft(null) }, [colOn, left])
   // 통독을 끄면 열려 있던 통독 화면·통독 읽기를 닫아요 (진도는 그대로 둬요)
   useEffect(() => {
     if (tdOn) return
@@ -101,12 +104,12 @@ export default function App() {
   }
   const toastT = useRef<number>(0)
   const [liveFs, setLiveFs] = useState<number | null>(null)   // 글자 크기를 바꾸는 동안의 임시 크기
-  // 휴대폰: 옆으로 밀면 탭 이동 (성경 → 기록 → 그룹 → 모아보기 → 암송 → 내 정보)
+  // 휴대폰: 옆으로 밀면 탭 이동 (성경 → 기록 → 그룹 → [모아보기] → 암송 → [통독] → 내 정보)
   // 화면 어디서든 오른쪽으로 끌면 앞 탭, 왼쪽으로 끌면 다음 탭.
   // 끄는 동안 화면이 손가락을 따라오고, 아래 탭 막대의 표시도 함께 움직여요.
   const [swDir, setSwDir] = useState<'' | 'l' | 'r'>('')
   const tabRef = useRef<HTMLElement>(null), indRef = useRef<HTMLElement>(null)
-  const TAB_ORDER: SheetKind[] = [null, 'log', 'group', 'collect', 'memory', ...(tdOn ? ['tongdok' as const] : []), 'account']
+  const TAB_ORDER: SheetKind[] = [null, 'log', 'group', ...(colOn ? ['collect' as const] : []), 'memory', ...(tdOn ? ['tongdok' as const] : []), 'account']
   const tabIdx = sheet === 'books' || sheet === 'search' ? 0 : TAB_ORDER.indexOf(sheet)
   /** 탭 막대 표시를 pos(0~4, 소수도 돼요) 자리로 */
   const placeInd = (pos: number, anim: boolean) => {
@@ -177,7 +180,7 @@ export default function App() {
       document.removeEventListener('touchstart', ts); document.removeEventListener('touchmove', tm)
       document.removeEventListener('touchend', te); document.removeEventListener('touchcancel', tc)
     }
-  }, [wide, tv, sheet, menuH, tdOn])
+  }, [wide, tv, sheet, menuH, tdOn, colOn])
   useEffect(() => { if (!swDir) return; const t = setTimeout(() => setSwDir(''), 300); return () => clearTimeout(t) }, [swDir, sheet])
   // 이어서 하기: 읽기·듣기·필사·낭독마다 지난번에 멈춘 곳을 따로 기억해요 (기록에서 찾아요)
   type Resume = { mode: Mode; b: number; c: number; v: number; t: number; nb: number; nc: number; nv: number }
@@ -630,7 +633,7 @@ export default function App() {
         {sheet === 'memory' && <MemoryPage ver={ver} onGo={goSearch} openAccount={() => setSheet('account')} />}
         {sheet === 'tongdok' && tdOn && <Tongdok ver={ver} toast={toast} onOpen={openTd} focus={tdFocus} onFocusUsed={() => setTdFocus(null)} />}
         {sheet === 'log' && <LogSheet onClose={() => setSheet(null)} onOpen={l => startReview(l, 'read')} />}
-        {sheet === 'collect' && <CollectPanel onGo={goFlash} ver={ver} toast={toast} />}
+        {sheet === 'collect' && colOn && <CollectPanel onGo={goFlash} ver={ver} toast={toast} />}
         {sheet === 'group' && <GroupSheet onClose={() => setSheet(null)} toast={toast} openAccount={() => setSheet('account')} />}
         {sheet === 'account' && <AccountSheet onClose={() => setSheet(null)} toast={toast} onTutorial={startTutorial} onTv={() => setTv(true)} />}
       </InPanel.Provider>
@@ -657,7 +660,7 @@ export default function App() {
       <button aria-current={!page} onClick={() => setSheet(null)}><IcBook />성경</button>
       <button aria-current={sheet === 'log'} onClick={() => setSheet('log')}><IcHistory />기록</button>
       <button aria-current={sheet === 'group'} onClick={() => setSheet('group')}><IcUsers />그룹</button>
-      <button aria-current={sheet === 'collect'} onClick={() => setSheet('collect')}><IcMarker />모아보기</button>
+      {colOn && <button aria-current={sheet === 'collect'} onClick={() => setSheet('collect')}><IcMarker />모아보기</button>}
       <button aria-current={sheet === 'memory'} onClick={() => setSheet('memory')}><IcMemory />암송</button>
       {tdOn && <button aria-current={sheet === 'tongdok'} onClick={() => setSheet('tongdok')}><IcCal />통독</button>}
       <button aria-current={sheet === 'account'} onClick={() => setSheet('account')}><IcUser />내 정보</button>
@@ -674,7 +677,7 @@ export default function App() {
         {left === 'memory' && <MemoryPage ver={ver} onGo={goSearch} openAccount={() => setLeft('account')} />}
         {left === 'tongdok' && tdOn && <Tongdok ver={ver} toast={toast} onOpen={openTd} focus={tdFocus} onFocusUsed={() => setTdFocus(null)} />}
         {left === 'log' && <LogSheet onClose={() => {}} onOpen={l => startReview(l, 'read')} />}
-        {left === 'collect' && <CollectPanel onGo={goFlash} ver={ver} toast={toast} />}
+        {left === 'collect' && colOn && <CollectPanel onGo={goFlash} ver={ver} toast={toast} />}
         {left === 'group' && <GroupSheet onClose={() => {}} toast={toast} openAccount={() => setLeft('account')} />}
         {left === 'account' && <AccountSheet onClose={() => {}} toast={toast} onTutorial={startTutorial} onTv={() => setTv(true)} />}
       </InPanel.Provider></div>
@@ -683,7 +686,8 @@ export default function App() {
     {menuH && <HLMenu key={menuH.id} ch={ch} h={menuH} toast={toast} onClose={() => setMenuH(null)} onDict={() => { setSheet({ dict: menuH }); setMenuH(null) }} onMemo={() => { setSheet({ memo: menuH }); setMenuH(null) }} />}
     {sheet && typeof sheet === 'object' && 'memo' in sheet && <MemoSheet ch={ch} h={sheet.memo} toast={toast} onClose={() => setSheet(null)} />}
     {sheet && typeof sheet === 'object' && 'dict' in sheet && <DictSheet ch={ch} h={sheet.dict} onClose={() => setSheet(null)} onGo={goFlash} />}
-    {!gate && <NameNag toast={toast} hold={tutOn} />}
+    {!gate && <NameNag toast={toast} hold={tutOn} onShow={setNameNag} />}
+    {!gate && <MemoryNag ver={ver} hold={tutOn || nameNag || tv || !au.current.paused || sheet === 'memory' || (wide && left === 'memory')} onGo={() => open('memory')} />}
     {tutOn && !gate && <Tutorial sheetOpen={!!(sheet && typeof sheet === 'object')} onClose={() => setTutOn(false)} />}
     {gate === 'install' && <InstallScreen toast={toast} onBrowse={setBrowse} />}
     {gate === 'auth' && <AuthScreen toast={toast} onBrowse={setBrowse} onDone={() => { let done = false; try { done = localStorage.getItem('md.tutDone') === '1' } catch { /* */ } if (!done) setTimeout(startTutorial, 300) }} />}

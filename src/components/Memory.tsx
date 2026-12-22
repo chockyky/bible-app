@@ -50,6 +50,38 @@ export function MemoryPage({ ver: _ver, onGo, openAccount }: { ver: number; onGo
   </div>)
 }
 
+const AWAY = 5 * 60e3   // 잠깐 다른 앱을 보고 온 것은 '다시 들어온 것'으로 치지 않아요
+/** 앱에 들어올 때마다: 이번 주 말씀을 아직 외웠다고 체크하지 않았으면 물어봐요 */
+export function MemoryNag({ ver: _ver, hold, onGo }: { ver: number; hold: boolean; onGo: () => void }) {
+  const st = useSyncExternalStore(syncSubscribe, syncState), uid = st.session?.user.id
+  const [at, setAt] = useState(0)   // 들어온 때 (0 = 앱을 새로 엶)
+  const [later, setLater] = useState(false), [list, setList] = useState<MV[] | null>(null)
+  const [slow, setSlow] = useState(false)   // 서버가 늦거나 인터넷이 없으면 기기에 있는 것으로 물어요
+  useEffect(() => {
+    let left = 0
+    const f = () => { if (document.hidden) left = Date.now(); else if (left && Date.now() - left >= AWAY) { setAt(Date.now()); setLater(false) } }
+    document.addEventListener('visibilitychange', f); return () => document.removeEventListener('visibilitychange', f)
+  }, [])
+  useEffect(() => {
+    setList(null); setSlow(false); if (!uid) return
+    let on = true; const t = window.setTimeout(() => setSlow(true), 4000)
+    loadVerses().then(l => { if (on) setList(l) }, e => { if (on) setList(e.message === 'sql' ? [] : savedVerses()) })
+    return () => { on = false; clearTimeout(t) }
+  }, [uid, at])
+  // 다른 기기에서 이미 체크했을 수 있어서, 동기화가 끝난 뒤에(또는 4초 뒤에) 물어요
+  const synced = st.lastSync > at || st.status === 'error' || slow
+  const m = uid && synced && (list ?? (slow ? savedVerses() : null))?.find(x => x.week === weekOf(seoulToday()))
+  if (!m || later || hold || memorized(m)) return null
+  return (<>
+    <div className="fscrim" onClick={() => setLater(true)} />
+    <div className="nag card" role="dialog" aria-modal="true" aria-label="이번 주 암송">
+      <b>이번 주 말씀을 암송하시겠어요?</b>
+      <span>{mvRef(m)}</span>
+      <div className="row"><button className="btn ghost" onClick={() => setLater(true)}>나중에</button><button className="btn" onClick={() => { setLater(true); onGo() }}>암송하기</button></div>
+    </div>
+  </>)
+}
+
 /** 관리자: 그 주 말씀을 정하고, 누가 외웠는지 봐요 */
 export function MemoryCheck({ members, toast }: { members: { id: string; nickname: string }[]; toast: (m: string) => void }) {
   const cur = weekOf(seoulToday())

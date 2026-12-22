@@ -128,6 +128,8 @@ export function AccountSheet({ onClose, toast, onTutorial, onTv }: { onClose: ()
     <div className="seg small">{([['light', '밝게'], ['dark', '어둡게']] as const).map(([k, t]) => <button key={k} aria-pressed={th === k} onClick={() => saveSettings({ theme: k })}>{t}</button>)}</div></div>
     <div className="card thcard"><span><b>이어서 읽기</b><small>앱을 열 때 "이전에 읽은 곳부터 읽을까요?" 물어봐요</small></span>
       <label className="sw"><input type="checkbox" checked={settings().askResume} onChange={e => saveSettings({ askResume: e.target.checked })} aria-label="이어서 읽기 물어보기" /><span className="swk" /></label></div>
+    <div className="card thcard"><span><b>모아보기</b><small>칠한 형광펜과 메모를 한곳에서 봐요. 켜면 모아보기 탭이 생겨요</small></span>
+      <label className="sw"><input type="checkbox" checked={settings().collect} onChange={e => saveSettings({ collect: e.target.checked })} aria-label="모아보기 탭 보이기" /><span className="swk" /></label></div>
     <div className="card thcard"><span><b>통독</b><small>날마다 정해진 분량을 읽어요. 켜면 통독 탭이 생겨요</small></span>
       <label className="sw"><input type="checkbox" checked={settings().tongdok} onChange={e => saveSettings({ tongdok: e.target.checked })} aria-label="통독 탭 보이기" /><span className="swk" /></label></div>
     <AudioCard toast={toast} />
@@ -199,7 +201,7 @@ function RenameForm({ toast, onDone }: { toast: (m: string) => void; onDone: (na
 }
 
 /** 앱을 열 때: 숫자 같은 이름이면 실제 이름으로 바꾸라고 알려요 (나중에 → 다음에 열 때 다시) */
-export function NameNag({ toast, hold }: { toast: (m: string) => void; hold?: boolean }) {
+export function NameNag({ toast, hold, onShow }: { toast: (m: string) => void; hold?: boolean; onShow?: (on: boolean) => void }) {
   const st = useSync()
   const [nick, setNick] = useState<string | null>(null), [later, setLater] = useState(false)
   const uid = st.session?.user.id, hak = !!loginOf(st.session?.user.email)
@@ -207,7 +209,9 @@ export function NameNag({ toast, hold }: { toast: (m: string) => void; hold?: bo
     setNick(null); if (!uid || !hak || !sb) return
     sb.from('profiles').select('nickname').eq('id', uid).maybeSingle().then(({ data }) => setNick((data as { nickname: string } | null)?.nickname ?? null))
   }, [uid, hak])
-  if (later || hold || nick === null || !needsName(nick)) return null
+  const show = !(later || hold || nick === null || !needsName(nick))
+  useEffect(() => { onShow?.(show) }, [show])
+  if (!show) return null
   return (<>
     <div className="fscrim" onClick={() => setLater(true)} />
     <div className="nag card" role="dialog" aria-modal="true" aria-label="이름 바꾸기">

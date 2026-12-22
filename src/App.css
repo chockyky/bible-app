@@ -1,3 +1,6 @@
+:root{--sab:env(safe-area-inset-bottom,0px)}   /* 탭 막대 아래 여백 (기기가 알려 주는 홈 막대 자리) */
+/* 아이폰은 이 자리가 필요보다 길어서 26px(약 0.4cm) 줄여요. 안드로이드는 내비게이션 버튼에 가릴 수 있어 그대로 둬요 */
+@supports (-webkit-touch-callout:none){:root{--sab:max(min(env(safe-area-inset-bottom,0px),8px),calc(env(safe-area-inset-bottom,0px) - 26px));--tabx:min(env(safe-area-inset-bottom,0px),8px)}}   /* tabx: 끝 탭의 표시가 둥근 모서리에 잘리지 않게 */
 /* 학장교회성경읽기 — one reading column; floating highlight menu; bottom sheets; bottom tab bar */
 :root{
   --bg:#fbfbfa; --surface:#ffffff; --fg:#1c1e1d; --muted:#6b706d; --line:#e3e5e3;
@@ -82,7 +85,7 @@ textarea{width:100%;min-height:120px;font:15px/1.6 var(--ui);color:var(--fg);bac
 .palette label{display:flex;align-items:center;gap:10px;font-size:14px}
 .palette input{flex:1;min-width:0;font:15px var(--ui);color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px}
 .palette .mv{border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:8px;width:34px;height:34px;cursor:pointer}
-.toast{position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);
+.toast{position:fixed;left:50%;bottom:calc(80px + var(--sab));transform:translateX(-50%);background:var(--fg);color:var(--bg);
   font:500 13px var(--ui);padding:9px 14px;border-radius:999px;z-index:40}
 .bar2{margin-top:8px;justify-content:space-between}
 .seg{display:inline-flex;background:color-mix(in srgb,var(--fg) 7%,transparent);border-radius:10px;padding:3px}
@@ -120,7 +123,7 @@ kbd{font:500 11px var(--ui);color:var(--muted);border:1px solid var(--line);bord
 /* 듣기 */
 .seg.small button{padding:4px 12px;font-size:13px}
 .seg button[aria-pressed="true"]{background:var(--surface);color:var(--fg);box-shadow:0 1px 3px rgba(0,0,0,.12)}
-#player{position:fixed;left:0;right:0;bottom:calc(58px + env(safe-area-inset-bottom,0px));z-index:15;background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -4px 18px rgba(0,0,0,.08);
+#player{position:fixed;left:0;right:0;bottom:calc(58px + var(--sab));z-index:15;background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -4px 18px rgba(0,0,0,.08);
   padding-top:10px;padding-bottom:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .pin{max-width:640px;margin:0 auto;display:grid;gap:6px}
 .ptop{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -170,7 +173,7 @@ kbd{font:500 11px var(--ui);color:var(--muted);border:1px solid var(--line);bord
 .pill:disabled{opacity:.35;cursor:default}
 .chnav{display:flex;justify-content:space-between;gap:10px;margin-top:28px}
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:16;background:var(--surface);border-top:1px solid var(--line);display:flex;justify-content:space-around;
-  padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+  padding-bottom:var(--sab);padding-left:max(var(--tabx,0px),env(safe-area-inset-left,0px));padding-right:max(var(--tabx,0px),env(safe-area-inset-right,0px))}
 .tabbar button{flex:1;max-width:120px;height:58px;border:0;background:none;color:var(--muted);font:500 11px var(--ui);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer}
 .tabbar button span{font-size:19px;line-height:1;filter:grayscale(1);opacity:.75}
 .tabbar button[aria-current="true"]{color:var(--fg);font-weight:700}
@@ -477,7 +480,7 @@ header.hid{transform:translateY(calc(-100% - env(safe-area-inset-top,0px)));box-
 .gskip{justify-self:center;margin-top:4px}
 .linkbtn{border:0;background:none;color:var(--muted);font:500 13px var(--ui);text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:4px}
 /* 사용법 카드 */
-.tut{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(72px + env(safe-area-inset-bottom,0px));z-index:45;width:min(440px,calc(100vw - 24px));
+.tut{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(72px + var(--sab));z-index:45;width:min(440px,calc(100vw - 24px));
   background:var(--surface);border:2px solid var(--accent);border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.2);padding:12px 14px}
 .tut.top{bottom:auto;top:calc(10px + env(safe-area-inset-top,0px))}
 .tut b{font:700 16px var(--ui);display:block;margin:2px 0}
@@ -804,13 +807,13 @@ select.field{appearance:auto;width:100%}
 .lastmark::before,.lastmark::after{content:"";flex:1;border-top:2px dashed currentColor;opacity:.55}
 .lastmark span{white-space:nowrap}
 /* 이어서 하기 물음 */
-.resume{position:fixed;left:12px;right:12px;bottom:calc(70px + env(safe-area-inset-bottom,0px));z-index:17;display:grid;gap:4px;background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--mc);border-radius:14px;padding:14px 16px;box-shadow:0 8px 28px rgba(0,0,0,.16);animation:rsin .25s ease-out}
+.resume{position:fixed;left:12px;right:12px;bottom:calc(70px + var(--sab));z-index:17;display:grid;gap:4px;background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--mc);border-radius:14px;padding:14px 16px;box-shadow:0 8px 28px rgba(0,0,0,.16);animation:rsin .25s ease-out}
 .resume b{font:700 17px var(--ui)}
 .resume .rs1{font:500 14px var(--ui);color:var(--muted)}
 .resume .rs2{font:700 15px var(--ui);color:var(--mc)}
 .resume .row{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
 .resume .row .btn{min-height:44px;padding:0 18px;font-size:15px}
-.app.listening .resume{bottom:calc(70px + var(--plh,128px) + env(safe-area-inset-bottom,0px))}
+.app.listening .resume{bottom:calc(70px + var(--plh,128px) + var(--sab))}
 @keyframes rsin{from{transform:translateY(16px);opacity:0}}
 @media (min-width:1100px){ .resume{left:auto;right:calc(var(--sw,0px) + 24px);bottom:24px;width:420px} .app.listening .resume{bottom:calc(24px + var(--plh,128px))} }
 /* 모아보기: 더 잘 보이게 */
