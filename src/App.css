@@ -10,13 +10,14 @@
   --m-read:#3d6fd1; --m-listen:#2f8a6a; --m-pilsa:#8650d0; --m-recite:#c0592b;
   --read:"Gowun Batang","Noto Serif KR",serif; --ui:"Noto Sans KR",system-ui,sans-serif;
 }
+/* 어두운 화면의 형광펜은 불투명한 어두운 색: 갤럭시 브라우저가 밝은(반투명) 배경색을 한 번 더 어둡게 바꿔서 거의 안 보였어요 */
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#141615; --surface:#1e2120; --fg:#e6e8e6; --muted:#9aa09c; --line:#2e3230; --verse:#ff8a7e; --accent:#8fc7b5; --shadow:0 6px 24px rgba(0,0,0,.5);
-  --hl-yellow:rgba(255,206,51,.30); --hl-pink:rgba(255,120,150,.28); --hl-green:rgba(90,200,120,.26); --hl-blue:rgba(90,160,255,.28); --hl-purple:rgba(170,120,255,.28);
+  --hl-yellow:#5a4d1e; --hl-pink:#563139; --hl-green:#26442f; --hl-blue:#283d57; --hl-purple:#3e3157; --hl-orange:#644222;
   color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#141615; --surface:#1e2120; --fg:#e6e8e6; --muted:#9aa09c; --line:#2e3230; --verse:#ff8a7e; --accent:#8fc7b5; --shadow:0 6px 24px rgba(0,0,0,.5);
-  --hl-yellow:rgba(255,206,51,.30); --hl-pink:rgba(255,120,150,.28); --hl-green:rgba(90,200,120,.26); --hl-blue:rgba(90,160,255,.28); --hl-purple:rgba(170,120,255,.28);
+  --hl-yellow:#5a4d1e; --hl-pink:#563139; --hl-green:#26442f; --hl-blue:#283d57; --hl-purple:#3e3157; --hl-orange:#644222;
   color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -600,7 +601,9 @@ header{padding-top:16px}
 .shit{display:grid;gap:2px;text-align:left;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--fg);padding:10px 2px;cursor:pointer;font:15px/1.65 var(--read)}
 .shit:hover{background:color-mix(in srgb,var(--fg) 4%,transparent)}
 .sref{font:700 12px var(--ui);color:var(--accent)}
-.stx mark{background:var(--hl-yellow);color:inherit;border-radius:3px;padding:0 1px}
+.stx mark{background:var(--find,var(--hl-yellow));color:var(--findfg,inherit);border-radius:3px;padding:0 1px}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--find:#75601a;--findfg:#ffe9a3}}
+:root[data-theme="dark"]{--find:#75601a;--findfg:#ffe9a3}
 .thcard{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;margin:12px 0 8px}
 .thcard span{display:grid;gap:2px}
 .thcard small{font:12px var(--ui);color:var(--muted)}
@@ -1044,6 +1047,9 @@ html.tvmode.nocur,html.tvmode.nocur *{cursor:none!important}
 @media (prefers-reduced-motion:no-preference){.tvmode .lcard.tvslide{animation:tvin .12s linear}@keyframes tvin{from{opacity:.55}}}
 /* TV 모드 색: 칠판 같은 중간 녹색 바탕 + 밝은 글자 (밝게·어둡게 설정과 상관없이) */
 :root.tvmode,:root.tvmode[data-theme]{--bg:#3f5e4d;--surface:#486a57;--fg:#eef4ec;--muted:#c3d4c7;--line:#5b7b69;--verse:#ffc09a;--accent:#bfe5cf;color-scheme:dark}
+/* TV 모드는 초록 바탕이라 형광펜을 전처럼 비치는 색으로 */
+:root.tvmode[data-theme="dark"]{--hl-yellow:rgba(255,206,51,.30); --hl-pink:rgba(255,120,150,.28); --hl-green:rgba(90,200,120,.26); --hl-blue:rgba(90,160,255,.28); --hl-purple:rgba(170,120,255,.28); --hl-orange:rgba(255,150,60,.34)}
+@media (prefers-color-scheme: dark){:root.tvmode:not([data-theme="light"]){--hl-yellow:rgba(255,206,51,.30); --hl-pink:rgba(255,120,150,.28); --hl-green:rgba(90,200,120,.26); --hl-blue:rgba(90,160,255,.28); --hl-purple:rgba(170,120,255,.28); --hl-orange:rgba(255,150,60,.34)}}
 :root.tvmode body{background:var(--bg)}
 /* TV 플레이어: 재생 버튼이 화면 한가운데 오게 (왼쪽 한 절씩·장 전체 | 가운데 버튼들 | 빈칸) */
 .tvmode .pin{display:grid;grid-template-columns:1fr auto 1fr;align-items:center}

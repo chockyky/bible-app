@@ -9,7 +9,8 @@ import PilsaView from './components/PilsaView'
 import ReciteView from './components/ReciteView'
 import { BookPicker, CollectPanel, DictSheet, HLMenu, InPanel, LogSheet, MemoSheet, MODE, dayLabel, hm, logRef } from './components/Sheets'
 import { AccountSheet, GroupSheet, NameNag, useSync } from './components/Cloud'
-import { cachedAudio, keepAudio } from './lib/audioCache'
+import { cachedAudio, dropAudio, keepAudio } from './lib/audioCache'
+import { useAwake } from './lib/awake'
 import { AuthScreen, InstallScreen, isMobile, isStandalone } from './components/Gate'
 import Tutorial from './components/Tutorial'
 import { tut } from './lib/tut'
@@ -277,12 +278,6 @@ export default function App() {
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#3f5e4d')
     setSheet(null); setLeft(null); setMenuH(null); setResume(null)
     if (settings().mode !== 'read' && settings().mode !== 'listen') setMode('read')
-    // 화면이 꺼지지 않게
-    let lock: { release: () => Promise<void> } | null = null, alive = true
-    const wake = () => (navigator as Navigator & { wakeLock?: { request: (t: 'screen') => Promise<{ release: () => Promise<void> }> } }).wakeLock?.request('screen')
-      .then(l => { if (alive) lock = l; else l.release().catch(() => {}) }).catch(() => {})
-    wake(); const vis = () => { if (!document.hidden) wake() }
-    document.addEventListener('visibilitychange', vis)
     // 마우스를 3초 안 움직이면 화살표를 숨겨요
     const root = document.documentElement; let t = 0
     const mv = () => { root.classList.remove('nocur'); clearTimeout(t); t = window.setTimeout(() => root.classList.add('nocur'), 3000) }
@@ -294,14 +289,15 @@ export default function App() {
       try { if (el.requestFullscreen) el.requestFullscreen().catch(() => {}); else el.webkitRequestFullscreen?.() } catch { /* */ }
     }
     addEventListener('pointerdown', fsOn, true); addEventListener('keydown', fsOn, true)
-    return () => { removeEventListener('pointerdown', fsOn, true); removeEventListener('keydown', fsOn, true); alive = false; lock?.release().catch(() => {}); document.removeEventListener('visibilitychange', vis); removeEventListener('pointermove', mv); clearTimeout(t); root.classList.remove('nocur') }
+    return () => { removeEventListener('pointerdown', fsOn, true); removeEventListener('keydown', fsOn, true); removeEventListener('pointermove', mv); clearTimeout(t); root.classList.remove('nocur') }
   }, [tv])   // eslint-disable-line react-hooks/exhaustive-deps
   const setMode = (m: Mode) => { setResume(null); if (m === 'listen') tut('mode:listen'); if (m === 'pilsa') tut('mode:pilsa'); if (m === 'recite') tut('mode:recite'); setMenuH(null); setModeState(m); saveSettings({ mode: m }); endLive(); if (m !== 'listen') au.current.pause(); if (review && !((m === 'read' && review.kind === 'read') || (m === 'pilsa' && review.kind === 'pilsa'))) setReview(null) }
 
   // ---------- audio ----------
-  const au = useRef<HTMLAudioElement>(new Audio())
+  const [player] = useState(() => new Audio()), au = useRef<HTMLAudioElement>(player)   // 재생기는 앱에서 하나만
   const [playing, setPlaying] = useState(-1)
   const [paused, setPaused] = useState(true)
+  useAwake(tv || !paused)   // 듣는 동안(과 TV 모드에서)은 화면이 저절로 꺼지지 않아요
   const [withRead, setWithRead] = useState(s.withRead)
   const [speed, setSpeed] = useState(s.speed)
   const [sleepAt, setSleepAt] = useState(0)
@@ -318,14 +314,25 @@ export default function App() {
     document.getElementById('v' + p.v)?.scrollIntoView({ block: 'center' })
   }
   useEffect(applySeek, [tm])
+  // 화면이 꺼져 있어도 다음 장으로 끊기지 않게: 듣는 동안 다음 장을 미리 받아 두고(nextA), 끝나는 그 자리에서 바로 이어 틀어요.
+  // (소리가 잠깐이라도 끊기면 휴대폰이 앱을 재워서 듣기가 멈춰요)
+  const speedRef = useRef(speed); speedRef.current = speed
+  const nextA = useRef<{ k: string; src: string } | null>(null), prepAt = useRef({ k: '', t: 0 }), handed = useRef('')
+  const setSrc = (k: string, src: string) => {
+    const a = au.current, old = a.src
+    a.preload = 'metadata'; a.dataset.k = k; a.src = src; a.playbackRate = speedRef.current
+    if (old !== src) dropAudio(old)
+    a.addEventListener('loadedmetadata', applySeek, { once: true })
+  }
   useEffect(() => {
     // 저장된 장이면 휴대폰 안의 파일로, 아니면 인터넷으로 (처음 재생할 때 통째로 받아 저장해요)
-    const a = au.current, url = audioUrl(pos.b, pos.c); let alive = true
+    const a = au.current, k = pos.b + ':' + pos.c, url = audioUrl(pos.b, pos.c), h = handed.current; let alive = true
     setPlaying(-1)   // 새 장 본문이 먼저 그려져도 앞 장의 절 번호를 쓰지 않게 바로 비워요
+    handed.current = ''
+    if (h === k && a.dataset.k === k) { autoplay.current = false; return }   // 앞 장이 끝나면서 이미 이어 틀었어요
     const start = (src: string) => {
-      if (!alive) return
-      a.preload = 'metadata'; a.dataset.k = pos.b + ':' + pos.c; a.src = src; a.playbackRate = speed; setPlaying(-1)
-      a.addEventListener('loadedmetadata', applySeek, { once: true })
+      if (!alive) { dropAudio(src); return }
+      setSrc(k, src); setPlaying(-1)
       if (autoplay.current) { autoplay.current = false; a.play().catch(() => {}) }
       else { busy.audio = false; setPaused(true) }   // 장을 바꾸면 음성은 멈춘 상태 (재생 버튼 모양도 맞춰요)
     }
@@ -333,9 +340,24 @@ export default function App() {
     return () => { alive = false }
   }, [pos.b, pos.c])
   useEffect(() => {
-    const a = au.current
+    const a = au.current, cur = pos.b + ':' + pos.c
+    /** 이 장이 끝나면 이어질 장 (통독 중에는 그날 범위 안에서만) */
+    const upNext = (): [number, number] | null => { const tn = tdNav.current; return tn ? tn.next && [tn.next.b, tn.next.c] : nextChapter(pos.b, pos.c) }
+    const prep = () => {
+      const n = upNext(), k = n?.join(':'), now = Date.now(); if (!n || !k || k === cur || nextA.current?.k === k || (prepAt.current.k === k && now - prepAt.current.t < 30000)) return
+      prepAt.current = { k, t: now }
+      const url = audioUrl(n[0], n[1])
+      loadBook(n[0]).catch(() => {}); loadTimings(n[0]).catch(() => {})
+      keepAudio(audioUrl(pos.b, pos.c)).then(() => keepAudio(url)).then(() => cachedAudio(url)).then(src => {
+        if (!src) return
+        if (prepAt.current.k !== k || nextA.current?.k === k || a.dataset.k === k) { dropAudio(src); return }
+        dropAudio(nextA.current?.src); nextA.current = { k, src }
+        const n2 = tdNav.current ? null : nextChapter(n[0], n[1]); if (n2) keepAudio(audioUrl(n2[0], n2[1]))   // 그다음 장도 저장해 둬요
+      })
+    }
     const tu = () => {
-      if (!tm || tmFor.current !== pos.b + ':' + pos.c) return   // 다음 장 시간표를 받는 중이면 앞 장 시간표로 기록하지 않아요
+      if (!tm || tmFor.current !== cur || a.dataset.k !== cur) return   // 다음 장 시간표를 받는 중이면 앞 장 시간표로 기록하지 않아요
+      if (!a.paused) prep()
       let i = -1; for (let k = 0; k < tm.s.length; k++) if (tm.s[k] <= a.currentTime + 0.05) i = k
       setPlaying(i)
       const tn = tdNav.current
@@ -343,14 +365,32 @@ export default function App() {
       if (!a.paused && i >= 0) track('listen', pos.b, pos.c, i)
       if (sleepAt && Date.now() >= sleepAt) { a.pause(); setSleepAt(0); toast('수면 타이머로 멈췄어요') }
     }
-    const pl = () => { busy.audio = true; setPaused(false); if (!a.src.startsWith('blob:')) keepAudio(audioUrl(pos.b, pos.c)) }, pa = () => { busy.audio = false; setPaused(true) }
+    const pl = () => { busy.audio = true; setPaused(false); if (!a.src.startsWith('blob:')) keepAudio(audioUrl(pos.b, pos.c)); prep() }, pa = () => { busy.audio = false; setPaused(true) }
     const en = () => {
+      const n = upNext(), k = n?.join(':')
+      if (n && k && k !== cur) {   // 화면을 그리기 전에 소리부터 이어요
+        const r = nextA.current?.k === k ? nextA.current.src : audioUrl(n[0], n[1])
+        if (nextA.current?.k === k) nextA.current = null
+        setSrc(k, r); handed.current = k; a.play().catch(() => {})
+      }
       const tn = tdNav.current   // 통독 중: 그날 범위 안에서만 다음 장으로, 끝나면 멈추고 완료를 물어요
       if (tn) { if (tn.next) goPieceRef.current(tn.next, true); else { a.pause(); setTdAsk('heard') } return }
-      const n = nextChapter(pos.b, pos.c); if (n) { autoplay.current = true; setPos({ b: n[0], c: n[1] }) } else toast('요한계시록까지 다 들었어요') }
-    const er = () => { if (mode === 'listen') toast('이 장의 음성을 불러오지 못했어요') }
-    a.addEventListener('timeupdate', tu); a.addEventListener('play', pl); a.addEventListener('pause', pa); a.addEventListener('ended', en); a.addEventListener('error', er)
-    return () => { a.removeEventListener('timeupdate', tu); a.removeEventListener('play', pl); a.removeEventListener('pause', pa); a.removeEventListener('ended', en); a.removeEventListener('error', er) }
+      if (n) { autoplay.current = true; setPos({ b: n[0], c: n[1] }) } else toast('요한계시록까지 다 들었어요') }
+    /** 듣는 중에 인터넷이 끊기면: 저장해 둔 파일로 듣던 자리부터 이어요 */
+    const recover = (fail: () => void) => {
+      const k = a.dataset.k, t = a.currentTime, on = !a.paused, [b, c] = (k || '').split(':').map(Number)
+      if (!b || a.src.startsWith('blob:')) { fail(); return }
+      cachedAudio(audioUrl(b, c)).then(src => {
+        if (!src) { fail(); return }
+        if (a.dataset.k !== k || a.src.startsWith('blob:')) { dropAudio(src); return }
+        setSrc(k!, src); if (t > 0) a.addEventListener('loadedmetadata', () => { a.currentTime = t }, { once: true })
+        if (on) a.play().catch(() => {})
+      })
+    }
+    const er = () => recover(() => { if (mode === 'listen') toast('이 장의 음성을 불러오지 못했어요') })
+    const wa = () => { if (a.currentTime > 0 && !a.paused && !a.seeking) recover(() => {}) }
+    a.addEventListener('timeupdate', tu); a.addEventListener('play', pl); a.addEventListener('pause', pa); a.addEventListener('ended', en); a.addEventListener('error', er); a.addEventListener('waiting', wa)
+    return () => { a.removeEventListener('timeupdate', tu); a.removeEventListener('play', pl); a.removeEventListener('pause', pa); a.removeEventListener('ended', en); a.removeEventListener('error', er); a.removeEventListener('waiting', wa) }
   }, [tm, pos, sleepAt, mode, toast])
   useEffect(() => {
     try {

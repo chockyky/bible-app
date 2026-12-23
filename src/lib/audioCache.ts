@@ -7,24 +7,28 @@ const saveMeta = (m: Meta) => { try { localStorage.setItem(META, JSON.stringify(
 const touch = (url: string) => { const m = meta(); m[url] = Date.now(); saveMeta(m) }
 const ok = () => typeof caches !== 'undefined'
 
-let lastBlob = ''
-/** 저장돼 있으면 재생할 주소(blob:), 없으면 null */
+/** 저장돼 있으면 재생할 주소(blob:), 없으면 null. 다 쓴 주소는 dropAudio로 놓아줘요 */
 export async function cachedAudio(url: string): Promise<string | null> {
   if (!ok()) return null
   try {
     const r = await (await caches.open(CACHE)).match(url); if (!r) return null
     const b = URL.createObjectURL(await r.blob())
-    if (lastBlob) URL.revokeObjectURL(lastBlob); lastBlob = b
     touch(url); return b
   } catch { return null }
 }
 
-const busy = new Set<string>()
+export const dropAudio = (src?: string | null) => { if (src?.startsWith('blob:')) URL.revokeObjectURL(src) }
+
+const busy = new Map<string, Promise<void>>()
 let asked = false
-/** 지금 듣는 장을 통째로 받아 저장 (재생은 그대로 이어져요) */
-export async function keepAudio(url: string) {
-  if (!ok() || busy.has(url)) return
-  busy.add(url)
+/** 장을 통째로 받아 저장 (재생은 그대로 이어져요). 이미 받는 중이면 그것이 끝날 때까지 기다려요 */
+export function keepAudio(url: string): Promise<void> {
+  if (!ok()) return Promise.resolve()
+  let p = busy.get(url)
+  if (!p) busy.set(url, p = keep(url))
+  return p
+}
+async function keep(url: string) {
   try {
     const c = await caches.open(CACHE)
     if (await c.match(url)) { touch(url); return }
