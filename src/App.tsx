@@ -37,7 +37,7 @@ const PAGE_TITLE: Record<string, string> = { books: '성경 목록', search: '�
 const lsGet = (k: string, d: string) => { try { return localStorage.getItem(k) ?? d } catch { return d } }
 const lsSet = (k: string, v: string) => { try { localStorage.setItem(k, v) } catch { /* */ } }
 type Review = { log: LogItem; kind: 'read' | 'pilsa'; set: Set<number>; since: number }
-const SPEEDS = [0.8, 1, 1.2, 1.5]
+const SPEEDS = [0.8, 1, 1.2, 1.5, 1.8]
 const fmt = (x: number) => { x = Math.max(0, Math.floor(x || 0)); return Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0') }
 
 export default function App() {
