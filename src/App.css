@@ -1105,12 +1105,9 @@ html.tvmode.nocur,html.tvmode.nocur *{cursor:none!important}
 .qlist li{counter-increment:q;display:grid;grid-template-columns:30px minmax(0,1fr);padding:14px 0;border-bottom:1px solid var(--line)}
 .qlist li::before{content:counter(q);font:700 15px/24px var(--ui);color:var(--muted)}
 .qlist .memgo{gap:4px}
-.qlist div.memgo{cursor:default}
 .qzseg{display:flex;margin:14px 0}
 .qzseg button{flex:1;min-height:44px;font-size:16px}
 .qzseg button:disabled{opacity:.45}
-.qedit label{display:block;font:14px/1.5 var(--ui);color:var(--muted);margin-bottom:8px}
-.qedit textarea{display:block;width:100%;resize:vertical;font:16px/1.7 var(--ui);color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
 .qbad{font:600 14px/1.5 var(--ui)!important;color:var(--verse)!important;margin:8px 0 0}
 /* 내 정보: 저장된 음성 */
 .aucard{display:grid;gap:6px;margin:12px 0 8px}
