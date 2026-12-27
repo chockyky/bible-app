@@ -1,4 +1,5 @@
-:root{--sab:env(safe-area-inset-bottom,0px)}   /* 탭 막대 아래 여백 (기기가 알려 주는 홈 막대 자리) */
+:root{--tabh:76px;--sab:env(safe-area-inset-bottom,0px)}   /* tabh: 탭 막대 높이, sab: 그 아래 여백 (기기가 알려 주는 홈 막대 자리) */
+@media (max-height:480px){:root{--tabh:58px}}   /* 휴대폰을 눕히면 화면이 낮아서 얇게 */
 /* 아이폰은 이 자리가 필요보다 길어서 26px(약 0.4cm) 줄여요. 안드로이드는 내비게이션 버튼에 가릴 수 있어 그대로 둬요 */
 @supports (-webkit-touch-callout:none){:root{--sab:max(min(env(safe-area-inset-bottom,0px),8px),calc(env(safe-area-inset-bottom,0px) - 26px));--tabx:min(env(safe-area-inset-bottom,0px),8px)}}   /* tabx: 끝 탭의 표시가 둥근 모서리에 잘리지 않게 */
 /* 학장교회성경읽기 — one reading column; floating highlight menu; bottom sheets; bottom tab bar */
@@ -33,7 +34,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
   border-radius:999px;padding:6px 12px;font:500 13px var(--ui);cursor:pointer}
 .pill:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .dot{width:12px;height:12px;border-radius:50%;flex:none}
-main{max-width:640px;margin:0 auto;padding-top:18px;padding-bottom:140px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:640px;margin:0 auto;padding-top:18px;padding-bottom:calc(var(--tabh) + 82px);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .hint{font-size:13px;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:18px;line-height:1.6}
 #text{font-family:var(--read);font-size:var(--fs,19px);line-height:2.05;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;word-break:keep-all;overflow-wrap:anywhere}
 .v{display:grid;grid-template-columns:2.2em 1fr;margin:0 0 4px}
@@ -86,7 +87,7 @@ textarea{width:100%;min-height:120px;font:15px/1.6 var(--ui);color:var(--fg);bac
 .palette label{display:flex;align-items:center;gap:10px;font-size:14px}
 .palette input{flex:1;min-width:0;font:15px var(--ui);color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px}
 .palette .mv{border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:8px;width:34px;height:34px;cursor:pointer}
-.toast{position:fixed;left:50%;bottom:calc(80px + var(--sab));transform:translateX(-50%);background:var(--fg);color:var(--bg);
+.toast{position:fixed;left:50%;bottom:calc(var(--tabh) + 22px + var(--sab));transform:translateX(-50%);background:var(--fg);color:var(--bg);
   font:500 13px var(--ui);padding:9px 14px;border-radius:999px;z-index:40}
 .bar2{margin-top:8px;justify-content:space-between}
 .seg{display:inline-flex;background:color-mix(in srgb,var(--fg) 7%,transparent);border-radius:10px;padding:3px}
@@ -124,7 +125,7 @@ kbd{font:500 11px var(--ui);color:var(--muted);border:1px solid var(--line);bord
 /* 듣기 */
 .seg.small button{padding:4px 12px;font-size:13px}
 .seg button[aria-pressed="true"]{background:var(--surface);color:var(--fg);box-shadow:0 1px 3px rgba(0,0,0,.12)}
-#player{position:fixed;left:0;right:0;bottom:calc(58px + var(--sab));z-index:15;background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -4px 18px rgba(0,0,0,.08);
+#player{position:fixed;left:0;right:0;bottom:calc(var(--tabh) + var(--sab));z-index:15;background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -4px 18px rgba(0,0,0,.08);
   padding-top:10px;padding-bottom:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .pin{max-width:640px;margin:0 auto;display:grid;gap:6px}
 .ptop{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -136,7 +137,7 @@ kbd{font:500 11px var(--ui);color:var(--muted);border:1px solid var(--line);bord
 .pb svg{width:24px;height:24px;fill:currentColor;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}
 .pb.main{background:var(--accent);color:var(--bg);width:56px;height:56px;border-radius:50%}
 .pb.main svg{width:26px;height:26px}
-.app.listening main{padding-bottom:260px}
+.app.listening main{padding-bottom:calc(var(--tabh) + 202px)}
 .v.playing{background:color-mix(in srgb,var(--accent) 10%,transparent);border-radius:10px;box-shadow:0 0 0 6px color-mix(in srgb,var(--accent) 10%,transparent)}
 .v.playing .n{color:var(--accent)}
 .app.listening .v .n{cursor:pointer}
@@ -175,7 +176,7 @@ kbd{font:500 11px var(--ui);color:var(--muted);border:1px solid var(--line);bord
 .chnav{display:flex;justify-content:space-between;gap:10px;margin-top:28px}
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:16;background:var(--surface);border-top:1px solid var(--line);display:flex;justify-content:space-around;
   padding-bottom:var(--sab);padding-left:max(var(--tabx,0px),env(safe-area-inset-left,0px));padding-right:max(var(--tabx,0px),env(safe-area-inset-right,0px))}
-.tabbar button{flex:1;max-width:120px;height:58px;border:0;background:none;color:var(--muted);font:500 11px var(--ui);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer}
+.tabbar button{flex:1;max-width:120px;height:var(--tabh);border:0;background:none;color:var(--muted);font:500 13px var(--ui);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer}
 .tabbar button span{font-size:19px;line-height:1;filter:grayscale(1);opacity:.75}
 .tabbar button[aria-current="true"]{color:var(--fg);font-weight:700}
 .tabbar button[aria-current="true"] span{filter:none;opacity:1}
@@ -324,7 +325,7 @@ kbd{font:500 11px var(--ui);color:var(--muted);border:1px solid var(--line);bord
 .page .panel-body>h2:first-child{display:none}
 .page .ph h2{display:none}
 .page .ph{justify-content:flex-end}
-.tabbar button svg{opacity:.75}
+.tabbar button svg{opacity:.75;width:30px;height:30px}
 .tabbar button[aria-current="true"] svg{opacity:1;color:var(--accent)}
 #rail button span svg{display:block}
 #rail button span{filter:none!important;opacity:1!important}
@@ -481,7 +482,7 @@ header.hid{transform:translateY(calc(-100% - env(safe-area-inset-top,0px)));box-
 .gskip{justify-self:center;margin-top:4px}
 .linkbtn{border:0;background:none;color:var(--muted);font:500 13px var(--ui);text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:4px}
 /* 사용법 카드 */
-.tut{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(72px + var(--sab));z-index:45;width:min(440px,calc(100vw - 24px));
+.tut{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--tabh) + 14px + var(--sab));z-index:45;width:min(440px,calc(100vw - 24px));
   background:var(--surface);border:2px solid var(--accent);border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.2);padding:12px 14px}
 .tut.top{bottom:auto;top:calc(10px + env(safe-area-inset-top,0px))}
 .tut b{font:700 16px var(--ui);display:block;margin:2px 0}
@@ -797,7 +798,7 @@ select.field{appearance:auto;width:100%}
 .mgrow .badge2{margin-left:6px;vertical-align:2px}
 /* 탭 막대: 지금 탭 뒤의 둥근 표시 (밀 때 손가락을 따라 움직여요) */
 .tabbar{position:fixed}
-.tabbar .tabind{position:absolute;left:0;top:4px;width:64px;height:50px;border-radius:14px;background:color-mix(in srgb,var(--accent) 15%,transparent);pointer-events:none;transition:transform .25s cubic-bezier(.2,.8,.2,1),width .25s}
+.tabbar .tabind{position:absolute;left:0;top:4px;width:64px;height:calc(var(--tabh) - 8px);border-radius:14px;background:color-mix(in srgb,var(--accent) 15%,transparent);pointer-events:none;transition:transform .25s cubic-bezier(.2,.8,.2,1),width .25s}
 .tabbar button{position:relative}
 .page.sw-l{animation:swl .24s cubic-bezier(.2,.8,.2,1)}
 .page.sw-r{animation:swr .24s cubic-bezier(.2,.8,.2,1)}
@@ -814,13 +815,13 @@ select.field{appearance:auto;width:100%}
 .lastmark::before,.lastmark::after{content:"";flex:1;border-top:2px dashed currentColor;opacity:.55}
 .lastmark span{white-space:nowrap}
 /* 이어서 하기 물음 */
-.resume{position:fixed;left:12px;right:12px;bottom:calc(70px + var(--sab));z-index:17;display:grid;gap:4px;background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--mc);border-radius:14px;padding:14px 16px;box-shadow:0 8px 28px rgba(0,0,0,.16);animation:rsin .25s ease-out}
+.resume{position:fixed;left:12px;right:12px;bottom:calc(var(--tabh) + 12px + var(--sab));z-index:17;display:grid;gap:4px;background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--mc);border-radius:14px;padding:14px 16px;box-shadow:0 8px 28px rgba(0,0,0,.16);animation:rsin .25s ease-out}
 .resume b{font:700 17px var(--ui)}
 .resume .rs1{font:500 14px var(--ui);color:var(--muted)}
 .resume .rs2{font:700 15px var(--ui);color:var(--mc)}
 .resume .row{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
 .resume .row .btn{min-height:44px;padding:0 18px;font-size:15px}
-.app.listening .resume{bottom:calc(70px + var(--plh,128px) + var(--sab))}
+.app.listening .resume{bottom:calc(var(--tabh) + 12px + var(--plh,128px) + var(--sab))}
 @keyframes rsin{from{transform:translateY(16px);opacity:0}}
 @media (min-width:1100px){ .resume{left:auto;right:calc(var(--sw,0px) + 24px);bottom:24px;width:420px} .app.listening .resume{bottom:calc(24px + var(--plh,128px))} }
 /* 모아보기: 더 잘 보이게 */
@@ -957,7 +958,6 @@ select.field{appearance:auto;width:100%}
 .nextbtn.tdfin>b{font-size:22px}
 .tddone{display:grid;gap:4px;padding:14px 16px;border-radius:14px;border:1px solid var(--td-done);color:var(--td-done)}
 .tddone .row{justify-content:flex-start}
-@media (max-width:360px){.tabbar button{font-size:10px}}
 /* 좁은 화면(휴대폰·PC 왼쪽 패널): 칸에 범위 글자를 넣지 않고 날짜와 표시만 (누르면 범위가 보여요) */
 @container (max-width:520px){.tdc small{display:none}.tdc{min-height:46px;align-items:center;justify-content:center}.tdc .dn{font-size:14px}.tdc.catch .dn{opacity:.6}}
 /* 성경 화면 위 '오늘 통독' 줄 */
@@ -1095,7 +1095,12 @@ html.tvmode.nocur,html.tvmode.nocur *{cursor:none!important}
 @media (max-width:380px){.bar2{gap:5px}.bar2 .fontctl + .pill{margin-left:0}.pill.srch,.bar2 .pill.srch{width:34px;padding:0}.bar2 .seg button{padding:6px 7px}}
 @media (max-width:340px){.bar2{gap:4px}.bar2 .seg button{padding:6px 5px}}
 .tabbar button{white-space:nowrap}
-@media (max-width:340px){.tabbar button{font-size:9.5px;letter-spacing:-.04em;padding:0}}
+/* 통독·모아보기를 켜서 탭이 많으면 글씨가 옆 탭에 닿지 않게 */
+.tabbar button{padding:0}
+@media (max-width:480px){.tabbar:has(button:nth-of-type(6)) button{font-size:12px;letter-spacing:-.03em}}
+@media (max-width:400px){.tabbar:has(button:nth-of-type(7)) button{font-size:11px;letter-spacing:-.04em}}
+@media (max-width:340px){.tabbar:has(button:nth-of-type(6)) button{font-size:10px;letter-spacing:-.05em}.tabbar:has(button:nth-of-type(6)) button svg{width:27px;height:27px}}
+@media (max-height:480px){.tabbar button{font-size:11px;gap:2px}.tabbar button svg{width:22px;height:22px}}
 /* 낮은 화면에서도 왼쪽 메뉴를 끝까지 볼 수 있게 */
 #rail{overflow-y:auto;scrollbar-width:none}
 

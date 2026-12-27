@@ -78,7 +78,7 @@ export default function ReadView(p: Props) {
     }
     const auto = () => {
       if (!g || !g.drag) return
-      const top = (document.querySelector('header')?.getBoundingClientRect().bottom || 0) + 24, bot = innerHeight - 90
+      const top = (document.querySelector('header')?.getBoundingClientRect().bottom || 0) + 24, bot = innerHeight - 108
       let dy = 0; if (g.y < top && Math.abs(g.y - g.y0) > 8) dy = -(top - g.y) / 4; else if (g.y > bot && Math.abs(g.y - g.y0) > 8) dy = (g.y - bot) / 4
       if (dy) { scrollBy(0, dy); move(g.x, g.y) }
       requestAnimationFrame(auto)
