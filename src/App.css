@@ -176,9 +176,9 @@ kbd{font:500 11px var(--ui);color:var(--muted);border:1px solid var(--line);bord
 .chnav{display:flex;justify-content:space-between;gap:10px;margin-top:28px}
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:16;background:var(--surface);border-top:1px solid var(--line);display:flex;justify-content:space-around;
   padding-bottom:var(--sab);padding-left:max(var(--tabx,0px),env(safe-area-inset-left,0px));padding-right:max(var(--tabx,0px),env(safe-area-inset-right,0px))}
-.tabbar button{flex:1;max-width:120px;height:var(--tabh);border:0;background:none;color:var(--muted);font:500 13px var(--ui);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer}
+.tabbar button{flex:1;max-width:120px;height:var(--tabh);border:0;background:none;color:var(--muted);font:400 13px var(--ui);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer}
 .tabbar button span{font-size:19px;line-height:1;filter:grayscale(1);opacity:.75}
-.tabbar button[aria-current="true"]{color:var(--fg);font-weight:700}
+.tabbar button[aria-current="true"]{color:var(--fg);font-weight:500}
 .tabbar button[aria-current="true"] span{filter:none;opacity:1}
 .sheet{bottom:0;max-height:82vh}
 .field{width:100%;font:16px var(--ui);color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
@@ -325,7 +325,7 @@ kbd{font:500 11px var(--ui);color:var(--muted);border:1px solid var(--line);bord
 .page .panel-body>h2:first-child{display:none}
 .page .ph h2{display:none}
 .page .ph{justify-content:flex-end}
-.tabbar button svg{opacity:.75;width:30px;height:30px}
+.tabbar button svg{opacity:.75;width:30px;height:30px;stroke-width:1.3}   /* 그림이 커져도 선은 굵어지지 않게 */
 .tabbar button[aria-current="true"] svg{opacity:1;color:var(--accent)}
 #rail button span svg{display:block}
 #rail button span{filter:none!important;opacity:1!important}
@@ -1099,8 +1099,8 @@ html.tvmode.nocur,html.tvmode.nocur *{cursor:none!important}
 .tabbar button{padding:0}
 @media (max-width:480px){.tabbar:has(button:nth-of-type(6)) button{font-size:12px;letter-spacing:-.03em}}
 @media (max-width:400px){.tabbar:has(button:nth-of-type(7)) button{font-size:11px;letter-spacing:-.04em}}
-@media (max-width:340px){.tabbar:has(button:nth-of-type(6)) button{font-size:10px;letter-spacing:-.05em}.tabbar:has(button:nth-of-type(6)) button svg{width:27px;height:27px}}
-@media (max-height:480px){.tabbar button{font-size:11px;gap:2px}.tabbar button svg{width:22px;height:22px}}
+@media (max-width:340px){.tabbar:has(button:nth-of-type(6)) button{font-size:10px;letter-spacing:-.05em}.tabbar:has(button:nth-of-type(6)) button svg{width:27px;height:27px;stroke-width:1.45}}
+@media (max-height:480px){.tabbar button{font-size:11px;gap:2px}.tabbar button svg{width:22px;height:22px;stroke-width:1.8}}
 /* 낮은 화면에서도 왼쪽 메뉴를 끝까지 볼 수 있게 */
 #rail{overflow-y:auto;scrollbar-width:none}
 
