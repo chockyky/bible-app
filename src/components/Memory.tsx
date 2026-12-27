@@ -23,7 +23,7 @@ function VerseText({ m }: { m: Omit<MV, 'week'> }) {
 type Go = (b: number, c: number, vi: number) => void
 const Ic = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
 const LIST = 'M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01', CARDS = 'M8 4h11a1.5 1.5 0 0 1 1.5 1.5V14A1.5 1.5 0 0 1 19 15.5H8A1.5 1.5 0 0 1 6.5 14V5.5A1.5 1.5 0 0 1 8 4zM3.5 8v9.5A2 2 0 0 0 5.5 19.5H17', PEN = 'M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19zM14 7l3 3', HEAD = 'M4 5h16v11H9l-5 4zM8.5 10.5l2.3 2.2 4.7-4.5'
-const Big = ({ ic, t, s, on }: { ic: React.ReactNode; t: string; s?: string; on: () => void }) => <button className="bigbtn" onClick={on}>{ic}<span><b>{t}</b>{s && <small>{s}</small>}</span><i aria-hidden="true">›</i></button>
+const Big = ({ ic, t, on }: { ic: React.ReactNode; t: string; on: () => void }) => <button className="bigbtn" onClick={on}>{ic}<span><b>{t}</b></span><i aria-hidden="true">›</i></button>
 type View = 'home' | 'week' | 'list' | 'quiz'
 /** start = 'week': 암송 알림에서 왔으면 이번 주 말씀부터 */
 export function MemoryPage({ ver: _ver, onGo, openAccount, start, onStarted }: { ver: number; onGo: Go; openAccount: () => void; start?: boolean; onStarted: () => void }) {
@@ -46,8 +46,8 @@ export function MemoryPage({ ver: _ver, onGo, openAccount, start, onStarted }: {
   return (<div className="mempage" ref={top}>
     {view === 'home' ? <div className="bigbtns">
       <Big ic={<IcMemory size={40} />} t="이번 주 암송" on={() => setView('week')} />
-      <Big ic={<Ic d={LIST} />} t={`${quarterLabel(main ?? now)} 암송 구절`} s={main ? `${qs[main].length}구절` : undefined} on={() => { setSel(undefined); setView('list') }} />
-      <Big ic={<Ic d={CARDS} />} t="서술 대회 준비하기" s="카드로 외우고 써 봐요" on={() => { setSel(undefined); setView('quiz') }} />
+      <Big ic={<Ic d={LIST} />} t={`${quarterLabel(main ?? now)} 암송 구절`} on={() => { setSel(undefined); setView('list') }} />
+      <Big ic={<Ic d={CARDS} />} t="서술 대회 준비하기" on={() => { setSel(undefined); setView('quiz') }} />
     </div> : <>{back}
       {view === 'week' ? <WeekVerse onGo={onGo} />
         : !q ? <p className="empty">암송 구절이 아직 없어요.</p>
@@ -71,8 +71,8 @@ function QuizStart({ q, list, nav }: { q: string; list: Ref4[]; nav: React.React
   return (<><h2 className="gname">서술 대회 준비하기</h2>{nav}
     <div className="seg qzseg"><button aria-pressed={!w} onClick={() => setOnly(false)}>전체 {list.length}</button><button aria-pressed={w} disabled={!wrong.length} onClick={() => setOnly(true)}>틀린 것 {wrong.length}</button></div>
     <div className="bigbtns">
-      <Big ic={<Ic d={PEN} />} t="필사 방식" s="외운 말씀을 직접 쓰면 틀린 글자를 알려 줘요" on={() => go('write')} />
-      <Big ic={<Ic d={HEAD} />} t="외우기 방식" s="머릿속으로 외우고 정답을 확인해요" on={() => go('recall')} />
+      <Big ic={<Ic d={PEN} />} t="필사 방식" on={() => go('write')} />
+      <Big ic={<Ic d={HEAD} />} t="외우기 방식" on={() => go('recall')} />
     </div>
     {run && <Quiz cards={run.cards} mode={run.mode} onGrade={(k, ok) => saveQuiz(q, k, ok)} onClose={() => setRun(null)} />}
   </>)
@@ -103,7 +103,6 @@ function WeekVerse({ onGo }: { onGo: Go }) {
         <button className="memchk" aria-pressed={memorized(m)} aria-label={`${mvRef(m)} 외웠어요`} onClick={() => setMemorized(m, !memorized(m))}><span className="mbox">{memorized(m) && <Tick />}</span></button>
         <button className="memgo" onClick={() => go(m)}><b>{mvRef(m)}</b><VerseText m={m} /></button>
       </div>)}</div></>}
-    {!!(now || past.length) && <p className="memnote">체크하면 관리자가 볼 수 있어요.</p>}
   </>)
 }
 

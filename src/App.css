@@ -1075,7 +1075,7 @@ html.tvmode.nocur,html.tvmode.nocur *{cursor:none!important}
 .memrow{display:flex;align-items:flex-start;gap:6px;border-bottom:1px solid var(--line);padding:8px 0}
 .memrow .memgo{padding:8px 0;gap:3px}
 .memrow .memgo b{font-size:15px;color:var(--fg)}
-.memrow .mtext{font-size:15px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.memrow .mtext{font-size:15px;color:var(--muted)}
 .memchk{border:0;background:none;color:var(--muted);width:44px;height:44px;display:grid;place-items:center;cursor:pointer;flex:none}
 .memchk[aria-pressed="true"]{color:var(--accent)}
 .memnote{font:13px/1.6 var(--ui);color:var(--muted);margin:12px 0 0}
@@ -1128,22 +1128,21 @@ html.tvmode.nocur,html.tvmode.nocur *{cursor:none!important}
 .qzx{border:0;background:none;color:var(--fg);width:44px;height:44px;display:grid;place-items:center;cursor:pointer;padding:0}
 .qzbody{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;padding:4px 16px 12px;width:100%;margin:0 auto}
 .qzcard{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 2px 10px rgba(20,24,22,.06);overflow:auto;min-height:0}
-.qzcard h2{font:800 24px/1.35 var(--ui);margin:0;color:var(--fg);text-align:center;word-break:keep-all}
+.qzcard h2{font:800 30px/1.3 var(--ui);margin:0;color:var(--fg);text-align:center;word-break:keep-all}
 .qzcard small{display:block;font:700 14px var(--ui);color:var(--muted);margin-bottom:8px}
 .qzcard small.r{color:var(--accent);font-size:18px}.qzcard small.w{color:var(--verse);font-size:18px}
-.qzcard p{font:20px/1.75 var(--read);margin:0;word-break:keep-all;overflow-wrap:anywhere}
+.qzcard p{font:28px/1.6 var(--read);margin:0;word-break:keep-all;overflow-wrap:anywhere}
 .qzcard mark{background:none;color:var(--verse);font-weight:700;text-decoration:underline;text-underline-offset:4px}
 .qzcard.ghost{display:none}
 .qz.recall .q{flex:1;display:grid;align-content:center;gap:18px;cursor:pointer}
-.qz.recall:not(.open) .q h2{font-size:32px}
+.qz.recall:not(.open) .q h2{font-size:clamp(30px,10.5vw,42px)}
 .qz.recall.open .q{flex:none;cursor:default}
 .qz .a{flex:1}
-.qzcard .qzhint{font:15px/1.5 var(--ui);color:var(--muted);text-align:center}
-.qzhint .kb,.qz kbd{display:none}
+.qz kbd{display:none}
 .qz.write:not(.open) .q{flex:1;display:flex;flex-direction:column;gap:12px}
 .qz.write.open .q{flex:0 1 auto;max-height:45%}
-.qz.write.open .q h2{font-size:20px}
-.qz textarea{flex:1;min-height:96px;width:100%;resize:none;border:0;outline:0;background:none;color:var(--fg);font:20px/1.75 var(--read);padding:12px 0 0;border-top:1px solid var(--line);border-radius:0}
+.qz.write.open .q h2{font-size:24px}
+.qz textarea{flex:1;min-height:96px;width:100%;resize:none;border:0;outline:0;background:none;color:var(--fg);font:28px/1.6 var(--read);padding:12px 0 0;border-top:1px solid var(--line);border-radius:0}
 .qzmine{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
 .qzfoot{display:flex;gap:10px;width:100%;margin:0 auto;padding:4px 16px calc(14px + var(--sab))}
 .qzfoot .btn{flex:1;min-height:56px;font-size:18px;border-radius:14px}
@@ -1164,11 +1163,10 @@ html.tvmode.nocur,html.tvmode.nocur *{cursor:none!important}
   .qztop{padding:14px 24px 10px 16px}
   .qzbody{gap:18px;padding:8px 24px 18px}
   .qzcard{border-radius:24px;padding:30px 34px}
-  .qzcard h2{font-size:32px}.qz.recall:not(.open) .q h2{font-size:46px}
-  .qzcard p,.qz textarea{font-size:27px}
-  .qzcard .qzhint{font-size:18px}
+  .qzcard h2{font-size:42px}.qz.recall:not(.open) .q h2{font-size:60px}
+  .qzcard p,.qz textarea{font-size:38px}
   .qz.recall.open .q,.qz.write.open .q{flex:1;max-height:none}
-  .qz.write.open .q h2{font-size:28px}
+  .qz.write.open .q h2{font-size:34px}
   .qzfoot{padding:4px 24px calc(24px + var(--sab));gap:16px}
   .qzfoot .btn{min-height:68px;font-size:22px;border-radius:18px}
 }
@@ -1178,18 +1176,17 @@ html.tvmode.nocur,html.tvmode.nocur *{cursor:none!important}
   .qzcard,.qz .qzcard.q{flex:1 1 0;max-height:none}
   .qzcard.ghost{display:grid;place-items:center;border-style:dashed;box-shadow:none;background:none;color:var(--muted);font:600 18px var(--ui)}
   .qz.recall .ghost{cursor:pointer}
-  .qz.recall.open .q h2{font-size:46px}
-  .qz.write.open .q h2{font-size:32px}
+  .qz.recall.open .q h2{font-size:60px}
+  .qz.write.open .q h2{font-size:42px}
   .qzfoot{max-width:760px}
 }
 /* 옆으로 눕힌 휴대폰: 좌우로 */
 @media (max-height:480px) and (min-width:560px){
   .qzbody{flex-direction:row;max-width:none}
   .qzbody .qzcard,.qz .qzcard.q{flex:1 1 0;max-height:none;padding:14px 18px}
-  .qzcard h2,.qz.recall:not(.open) .q h2{font-size:24px}.qzcard p,.qz textarea{font-size:19px}
+  .qzcard h2,.qz.recall:not(.open) .q h2,.qz.write.open .q h2{font-size:28px}.qzcard p,.qz textarea{font-size:24px}
   .qztop{padding:2px 12px 2px 6px}.qzfoot{padding-bottom:calc(8px + var(--sab))}.qzfoot .btn{min-height:46px;font-size:17px}
 }
 @media (hover:hover) and (pointer:fine){
-  .qzhint .kb{display:inline}.qzhint .tap{display:none}
   .qz kbd{display:inline-block;margin-left:10px;color:inherit;border-color:currentColor;opacity:.75;font-size:13px}
 }

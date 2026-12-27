@@ -85,7 +85,6 @@ export function Quiz({ cards, mode, onGrade, onClose }: { cards: Ref4[]; mode: Q
         <div className="qzbody" key={i}>
           <section className="qzcard q" onClick={() => { if (mode === 'recall') reveal() }}>
             <h2>{refText(card)}</h2>
-            {mode === 'recall' && !open && <p className="qzhint">외운 다음 <span className="tap">화면을 누르면</span><span className="kb">Enter를 누르면</span> 정답이 나와요</p>}
             {writing && <textarea ref={ta} value={typed} rows={4} aria-label={`${refText(card)} 외워서 쓰기`} placeholder="외운 말씀을 써 보세요" autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} enterKeyHint="done"
               onChange={e => { const v = e.target.value; if (v.includes('\n')) reveal(v.replace(/\n+/g, ' ')); else setTyped(v) }} />}
             {mode === 'write' && g && <div className="qzmine"><small>내가 쓴 글</small><p>{typed.trim() ? <Marked p={g.typed} /> : '쓰지 않았어요'}</p></div>}
