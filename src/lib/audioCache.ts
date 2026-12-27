@@ -66,50 +66,120 @@ export async function clearAudio() {
 }
 
 // ---- 성경 전체 받기 ----
-type AllState = { on: boolean; n: number; total: number; err: string }
-let st: AllState = { on: false, n: 0, total: BOOKS.reduce((a, b) => a + b.chapters, 0), err: '' }
+// 안드로이드: 휴대폰이 대신 받아 줘서(Background Fetch) 앱을 꺼도 계속돼요. 받은 것은 public/bg-audio.js가 저장해요.
+// 아이폰: 그 기능이 없어서 앱이 켜져 있을 때(듣는 중이면 화면이 꺼져도) 받고, 다시 열면 남은 것만 이어 받아요.
+type AllState = { on: boolean; bg: boolean; ready: boolean; n: number; total: number; err: string }
+let st: AllState = { on: false, bg: false, ready: false, n: 0, total: BOOKS.reduce((a, b) => a + b.chapters, 0), err: '' }
 const subs = new Set<() => void>()
 const set = (p: Partial<AllState>) => { st = { ...st, ...p }; subs.forEach(f => f()) }
 export const onAllAudio = (f: () => void) => { subs.add(f); return () => { subs.delete(f) } }
 export const allAudio = () => st
-export const allAudioOn = () => st.on
-export async function countAll() { if (!ok() || st.on) return; try { const n = (await (await caches.open(ALL)).keys()).length; if (!st.on) set({ n }) } catch { /* */ } }
+/** 앱이 직접 받는 중인지 (화면을 켜 두고, 새 버전으로 바꾸는 것도 미뤄요) */
+export const allAudioOn = () => st.on && !st.bg
+const FULL_MSG = '휴대폰에 저장할 자리가 모자라요. 자리를 비우고 이어 받아 주세요', NET_MSG = '음성을 받지 못해서 멈췄어요. 잠시 뒤에 이어 받아 주세요'
 let run: Promise<void> = Promise.resolve(), stop: AbortController | null = null
 export const stopAll = () => { stop?.abort(); stop = null }
-const wait = (ms: number) => new Promise(r => setTimeout(r, ms))
-/** 아직 없는 장만 차례대로 받아요. 도중에 멈춰도 받은 장은 남고, 다시 누르면 이어서 받아요 */
+const wait = (ms: number) => new Promise<void>(r => setTimeout(r, ms))
+const count = async () => (await (await caches.open(ALL)).keys()).length
+
+type BgReg = { id: string; downloaded: number; abort: () => Promise<boolean> }
+type Bg = { fetch: (id: string, urls: string[], o: object) => Promise<BgReg>; get: (id: string) => Promise<BgReg | undefined>; getIds: () => Promise<string[]> }
+async function bgFetch(): Promise<Bg | null> {
+  const sw = navigator.serviceWorker; if (!sw || !('BackgroundFetchManager' in window) || !await sw.getRegistration().catch(() => null)) return null   // 아이폰 등은 바로 앱이 직접 받아요
+  const r = await Promise.race([sw.ready, wait(3000).then(() => null)])
+  return (r as unknown as { backgroundFetch?: Bg } | null)?.backgroundFetch ?? null
+}
+const bgIds = async (bg: Bg) => (await bg.getIds()).filter(x => x.startsWith('bible-audio'))
+
+/** 앱을 열 때: 몇 장 있는지 세고, 휴대폰이 아직 받는 중이면 이어서 보여 줘요 */
+export async function countAll() {
+  if (!ok() || st.on) return
+  try {
+    const bg = await bgFetch(), going = !!bg && (await bgIds(bg)).length > 0, n = await count()
+    if (st.on) return
+    set({ n, ready: true }); if (going) getAll()
+  } catch { /* */ }
+}
+
+/** 아직 없는 장만 받아요. 도중에 멈춰도 받은 장은 남고, 다시 누르면 이어서 받아요 */
 export function getAll(): Promise<void> {
   if (st.on) return run
   if (!ok()) { set({ err: '이 브라우저에는 저장할 수 없어요' }); return run }
-  const ac = stop = new AbortController(); set({ on: true, err: '' })
+  const ac = stop = new AbortController(); set({ on: true, bg: false, err: '' })
   return run = (async () => {
     let err = ''
-    const fail = (m: string) => { if (!err && !ac.signal.aborted) err = m; ac.abort() }
     try {
       (navigator as any).storage?.persist?.().catch(() => {})   // 휴대폰이 마음대로 지우지 않게
-      const all = await caches.open(ALL), near = await caches.open(CACHE), have = new Set((await all.keys()).map(r => r.url))
-      const todo = BOOKS.flatMap(b => Array.from({ length: b.chapters }, (_, i) => audioUrl(b.no, i + 1))).filter(u => !have.has(new URL(u, location.href).href))
-      let n = have.size; set({ n })
-      const one = async (url: string) => {
-        for (let t = 0; !ac.signal.aborted;) {
-          try {
-            const old = await near.match(url), r = old || await fetch(url, { signal: ac.signal })
-            if (r.status !== 200) throw new Error('http')
-            await all.put(url, r); if (old) await near.delete(url)
-            set({ n: ++n }); return
-          } catch (e: any) {
-            if (ac.signal.aborted) return
-            if (e?.name === 'QuotaExceededError') return fail('휴대폰에 저장할 자리가 모자라요. 자리를 비우고 이어 받아 주세요')
-            if (document.hidden) { while (document.hidden && !ac.signal.aborted) await wait(1000); continue }   // 다른 앱에 가 있는 동안은 기다려요
-            if (++t > 4) return fail('인터넷이 끊겨서 멈췄어요. 이어 받기를 눌러 주세요')
-            await wait(1500 * t)
-          }
-        }
-      }
-      let k = 0
-      await Promise.all([0, 1, 2].map(async () => { while (k < todo.length && !ac.signal.aborted) await one(todo[k++]) }))
-    } catch { fail('저장하지 못했어요') }
+      const bg = await bgFetch().catch(() => null), r = bg ? await inBackground(bg, ac.signal) : null
+      err = r ?? await inApp(ac)
+    } catch { err = '저장하지 못했어요' }
     if (stop === ac) stop = null
-    set({ on: false, err })
+    set({ on: false, bg: false, ready: true, n: await count().catch(() => st.n), err })
   })()
+}
+/** 아직 없는 장의 주소. 최근에 들어서 이미 있는 장은 옮겨만 놓아요 */
+async function missing(): Promise<string[]> {
+  const all = await caches.open(ALL), near = await caches.open(CACHE), have = new Set((await all.keys()).map(r => r.url))
+  for (const k of await near.keys()) { const r = have.has(k.url) ? null : await near.match(k); if (r) { await all.put(k.url, r); have.add(k.url) } await near.delete(k) }
+  set({ n: have.size })
+  return BOOKS.flatMap(b => Array.from({ length: b.chapters }, (_, i) => new URL(audioUrl(b.no, i + 1), location.href).href)).filter(u => !have.has(u))
+}
+
+/** 휴대폰에 맡겨요. 돌려주는 값: 오류 글('' = 잘 끝남), 맡길 수 없으면 null */
+async function inBackground(bg: Bg, signal: AbortSignal): Promise<string | null> {
+  let reason = ''
+  const heard = (e: MessageEvent) => { if (e.data?.audio && e.data.audio !== 'ok') reason = e.data.audio }
+  const drop = async () => { for (const id of await bgIds(bg)) await (await bg.get(id))?.abort() }
+  navigator.serviceWorker.addEventListener('message', heard)
+  try {
+    let mine = false
+    if (!(await bgIds(bg)).length) {
+      const todo = await missing(); if (!todo.length) return ''
+      if (signal.aborted) return ''
+      // 300장씩 나눠 맡겨요: 하나가 잘못돼도 나머지는 남고, 저장할 자리도 덜 들어요
+      const at = Date.now(), k = Math.ceil(todo.length / 300)
+      try {
+        for (let i = 0; i < k; i++) await bg.fetch(`bible-audio-${at}-${i}`, todo.slice(i * 300, i * 300 + 300), { title: `성경 음성 받는 중${k > 1 ? ` (${i + 1}/${k})` : ''}`, icons: [{ src: '/icon-192.png', sizes: '192x192', type: 'image/png' }] })
+      } catch { await drop(); return null }
+      mine = true
+    }
+    set({ bg: true })
+    const n0 = await count(); let last = n0, moved = Date.now(), any = false, killed = false
+    for (;;) {
+      if (signal.aborted && !killed) { killed = true; await drop() }
+      const regs = (await Promise.all((await bgIds(bg)).map(id => bg.get(id)))).filter(Boolean) as BgReg[], n = await count(), bytes = regs.reduce((a, r) => a + r.downloaded, 0)
+      if (n > last) { last = n; moved = Date.now() }
+      if (bytes > 0 || n > n0) any = true
+      set({ n: Math.max(n, Math.min(st.total - 1, n + Math.floor(bytes / 750000))) })
+      if (n >= st.total) return ''
+      if (!regs.length && Date.now() - moved > (killed ? 3000 : 12000)) return killed ? '' : reason === 'quota-exceeded' ? FULL_MSG : NET_MSG   // 다 받은 뒤 옮기는 동안은 기다려요
+      if (regs.length) moved = Date.now()
+      if (mine && !any && !document.hidden && navigator.onLine && Date.now() - (+regs[0]?.id.split('-')[2] || Date.now()) > 45000) { await drop(); set({ bg: false }); return null }   // 맡겼는데 꼼짝도 안 하면 앱이 직접 받아요
+      await wait(1500)
+    }
+  } finally { navigator.serviceWorker.removeEventListener('message', heard) }
+}
+
+/** 앱이 직접 받아요 */
+async function inApp(ac: AbortController): Promise<string> {
+  let err = ''
+  const fail = (m: string) => { if (!err && !ac.signal.aborted) err = m; ac.abort() }
+  const todo = await missing(), all = await caches.open(ALL); let n = st.total - todo.length, k = 0
+  const one = async (url: string) => {
+    for (let t = 0; !ac.signal.aborted;) {
+      try {
+        const r = await fetch(url, { signal: ac.signal })
+        if (r.status !== 200) throw new Error('http')
+        await all.put(url, r); set({ n: ++n }); return
+      } catch (e: any) {
+        if (ac.signal.aborted) return
+        if (e?.name === 'QuotaExceededError') return fail(FULL_MSG)
+        if (document.hidden || !navigator.onLine) { await wait(1000); while ((document.hidden || !navigator.onLine) && !ac.signal.aborted) await wait(1000); t = 0; continue }   // 다른 앱에 가 있거나 인터넷이 없는 동안은 기다렸다가 저절로 이어 받아요
+        if (++t > 4) return fail(NET_MSG)
+        await wait(1500 * t)
+      }
+    }
+  }
+  await Promise.all([0, 1, 2].map(async () => { while (k < todo.length && !ac.signal.aborted) await one(todo[k++]) }))
+  return err
 }

@@ -1,7 +1,7 @@
 // 로그인·가입(이름만), 내 정보, 학장교회 그룹(오늘 읽은 멤버 · 멤버별 진도)
 import { MemoryCheck, QuarterEdit } from './Memory'
 import { IcMemory } from './Icons'
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { changePin, cloudReady, loginNames, loginOf, renameMe, sb, signIn, signInEmail, signOut, signUpName, syncState, syncSubscribe } from '../lib/sync'
 import { MODE, MODES, Rg, Sheet, chapterRanges, dayLabel, dayTitle, span } from './Sheets'
 import { tut } from '../lib/tut'
@@ -107,7 +107,7 @@ function AudioCard({ toast }: { toast: (m: string) => void }) {
   const wipe = async () => { setAsk(false); await clearAudio(); setNear({ n: 0, bytes: 0 }); toast('저장된 음성을 지웠어요') }
   const full = d.n >= d.total, some = d.n > 0
   return (<div className="card aucard"><b>저장된 음성</b>
-    <small>{d.on ? `${d.total}장 가운데 ${d.n}장 받았어요. 다 받을 때까지 앱을 켜 두세요`
+    <small>{d.on ? `${d.total}장 가운데 ${d.n}장 받았어요. ${d.bg ? '앱을 꺼도 계속 받아요' : '다 받을 때까지 앱을 켜 두세요'}`
       : full ? '성경 전체를 받아 두었어요. 인터넷 없이도 들어요'
       : some ? `${d.total}장 가운데 ${d.n}장 받았어요`
       : `성경 전체를 받아 두면 인터넷 없이도 끊기지 않아요. 약 850MB라 와이파이에서 받아 주세요${near?.n ? ` (최근 들은 ${near.n}장은 저장돼 있어요)` : ''}`}</small>
@@ -117,6 +117,31 @@ function AudioCard({ toast }: { toast: (m: string) => void }) {
       : <div className="row">{(some || !!near?.n) && !d.on && <button className="chip" onClick={() => some ? setAsk(true) : wipe()}>지우기</button>}
         {d.on ? <button className="chip" onClick={stopAll}>멈추기</button> : !full && <button className="chip go" onClick={() => { getAll() }}>{some ? '이어 받기' : '전체 받기'}</button>}</div>}
   </div>)
+}
+
+const LATER = 'md.audlater', today = () => new Date().toDateString()
+/** 앱에 들어오면: 성경 음성을 아직 다 받지 않은 휴대폰·패드에 받겠냐고 물어요. '나중에'면 다음 날 다시 물어요 */
+export function AudioNag({ hold, toast, onShow }: { hold: boolean; toast: (m: string) => void; onShow: (on: boolean) => void }) {
+  const d = useSyncExternalStore(onAllAudio, allAudio)
+  const [gone, setGone] = useState(() => { try { return localStorage.getItem(LATER) === today() } catch { return false } })
+  const was = useRef(false), [checked, setChecked] = useState(false)   // 다 셀 때까지는 암송 알림도 기다려요 (창이 바뀌며 깜빡이지 않게)
+  useEffect(() => { countAll().finally(() => setChecked(true)) }, [])
+  useEffect(() => { const m = d.n >= d.total ? '성경 음성을 모두 받았어요' : d.err; if (was.current && !d.on && m) toast(m); was.current = d.on }, [d.on])
+  // 가입하자마자 사용법이 시작되는 사이에 번쩍 뜨지 않게, 조용해지고 1초 뒤에 물어요
+  const uid = useSync().session?.user.id, [calm, setCalm] = useState(false)
+  useEffect(() => { setCalm(false); if (hold || !uid) return; const t = setTimeout(() => setCalm(true), 1000); return () => clearTimeout(t) }, [hold, uid])
+  const show = d.ready && !d.on && !gone && calm && d.n < d.total && navigator.onLine
+  useEffect(() => { onShow(show || !checked || !calm) }, [show, checked, calm])
+  if (!show) return null
+  const later = () => { setGone(true); try { localStorage.setItem(LATER, today()) } catch { /* */ } }
+  return (<>
+    <div className="fscrim" onClick={later} />
+    <div className="nag card" role="dialog" aria-modal="true" aria-label="성경 음성 받기">
+      <b>{d.n ? '성경 음성을 이어 받을까요?' : '성경 음성을 받을까요?'}</b>
+      <span>{d.n ? `${d.total}장 가운데 ${d.n}장 받았어요. 와이파이에서 받아 주세요.` : '한 번 받아 두면 인터넷 없이도 끊기지 않고 들어요. 약 850MB라 와이파이에서 받아 주세요.'}</span>
+      <div className="row"><button className="btn ghost" onClick={later}>나중에</button><button className="btn" onClick={() => { setGone(true); getAll(); toast('BackgroundFetchManager' in window ? '받고 있어요. 앱을 꺼도 계속 받아요' : '받고 있어요. 다 받을 때까지 앱을 켜 두세요') }}>받기</button></div>
+    </div>
+  </>)
 }
 
 type Prof = { id: string; nickname: string; login?: string | null; role?: string; hide_log?: boolean }

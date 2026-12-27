@@ -7,6 +7,7 @@ import { applyTheme } from './lib/model'
 import { initSync } from './lib/sync'
 import { registerSW } from 'virtual:pwa-register'
 import { busy } from './lib/busy'
+import { allAudioOn } from './lib/audioCache'
 
 // 새 버전 확인: 앱을 열 때·다시 볼 때·1시간마다. 새 버전이 있으면 받아서 바로 바꿔요
 // (홈 화면 앱은 꺼지지 않고 다시 열리는 경우가 많아서, 다시 볼 때도 확인해요)
@@ -16,7 +17,7 @@ const t0 = Date.now()
 let pending = false
 const reloadWhenSafe = () => {
   if (!pending) return
-  if ((Date.now() - t0 < 15000 && !busy.touched) || (document.hidden && !busy.audio)) { pending = false; location.reload() }
+  if ((Date.now() - t0 < 15000 && !busy.touched) || (document.hidden && !busy.audio && !allAudioOn())) { pending = false; location.reload() }
 }
 document.addEventListener('visibilitychange', reloadWhenSafe)
 addEventListener('pointerdown', () => { busy.touched = true }, { once: true, capture: true })
