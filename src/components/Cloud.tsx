@@ -1,5 +1,5 @@
 // 로그인·가입(이름만), 내 정보, 학장교회 그룹(오늘 읽은 멤버 · 멤버별 진도)
-import { MemoryCheck } from './Memory'
+import { MemoryCheck, QuarterEdit } from './Memory'
 import { IcMemory } from './Icons'
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { changePin, cloudReady, loginNames, loginOf, renameMe, sb, signIn, signInEmail, signOut, signUpName, syncState, syncSubscribe } from '../lib/sync'
@@ -8,7 +8,7 @@ import { tut } from '../lib/tut'
 import { saveSettings, settings, type Log } from '../lib/model'
 import { ALL_CH, loginPrefix, nameOk, needsName, pct, progressFrom, sum, type Progress } from '../lib/church'
 import { ProgressView } from './Progress'
-import { audioStats, clearAudio } from '../lib/audioCache'
+import { allAudio, audioStats, clearAudio, countAll, getAll, onAllAudio, stopAll } from '../lib/audioCache'
 
 export const useSync = () => useSyncExternalStore(syncSubscribe, syncState)
 
@@ -99,12 +99,23 @@ export function AuthForms({ toast, onDone, start = 'join' }: { toast: (m: string
   </>)
 }
 
+/** 저장된 음성: 성경 전체를 한 번 받아 두면 그다음부터는 인터넷 없이 들어요 */
 function AudioCard({ toast }: { toast: (m: string) => void }) {
-  const [s, setS] = useState<{ n: number; bytes: number } | null>(null)
-  useEffect(() => { audioStats().then(setS) }, [])
-  return (<div className="card thcard"><span><b>저장된 음성</b>
-    <small>{!s ? '…' : s.n ? `${s.n}장 · ${(s.bytes / 1048576).toFixed(1)}MB (최근 들은 30장까지)` : '한 번 들은 장은 휴대폰에 남아 인터넷 없이 들어요'}</small></span>
-    {!!s?.n && <button className="chip" onClick={async () => { await clearAudio(); setS({ n: 0, bytes: 0 }); toast('저장된 음성을 지웠어요') }}>지우기</button>}
+  const d = useSyncExternalStore(onAllAudio, allAudio)
+  const [near, setNear] = useState<{ n: number; bytes: number } | null>(null), [ask, setAsk] = useState(false)
+  useEffect(() => { countAll(); audioStats().then(setNear) }, [])
+  const wipe = async () => { setAsk(false); await clearAudio(); setNear({ n: 0, bytes: 0 }); toast('저장된 음성을 지웠어요') }
+  const full = d.n >= d.total, some = d.n > 0
+  return (<div className="card aucard"><b>저장된 음성</b>
+    <small>{d.on ? `${d.total}장 가운데 ${d.n}장 받았어요. 다 받을 때까지 앱을 켜 두세요`
+      : full ? '성경 전체를 받아 두었어요. 인터넷 없이도 들어요'
+      : some ? `${d.total}장 가운데 ${d.n}장 받았어요`
+      : `성경 전체를 받아 두면 인터넷 없이도 끊기지 않아요. 약 850MB라 와이파이에서 받아 주세요${near?.n ? ` (최근 들은 ${near.n}장은 저장돼 있어요)` : ''}`}</small>
+    {(d.on || (some && !full)) && <div className="qzbar"><i style={{ width: `${d.n / d.total * 100}%` }} /></div>}
+    {d.err && <small className="qbad" role="alert">{d.err}</small>}
+    {ask ? <div className="row"><span>받아 둔 음성을 모두 지울까요?</span><button className="chip" onClick={() => setAsk(false)}>취소</button><button className="chip danger" onClick={wipe}>지우기</button></div>
+      : <div className="row">{(some || !!near?.n) && !d.on && <button className="chip" onClick={() => some ? setAsk(true) : wipe()}>지우기</button>}
+        {d.on ? <button className="chip" onClick={stopAll}>멈추기</button> : !full && <button className="chip go" onClick={() => { getAll() }}>{some ? '이어 받기' : '전체 받기'}</button>}</div>}
   </div>)
 }
 
@@ -300,7 +311,7 @@ export function GroupSheet({ onClose, toast, openAccount }: { onClose: () => voi
   const [gid, setGid] = useState<string | null | undefined | false>(undefined)   // false = 불러오지 못함(인터넷)
   const [retry, setRetry] = useState(0)
   const [members, setMembers] = useState<Member[]>([])
-  const [view, setView] = useState<'home' | 'today' | 'members' | 'memory' | 'manage'>('home')
+  const [view, setView] = useState<'home' | 'today' | 'members' | 'memory' | 'quarter' | 'manage'>('home')
   const [sel, setSel] = useState<Member | null>(null)
   const [prog, setProg] = useState<Map<string, Progress> | null>(null)
   const [order, setOrder] = useState<'name' | 'pct'>('name')
@@ -395,6 +406,8 @@ export function GroupSheet({ onClose, toast, openAccount }: { onClose: () => voi
   }
   // 암송 확인 (관리자)
   if (view === 'memory' && admin) return (<Sheet onClose={onClose}>{back(() => setView('home'), '뒤로')}<h2 className="gname">암송 확인</h2><MemoryCheck members={members} toast={toast} /></Sheet>)
+  // 분기 암송 구절 (관리자)
+  if (view === 'quarter' && admin) return (<Sheet onClose={onClose}>{back(() => setView('home'), '뒤로')}<h2 className="gname">분기 암송 구절</h2><QuarterEdit toast={toast} /></Sheet>)
   // 멤버 관리 (관리자): 이름을 누르면 할 일이 펼쳐져요
   if (view === 'manage' && admin) return (<Sheet onClose={onClose}>{back(() => { setOpenM(null); setView('home') }, '뒤로')}
     <h2 className="gname">멤버 관리</h2>{head}
@@ -418,6 +431,9 @@ export function GroupSheet({ onClose, toast, openAccount }: { onClose: () => voi
       <button className="bigbtn" onClick={() => setView('memory')}>
         <IcMemory size={40} />
         <span><b>암송 확인</b><small>말씀 정하기 · 누가 외웠는지</small></span><i aria-hidden="true">›</i></button>
+      <button className="bigbtn" onClick={() => setView('quarter')}>
+        <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" /></svg>
+        <span><b>분기 암송 구절</b><small>분기마다 암송할 말씀 정하기</small></span><i aria-hidden="true">›</i></button>
       <button className="bigbtn" onClick={() => setView('manage')}>
         <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 11h6M19 8v6" /></svg>
         <span><b>멤버 관리</b><small>관리자 자격 주기 · 내보내기</small></span><i aria-hidden="true">›</i></button>

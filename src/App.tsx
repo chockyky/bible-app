@@ -9,7 +9,7 @@ import PilsaView from './components/PilsaView'
 import ReciteView from './components/ReciteView'
 import { BookPicker, CollectPanel, DictSheet, HLMenu, InPanel, LogSheet, MemoSheet, MODE, dayLabel, hm, logRef } from './components/Sheets'
 import { AccountSheet, GroupSheet, NameNag, useSync } from './components/Cloud'
-import { cachedAudio, dropAudio, keepAudio } from './lib/audioCache'
+import { allAudioOn, cachedAudio, dropAudio, keepAudio, onAllAudio } from './lib/audioCache'
 import { useAwake } from './lib/awake'
 import { AuthScreen, InstallScreen, isMobile, isStandalone } from './components/Gate'
 import Tutorial from './components/Tutorial'
@@ -103,6 +103,7 @@ export default function App() {
     if (wide && typeof k === 'string') { setLeft(left === k && k !== 'books' && k !== 'tongdok' ? null : k); setSheet(null) }
     else setSheet(k)
   }
+  const [memWeek, setMemWeek] = useState(false)   // 암송 알림에서 왔으면 '이번 주 암송'부터
   const toastT = useRef<number>(0)
   const [liveFs, setLiveFs] = useState<number | null>(null)   // 글자 크기를 바꾸는 동안의 임시 크기
   // 휴대폰: 옆으로 밀면 탭 이동 (성경 → 기록 → 그룹 → [모아보기] → 암송 → [통독] → 내 정보)
@@ -297,7 +298,8 @@ export default function App() {
   const [player] = useState(() => new Audio()), au = useRef<HTMLAudioElement>(player)   // 재생기는 앱에서 하나만
   const [playing, setPlaying] = useState(-1)
   const [paused, setPaused] = useState(true)
-  useAwake(tv || !paused)   // 듣는 동안(과 TV 모드에서)은 화면이 저절로 꺼지지 않아요
+  const getting = useSyncExternalStore(onAllAudio, allAudioOn)
+  useAwake(tv || !paused || getting)   // 듣는 동안(과 TV 모드, 음성 전체를 받는 동안)은 화면이 저절로 꺼지지 않아요
   const [withRead, setWithRead] = useState(s.withRead)
   const [speed, setSpeed] = useState(s.speed)
   const [sleepAt, setSleepAt] = useState(0)
@@ -670,7 +672,7 @@ export default function App() {
       <InPanel.Provider value={true}>
         {sheet === 'books' && <BookPicker key={pickBook ?? 0} cur={pos} startBook={pickBook} onClose={() => setSheet(null)} onPick={(b, c) => go(b, c)} onGoVerse={goSearch} />}
         {sheet === 'search' && <BibleSearch focus onGo={goSearch} />}
-        {sheet === 'memory' && <MemoryPage ver={ver} onGo={goSearch} openAccount={() => setSheet('account')} />}
+        {sheet === 'memory' && <MemoryPage ver={ver} onGo={goSearch} openAccount={() => setSheet('account')} start={memWeek} onStarted={() => setMemWeek(false)} />}
         {sheet === 'tongdok' && tdOn && <Tongdok ver={ver} toast={toast} onOpen={openTd} focus={tdFocus} onFocusUsed={() => setTdFocus(null)} />}
         {sheet === 'log' && <LogSheet onClose={() => setSheet(null)} onOpen={l => startReview(l, 'read')} />}
         {sheet === 'collect' && colOn && <CollectPanel onGo={goFlash} ver={ver} toast={toast} />}
@@ -714,7 +716,7 @@ export default function App() {
       <div className="sbody"><InPanel.Provider value={true}>
         {left === 'books' && <BookPicker key={pickBook ?? 0} cur={pos} startBook={pickBook} onClose={() => {}} onPick={(b, c) => go(b, c)} onGoVerse={goSearch} />}
         {left === 'search' && <BibleSearch focus onGo={goSearch} />}
-        {left === 'memory' && <MemoryPage ver={ver} onGo={goSearch} openAccount={() => setLeft('account')} />}
+        {left === 'memory' && <MemoryPage ver={ver} onGo={goSearch} openAccount={() => setLeft('account')} start={memWeek} onStarted={() => setMemWeek(false)} />}
         {left === 'tongdok' && tdOn && <Tongdok ver={ver} toast={toast} onOpen={openTd} focus={tdFocus} onFocusUsed={() => setTdFocus(null)} />}
         {left === 'log' && <LogSheet onClose={() => {}} onOpen={l => startReview(l, 'read')} />}
         {left === 'collect' && colOn && <CollectPanel onGo={goFlash} ver={ver} toast={toast} />}
@@ -727,7 +729,7 @@ export default function App() {
     {sheet && typeof sheet === 'object' && 'memo' in sheet && <MemoSheet ch={ch} h={sheet.memo} toast={toast} onClose={() => setSheet(null)} />}
     {sheet && typeof sheet === 'object' && 'dict' in sheet && <DictSheet ch={ch} h={sheet.dict} onClose={() => setSheet(null)} onGo={goFlash} />}
     {!gate && <NameNag toast={toast} hold={tutOn} onShow={setNameNag} />}
-    {!gate && <MemoryNag ver={ver} hold={tutOn || nameNag || tv || !au.current.paused || sheet === 'memory' || (wide && left === 'memory')} onGo={() => open('memory')} />}
+    {!gate && <MemoryNag ver={ver} hold={tutOn || nameNag || tv || !au.current.paused || sheet === 'memory' || (wide && left === 'memory')} onGo={() => { setMemWeek(true); open('memory') }} />}
     {tutOn && !gate && <Tutorial sheetOpen={!!(sheet && typeof sheet === 'object')} onClose={() => setTutOn(false)} />}
     {gate === 'install' && <InstallScreen toast={toast} onBrowse={setBrowse} />}
     {gate === 'auth' && <AuthScreen toast={toast} onBrowse={setBrowse} onDone={() => { let done = false; try { done = localStorage.getItem('md.tutDone') === '1' } catch { /* */ } if (!done) setTimeout(startTutorial, 300) }} />}

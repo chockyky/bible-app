@@ -4,6 +4,7 @@ import { sb } from './sync'
 import { get, put, remove } from './items'
 import { BOOKS, type BookData } from './bible'
 import { addDays, weekday, type YMD } from './plandate.ts'
+import { BUILTIN, type Quarters, type Ref4 } from './quarter'
 
 export type MV = { week: YMD; b: number; c: number; v1: number; v2: number }
 /** 그 날이 든 주의 일요일 */
@@ -27,3 +28,18 @@ export async function loadVerses(): Promise<MV[]> {
   return data as MV[]
 }
 export const needSql = (e: { message: string; code?: string }) => /^(42P01|42883|PGRST20[25])$/.test(e.code || '') || /schema cache|does not exist/i.test(e.message)
+
+// ---- 분기 암송 구절 (supabase/quarter.sql) ----
+const LSQ = 'md.memq'
+/** 기기에 있는 것. 없으면(서버 설정 전이면) 앱에 넣어 둔 26년 4분기 */
+export const savedQuarters = (): Quarters => { try { return JSON.parse(localStorage.getItem(LSQ) || 'null') || BUILTIN } catch { return BUILTIN } }
+export async function loadQuarters(): Promise<Quarters> {
+  const { data, error } = await sb!.from('memory_quarters').select('q,list')
+  if (error) throw new Error(needSql(error) ? 'sql' : error.message)
+  const all: Quarters = Object.fromEntries((data as { q: string; list: Ref4[] }[]).map(r => [r.q, r.list]))
+  try { localStorage.setItem(LSQ, JSON.stringify(all)) } catch { /* */ }
+  return all
+}
+// 서술 대회: 말씀마다 마지막에 맞았는지(1) 틀렸는지(0). 두 방식이 함께 써요
+export const quizResult = (q: string) => get<{ r: Record<string, 0 | 1> }>('set', `quiz:${q}`)?.r ?? {}
+export const saveQuiz = (q: string, key: string, ok: boolean) => put('set', `quiz:${q}`, { r: { ...quizResult(q), [key]: ok ? 1 : 0 } })
