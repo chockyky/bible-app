@@ -22,6 +22,7 @@
 - **main에 push하면 Cloudflare Workers가 자동으로 배포**해요.
   - 앱 주소: https://malsseum.per100g.workers.dev
   - 설정 파일: `wrangler.jsonc`, `worker/app.js`
+- 예전 주소(malsseum-f9zn.netlify.app)는 새 주소로 보내기만 해요. 화면은 `old-address/`, 설정은 `netlify.toml`이에요.
 - 음성 파일은 별도 Worker(https://malsseum-audio.per100g.workers.dev/)에서 받아요. 코드는 `worker/audio.js`이고, 설명은 `worker/README.md`에 있어요.
 - 배포한 뒤에는 실제 사이트의 `assets/index-*.js`에 바뀐 내용이 들어갔는지 확인해요.
 

@@ -1,21 +1,11 @@
+# 예전 주소(malsseum-f9zn.netlify.app)는 앱 대신 새 주소로 보내는 화면만 올려요. 앱은 Cloudflare에 있어요 (wrangler.jsonc)
 [build]
-  command = "npm run build"
-  publish = "dist"
-
-[build.environment]
-  NODE_VERSION = "22"
-
-# single-page app: every path loads the app
-[[redirects]]
-  from = "/*"
-  to = "/index.html"
-  status = 200
+  command = "echo moved"
+  publish = "old-address"
+  # 이미 올라가 있고 바뀐 것이 없으면 다시 올리지 않아요 (무료 크레딧 아끼기)
+  ignore = "curl -s https://malsseum-f9zn.netlify.app/ | grep -q data-moved && git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- old-address netlify.toml"
 
 [[headers]]
-  for = "/bible/*"
+  for = "/*"
   [headers.values]
-    Cache-Control = "public, max-age=86400"
-[[headers]]
-  for = "/timings/*"
-  [headers.values]
-    Cache-Control = "public, max-age=86400"
+    Cache-Control = "public, max-age=0, must-revalidate"
