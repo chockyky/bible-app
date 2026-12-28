@@ -23,7 +23,7 @@ function VerseText({ m }: { m: Omit<MV, 'week'> }) {
 type Go = (b: number, c: number, vi: number) => void
 const Ic = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
 const LIST = 'M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01', CARDS = 'M8 4h11a1.5 1.5 0 0 1 1.5 1.5V14A1.5 1.5 0 0 1 19 15.5H8A1.5 1.5 0 0 1 6.5 14V5.5A1.5 1.5 0 0 1 8 4zM3.5 8v9.5A2 2 0 0 0 5.5 19.5H17', PEN = 'M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19zM14 7l3 3', HEAD = 'M4 5h16v11H9l-5 4zM8.5 10.5l2.3 2.2 4.7-4.5'
-/** 길면 '26년도 3/3분기' 뒤에서만 줄을 바꿔요 (아이폰은 묶지 않으면 빗금 뒤에서 바꿔요) */
+/** 길면 '26년도 4/4분기' 뒤에서만 줄을 바꿔요 (아이폰은 묶지 않으면 빗금 뒤에서 바꿔요) */
 const Title = ({ t }: { t: string }) => { const m = /^(.*?분기) (.+)$/.exec(t); return m ? <><span className="nw">{m[1]}</span> <span className="nw">{m[2]}</span></> : <span className="nw">{t}</span> }
 const Big = ({ ic, t, on }: { ic: React.ReactNode; t: string; on: () => void }) => <button className="bigbtn" onClick={on}>{ic}<span><b><Title t={t} /></b></span><i aria-hidden="true">›</i></button>
 type View = 'home' | 'week' | 'list' | 'quiz'
