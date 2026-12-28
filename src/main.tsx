@@ -20,6 +20,12 @@ const reloadWhenSafe = () => {
   if ((Date.now() - t0 < 15000 && !busy.touched) || (document.hidden && !busy.audio && !allAudioOn())) { pending = false; location.reload() }
 }
 document.addEventListener('visibilitychange', reloadWhenSafe)
+// 컴퓨터는 창을 계속 띄워 둬서, 다른 창을 쓴 지 1분이 지나면 바꿔요 (적던 글이 있거나 TV 모드면 기다려요)
+let away = 0
+const typing = () => [...document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('textarea, input:not([type=checkbox]):not([type=radio]):not([type=range])')].some(e => e.value)
+const awayReload = () => { if (pending && !document.hasFocus() && !document.documentElement.classList.contains('tvmode') && !busy.audio && !allAudioOn() && !typing()) { pending = false; location.reload() } }
+addEventListener('blur', () => { clearInterval(away); away = window.setInterval(awayReload, 60 * 1000) })
+addEventListener('focus', () => clearInterval(away))
 addEventListener('pointerdown', () => { busy.touched = true }, { once: true, capture: true })
 registerSW({
   immediate: true,
@@ -29,6 +35,7 @@ registerSW({
     r.pushManager?.getSubscription().then(s => s?.unsubscribe()).catch(() => {})   // 알림 기능을 없앴어요: 예전에 켠 알림은 꺼요
     const check = () => { if (!document.hidden && navigator.onLine) r.update().catch(() => {}) }
     document.addEventListener('visibilitychange', check)
+    addEventListener('focus', check)
     setInterval(check, 60 * 60 * 1000)
   },
 })

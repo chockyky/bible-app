@@ -1,4 +1,5 @@
 // 로그인·가입(이름만), 내 정보, 학장교회 그룹(오늘 읽은 멤버 · 멤버별 진도)
+import { applyNew, hasNew } from '../lib/update'
 import { MemoryCheck } from './Memory'
 import { IcMemory } from './Icons'
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
@@ -526,12 +527,9 @@ function AppVersion({ toast }: { toast: (m: string) => void }) {
   const check = async () => {
     setBusy(true)
     try {
-      const r = await navigator.serviceWorker?.getRegistration()
-      if (!r) { toast('최신 버전이에요'); return }
-      await r.update()
-      if (r.active && (r.installing || r.waiting)) { toast('새 버전을 받았어요. 곧 새로 고쳐요'); setTimeout(() => location.reload(), 1500) }
-      else toast('최신 버전이에요')
-    } catch { toast('인터넷 연결을 확인해 주세요') } finally { setBusy(false) }
+      if (!await hasNew()) { toast('최신 버전이에요'); setBusy(false); return }
+      toast('새 버전으로 바꾸고 있어요'); await applyNew()   // 다 받으면 저절로 다시 열려요
+    } catch { toast('인터넷 연결을 확인해 주세요'); setBusy(false) }
   }
   return (<div className="appver"><span>앱 버전 {__APP_VERSION__}<br /><small>낱말 뜻풀이 출처: 우리말샘(국립국어원, CC BY-SA)</small></span><button className="linkbtn" disabled={busy} onClick={check}>{busy ? '확인 중…' : '새 버전 확인'}</button></div>)
 }
