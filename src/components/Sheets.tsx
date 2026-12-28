@@ -109,7 +109,7 @@ export function PaletteEditor({ onDone }: { onDone: () => void }) {
         <button className="mv" aria-label="이 색 빼기" disabled={s.palette.length <= 1} onClick={() => { const pa = s.palette.filter(q => q.key !== p.key); save({ palette: pa, lastColor: s.lastColor === p.key ? pa[0].key : s.lastColor }) }}>✕</button>
       </label>))}</div>
     {unused.length > 0 && <><div className="sub">색 추가</div><div className="chips">{unused.map(k => <button key={k} className="chip" onClick={() => save({ palette: [...s.palette, { key: k, name: '새 형광펜' }] })}><span className="dot" style={{ background: `var(--dot-${k})` }} />추가</button>)}</div></>}
-    <p className="empty" style={{ fontSize: 12 }}>뺀 색으로 이미 칠한 곳은 그대로 남아요.</p>
+    <p className="empty tiny">뺀 색으로 이미 칠한 곳은 그대로 남아요.</p>
     <div className="row"><button className="btn" onClick={onDone}>완료</button></div>
   </div>)
 }
@@ -433,7 +433,7 @@ export function BookPicker({ cur, onClose, onPick, onGoVerse, startBook }: { cur
         return <button key={c} className={'chc' + (cur.b === b && cur.c === c ? ' now' : '')} onClick={() => onPick(b, c)}>
           {c}<span className="dots">{MODES.filter(m => d?.has(m)).map(m => <i key={m} style={{ background: `var(--m-${m})` }} />)}</span></button>
       })}</div>
-      <p className="empty" style={{ fontSize: 12 }}>점: {MODES.map(m => <span key={m}><b style={{ color: `var(--m-${m})` }}>●</b> {MODE[m].k} </span>)}</p>
+      <p className="empty tiny">점: {MODES.map(m => <span key={m}><b style={{ color: `var(--m-${m})` }}>●</b> {MODE[m].k} </span>)}</p>
     </Sheet>)
   }
   return (<Sheet onClose={onClose}>

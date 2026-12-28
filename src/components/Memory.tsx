@@ -58,7 +58,7 @@ export function MemoryPage({ ver: _ver, onGo, openAccount, start, onStarted }: {
       <Big ic={<Ic d={CARDS} />} t={contestTitle(now)} on={() => { setSel(undefined); setView('quiz') }} />
     </div> : <>{back}
       {view === 'week' ? <WeekVerse onGo={onGo} />
-        : view === 'list' ? <><h2 className="gname"><Title t={has.length > 1 ? '암송 구절' : `${quarterLabel(q)} 암송 구절`} /></h2>{nav}{list.length ? <><button className="btn wide" onClick={() => setView('quiz')}>연습하기</button><QuarterList list={list} onGo={onGo} /></> : <p className="empty">암송 구절이 아직 없어요.</p>}</>
+        : view === 'list' ? <><h2 className="gname"><Title t={has.length > 1 ? '암송 구절' : `${quarterLabel(q)} 암송 구절`} /></h2>{nav}{list.length ? <QuarterList list={list} onGo={onGo} /> : <p className="empty">암송 구절이 아직 없어요.</p>}</>
         : <QuizStart key={q} q={q} list={list} nav={nav} />}
     </>}
   </div>)
@@ -174,7 +174,7 @@ export function MemoryCheck({ members, toast }: { members: { id: string; nicknam
   }
   const ok = members.filter(x => done?.has(x.id)), not = members.filter(x => !done?.has(x.id))
   return (<>
-    <div className="daynav"><button className="chip" onClick={() => move(-1)} aria-label="지난주">‹</button><b>{week === cur ? '이번 주 · ' : ''}{weekLabel(week)}</b><button className="chip" onClick={() => move(1)} aria-label="다음 주">›</button></div>
+    <div className="daynav"><button className="chip" onClick={() => move(-1)} aria-label="지난주">‹</button><b>{week === cur && <><span className="nw">이번 주 ·</span>{' '}</>}<span className="nw">{weekLabel(week)}</span></b><button className="chip" onClick={() => move(1)} aria-label="다음 주">›</button></div>
     {err ? <p className="empty">{err === 'sql' ? '서버 설정(SQL)을 먼저 해 주세요.' : <>불러오지 못했어요. 인터넷 연결을 확인해 주세요. <button className="linkbtn" onClick={() => setN(x => x + 1)}>다시 시도</button></>}</p>
       : !list ? <p className="empty">불러오는 중…</p>
       : edit ? <VerseForm key={week} init={m} warn={!!ok.length} onCancel={() => setEdit(false)}

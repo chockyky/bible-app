@@ -1,5 +1,5 @@
 html{-webkit-text-size-adjust:100%}
-body{margin:0}
+body{margin:0;font-size:16px}
 :root{padding-top:env(safe-area-inset-top,0px)}
 html,body{touch-action:pan-y;overscroll-behavior-x:none;overflow-x:clip}
 button,a,input,textarea{touch-action:manipulation}

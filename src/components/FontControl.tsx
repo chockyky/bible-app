@@ -3,8 +3,8 @@ import { saveSettings, settings } from '../lib/model'
 import { FONTS, applyFont, fontOf } from '../lib/fonts'
 import { tut } from '../lib/tut'
 
-export const FS_MIN = 15, FS_MAX = 28
-const label = (z: number) => z <= 16 ? '작게' : z <= 19 ? '보통' : z <= 22 ? '크게' : z <= 25 ? '아주 크게' : '가장 크게'
+export const FS_MIN = 15, FS_MAX = 60
+const label = (z: number) => z <= 16 ? '작게' : z <= 19 ? '보통' : z <= 24 ? '크게' : z <= 34 ? '아주 크게' : '가장 크게'
 const clamp = (z: number) => Math.min(FS_MAX, Math.max(FS_MIN, Math.round(z)))
 
 /** "가" button in the header: tap to open − / + and a slider; changes apply to the text right away. */
@@ -39,7 +39,7 @@ export function FontButton({ size, onLive, min = FS_MIN, max = FS_MAX, onSave, p
         <div className="ffonts" role="radiogroup" aria-label="글씨체">
           {FONTS.map(f => <button key={f.k} role="radio" aria-checked={fontOf(settings().readFont).k === f.k} onClick={() => { applyFont(f.k); saveSettings({ readFont: f.k }) }}>{f.n}</button>)}
         </div>
-        <p className="fsample" style={{ fontSize: Math.min(z, 30) }}>태초에 하나님이 천지를 창조하시니라</p>
+        <p className="fsample" style={{ fontSize: Math.min(z, 44) }}>태초에 하나님이 천지를 창조하시니라</p>
       </div>}
     </div>)
 }

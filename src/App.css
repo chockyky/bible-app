@@ -1,4 +1,6 @@
-:root{--tabh:76px;--sab:env(safe-area-inset-bottom,0px)}   /* tabh: 탭 막대 높이, sab: 그 아래 여백 (기기가 알려 주는 홈 막대 자리) */
+/* 글씨 크기 단계(내 정보 → 글씨 크기). 글씨마다 커지는 만큼은 빌드할 때 넣어요 (vite.config.ts bigText). TV 모드는 따로 */
+:root{--tz:0}:root[data-tz="1"]{--tz:1}:root[data-tz="2"]{--tz:2}:root[data-tz="3"]{--tz:3}:root.tvmode[data-tz]{--tz:0}
+:root{--tabh:calc(76px + var(--tz) * 3px);--sab:env(safe-area-inset-bottom,0px)}   /* tabh: 탭 막대 높이, sab: 그 아래 여백 (기기가 알려 주는 홈 막대 자리) */
 @media (max-height:480px){:root{--tabh:58px}}   /* 휴대폰을 눕히면 화면이 낮아서 얇게 */
 /* 아이폰은 이 자리가 필요보다 길어서 26px(약 0.4cm) 줄여요. 안드로이드는 내비게이션 버튼에 가릴 수 있어 그대로 둬요 */
 @supports (-webkit-touch-callout:none){:root{--sab:max(min(env(safe-area-inset-bottom,0px),8px),calc(env(safe-area-inset-bottom,0px) - 26px));--tabx:min(env(safe-area-inset-bottom,0px),8px)}}   /* tabx: 끝 탭의 표시가 둥근 모서리에 잘리지 않게 */
@@ -413,6 +415,7 @@ kbd{font:500 11px var(--ui);color:var(--muted);border:1px solid var(--line);bord
 .authform .btn.wide{margin-top:12px;padding:13px;font-size:15px}
 .dupask{display:grid;gap:6px;margin-top:10px;padding:12px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
 .dupask b{font-size:15px}.dupask span{font-size:14px;color:var(--muted);line-height:1.5;word-break:keep-all}.dupask .linkbtn{justify-self:center;margin-top:4px}
+.empty.tiny{font-size:12px}
 .empty.small{font-size:12px;margin:6px 0 0;text-align:center}
 .chip.big{padding:9px 16px;font-size:14px}
 .churchrow{display:flex;align-items:center;justify-content:space-between;gap:8px;font:600 15px var(--ui)}
@@ -765,12 +768,6 @@ select.field{appearance:auto;width:100%}
 .lgsum .md{color:var(--mc);font-weight:700}
 .lgsum .md::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--mc);margin-right:4px;vertical-align:1px}
 .lgsum .tm{font-variant-numeric:tabular-nums}
-/* 옆으로 밀어 탭을 넘길 때 */
-.page.sw-l{animation:swl .22s ease-out}
-.page.sw-r{animation:swr .22s ease-out}
-@keyframes swl{from{transform:translateX(36px);opacity:.3}}
-@keyframes swr{from{transform:translateX(-36px);opacity:.3}}
-@media (prefers-reduced-motion:reduce){.page.sw-l,.page.sw-r{animation:none}}
 /* 문의 · 건의함 */
 .mlist button span.badge2.newb{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--accent);color:#fff;font:700 12px var(--ui);margin-right:6px}
 .fblist{display:grid;gap:10px}
@@ -801,10 +798,6 @@ select.field{appearance:auto;width:100%}
 .tabbar{position:fixed}
 .tabbar .tabind{position:absolute;left:0;top:4px;width:64px;height:calc(var(--tabh) - 8px);border-radius:14px;background:color-mix(in srgb,var(--accent) 15%,transparent);pointer-events:none;transition:transform .25s cubic-bezier(.2,.8,.2,1),width .25s}
 .tabbar button{position:relative}
-.page.sw-l{animation:swl .24s cubic-bezier(.2,.8,.2,1)}
-.page.sw-r{animation:swr .24s cubic-bezier(.2,.8,.2,1)}
-@keyframes swl{from{transform:translateX(28vw);opacity:.2}}
-@keyframes swr{from{transform:translateX(-28vw);opacity:.2}}
 
 .nw{white-space:nowrap}
 .trow .mds{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:2px 10px;font:600 12px var(--ui)}
@@ -1065,18 +1058,19 @@ html.tvmode.nocur,html.tvmode.nocur *{cursor:none!important}
 /* 암송 */
 .mempage .card,.memset{margin-top:8px}
 .memgo{display:grid;gap:6px;width:100%;border:0;background:none;color:var(--fg);text-align:left;padding:0;font:inherit;cursor:pointer}
-.memgo b,.memset b{font:700 17px var(--ui);color:var(--accent)}
+.memgo b,.memset b{font:700 19px var(--ui);color:var(--accent)}
 .memgo i{font:600 13px var(--ui);color:var(--muted);font-style:normal}
-.mtext{font:17px/1.75 var(--read);word-break:keep-all;overflow-wrap:anywhere;margin:0}
+/* 암송 말씀은 어르신도 잘 보이게 크게, 단계마다 더 많이 커져요 */
+.mtext{font:calc(20px + var(--tz) * 5px)/1.65 var(--read);word-break:keep-all;overflow-wrap:anywhere;margin:0}
 .memnow{padding:18px 16px}
-.memnow .mtext{font-size:20px}
+.memnow .mtext{font-size:calc(22px + var(--tz) * 5px)}
 .memok{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin-top:16px;min-height:54px;border:1.5px solid var(--accent);border-radius:14px;background:none;color:var(--accent);font:700 17px var(--ui);cursor:pointer}
 .mbox{display:grid;place-items:center;width:26px;height:26px;border:2px solid currentColor;border-radius:8px;flex:none}
 .memok[aria-pressed="true"]{background:var(--accent);color:var(--bg)}
 .memrow{display:flex;align-items:flex-start;gap:6px;border-bottom:1px solid var(--line);padding:8px 0}
 .memrow .memgo{padding:8px 0;gap:3px}
-.memrow .memgo b{font-size:15px;color:var(--fg)}
-.memrow .mtext{font-size:15px;color:var(--muted)}
+.memrow .memgo b{font-size:17px;color:var(--fg)}
+.memrow .mtext{font-size:calc(18px + var(--tz) * 5px);color:var(--muted)}
 .memchk{border:0;background:none;color:var(--muted);width:44px;height:44px;display:grid;place-items:center;cursor:pointer;flex:none}
 .memchk[aria-pressed="true"]{color:var(--accent)}
 .memnote{font:13px/1.6 var(--ui);color:var(--muted);margin:12px 0 0}
@@ -1098,10 +1092,10 @@ html.tvmode.nocur,html.tvmode.nocur *{cursor:none!important}
 .tabbar button{white-space:nowrap}
 /* 통독·모아보기를 켜서 탭이 많으면 글씨가 옆 탭에 닿지 않게 */
 .tabbar button{padding:0}
-@media (max-width:480px){.tabbar:has(button:nth-of-type(6)) button{font-size:12px;letter-spacing:-.03em}}
-@media (max-width:400px){.tabbar:has(button:nth-of-type(7)) button{font-size:11px;letter-spacing:-.04em}}
-@media (max-width:340px){.tabbar:has(button:nth-of-type(6)) button{font-size:10px;letter-spacing:-.05em}.tabbar:has(button:nth-of-type(6)) button svg{width:27px;height:27px;stroke-width:1.45}}
-@media (max-height:480px){.tabbar button{font-size:11px;gap:2px}.tabbar button svg{width:22px;height:22px;stroke-width:1.8}}
+@media (max-width:480px){.tabbar:has(button:nth-of-type(6)) button{font-size:calc(12px + var(--tz) * 1.2px);letter-spacing:-.03em}}
+@media (max-width:400px){.tabbar:has(button:nth-of-type(7)) button{font-size:calc(11px + var(--tz) * .6px);letter-spacing:-.04em}}
+@media (max-width:340px){.tabbar:has(button:nth-of-type(6)) button{font-size:calc(10px + var(--tz) * .5px);letter-spacing:-.05em}.tabbar:has(button:nth-of-type(6)) button svg{width:27px;height:27px;stroke-width:1.45}}
+@media (max-height:480px){.tabbar button{font-size:calc(11px + var(--tz) * .6px);gap:2px}.tabbar button svg{width:22px;height:22px;stroke-width:1.8}}
 /* 낮은 화면에서도 왼쪽 메뉴를 끝까지 볼 수 있게 */
 #rail{overflow-y:auto;scrollbar-width:none}
 
@@ -1193,3 +1187,56 @@ html.tvmode.nocur,html.tvmode.nocur *{cursor:none!important}
 @media (hover:hover) and (pointer:fine){
   .qz kbd{display:inline-block;margin-left:10px;color:inherit;border-color:currentColor;opacity:.75;font-size:13px}
 }
+
+/* 글씨 크기 고르기 */
+.tzscrim{z-index:50}
+.tzask{z-index:51;outline:none;gap:14px}
+.tzask p{margin:0;word-break:keep-all;text-wrap:balance}
+.tzask>b{font-size:calc(18px + var(--tz) * 1px)}
+.tzlist{display:grid;gap:8px}
+.tzlist button{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:60px;padding:8px 16px;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--fg);font-family:var(--ui);font-weight:600;text-align:left;white-space:nowrap;cursor:pointer}
+.tzlist button[aria-checked="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);color:var(--accent)}
+.tzlist i{font-style:normal}
+.tzask .btn:disabled{opacity:.4}
+
+/* 글씨를 키웠을 때: 낱말 중간에서 줄이 바뀌지 않게, 칸도 넉넉하게 */
+.thcard small,.bigbtn small,.mlist small,.aucard small,.empty,.daynav b,.appver span{word-break:keep-all;overflow-wrap:anywhere}
+.daynav b,.bkc{text-wrap:balance}
+.appver .linkbtn,.memset .linkbtn{white-space:nowrap}
+.bkc{padding:calc(10px + var(--tz) * 1px) 2px;font-size:calc(14px + var(--tz) * 1.5px)}
+.ffonts button{font-size:calc(14px + var(--tz) * 1px)}
+.lgsum{padding-top:calc(14px + var(--tz) * 2px);padding-bottom:calc(14px + var(--tz) * 2px)}.thcard{padding-top:calc(12px + var(--tz) * 2px);padding-bottom:calc(12px + var(--tz) * 2px)}
+.swk{flex:none}
+/* 암송 확인: '바꾸기'는 구절 이름 옆에 두고, 말씀은 칸을 다 써요 */
+.memset{position:relative}
+.memset>div>b{padding-right:calc(60px + var(--tz) * 8px)}
+.memset>.linkbtn{position:absolute;top:calc(10px + var(--tz) * 2px);right:12px}
+/* 휴대폰 위쪽 막대: 글씨를 키우면 그림을 빼서 책 이름이 잘리지 않게 */
+@media (max-width:480px){
+  :root:not([data-tz="0"]) .booksel .bk svg:first-child,:root[data-tz="2"] .booksel svg,:root[data-tz="3"] .booksel svg{display:none}
+  .bar .pn button{font-size:calc(14px + var(--tz) * 1.2px)}
+  .bar2 .seg button{font-size:calc(14px + var(--tz) * 1.6px)}
+  :root[data-tz="2"] .bar2,:root[data-tz="3"] .bar2{gap:4px}
+  :root[data-tz="2"] .bar2 .seg button,:root[data-tz="3"] .bar2 .seg button{padding-left:5px;padding-right:5px}
+  :root[data-tz="2"] .bar2 .pill,:root[data-tz="3"] .bar2 .pill{padding-left:7px;padding-right:7px}
+  :root[data-tz="2"] .bar2 .fontctl+.pill,:root[data-tz="3"] .bar2 .fontctl+.pill{margin-left:0}
+  .fbtn .ga-l{font-size:calc(17px + var(--tz) * 1px)}
+}
+@media (max-width:374px){
+  .bar{gap:6px}.booksel .bk svg:first-child{display:none}.booksel button{padding-left:8px;padding-right:8px;font-size:calc(16px + var(--tz) * 1.6px)}
+  :root[data-tz="1"] .booksel svg{display:none}
+  .bar .pn button{font-size:calc(14px + var(--tz) * .6px)}
+  :root[data-tz="2"] .pn svg,:root[data-tz="3"] .pn svg{display:none}:root[data-tz="2"] .bar .pn button,:root[data-tz="3"] .bar .pn button{padding:8px 7px}
+  .bar2 .seg button{font-size:calc(14px + var(--tz) * .9px)}
+}
+@media (max-width:480px){.bar2{position:relative}.bar2 .fontctl{position:static}}   /* 가가 창이 화면 밖으로 나가지 않게 */
+@media (max-width:374px){:root[data-tz="2"] .bar2,:root[data-tz="3"] .bar2{gap:3px}:root[data-tz="2"] .bar2 .pill,:root[data-tz="3"] .bar2 .pill{padding-left:4px;padding-right:4px}:root[data-tz="2"] .bar2 .srch,:root[data-tz="3"] .bar2 .srch{width:30px}}
+.pb{white-space:nowrap}
+#rail button{font-size:calc(11px + var(--tz) * 1.2px);white-space:nowrap}
+@media (min-width:1100px) and (pointer:coarse){#rail button{font-size:calc(14px + var(--tz) * 1.2px)}}
+/* 이미 큰 버튼·큰 글씨는 단계를 올려도 거의 그대로 (작은 글씨만 키워요) */
+.bigbtn b{font-size:calc(23px + var(--tz) * 0px)}.bigbtn small{font-size:calc(15px + var(--tz) * 1.2px)}.bigbtn i{font-size:calc(30px + var(--tz) * 0px)}
+.ring2 text{font-size:calc(22px + var(--tz) * 1px)}.qzend text{font-size:calc(26px + var(--tz) * 1px)}
+@media (max-width:374px){.daynav{gap:4px}.daynav b{font-size:calc(15px + var(--tz) * 1.2px)}.daynav .chip{min-width:40px;padding:4px 10px}}
+.badge2{white-space:nowrap;display:inline-block}
+.sub,.ring2 span,.tdmeta,.gempty,.page p{word-break:keep-all;overflow-wrap:anywhere}

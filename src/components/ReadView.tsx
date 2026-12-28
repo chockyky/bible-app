@@ -9,7 +9,6 @@ type Props = {
   review: { set: Set<number>; mode: string } | null
   onTapHL: (h: HLItem) => void; onTapMemo: (h: HLItem) => void; onSeekVerse: (i: number) => void
   onSeen: (vi: number) => void; trackReading: boolean; toast: (m: string) => void; onCloseMenu: () => void
-  onSwipe?: (dir: 'next' | 'prev') => void
   checking: boolean   // 읽기: 절마다 읽음 체크
   mark?: { vi: number; label: string } | null   // 지난번에 멈춘 곳 표시
   range?: { from: number | null; to: number | null } | null   // 통독: 이 장에서 읽을 절 범위(절 번호). 밖의 절은 흐리게
@@ -56,9 +55,6 @@ export default function ReadView(p: Props) {
     }
     const end = (x: number, y: number) => {
       if (!g) return; clearTimeout(g.timer); setLoupe(null)
-      // 옆으로 밀면 장 넘기기
-      const dx = x - g.x0, dy = y - g.y0
-      if (!g.drag && !g.mouse && Math.abs(dx) > 70 && Math.abs(dy) < 45 && Date.now() - g.t0 < 700 && pr.current.onSwipe) { pr.current.onSwipe(dx < 0 ? 'next' : 'prev'); g = null; return }
       if (g.drag) {
         const cur = g.cancel ? null : tmpRef.current; setTmp(null)
         if (g.cancel) pr.current.toast('형광펜을 취소했어요')

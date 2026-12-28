@@ -7,6 +7,7 @@ import { applyTheme } from './lib/model'
 import { initSync } from './lib/sync'
 import { registerSW } from 'virtual:pwa-register'
 import { busy } from './lib/busy'
+import { applyTextSize } from './lib/textsize'
 import { allAudioOn } from './lib/audioCache'
 
 // 새 버전 확인: 앱을 열 때·다시 볼 때·1시간마다. 새 버전이 있으면 받아서 바로 바꿔요
@@ -45,7 +46,7 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); (window as an
 
 // 저장소를 못 열어도 빈 화면으로 멈추지 않고 앱은 열어요
 loadItems().catch(e => console.warn('loadItems failed', e)).then(() => {
-  applyTheme()
+  applyTheme(); applyTextSize()
   createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>)
   initSync()
 })

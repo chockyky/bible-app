@@ -21,6 +21,8 @@ import { applyFont } from './lib/fonts'
 import { IcBook, IcCal, IcDown, IcHistory, IcLeft, IcMarker, IcMemory, IcRight, IcSearch, IcUser, IcUsers } from './components/Icons'
 import { BibleSearch } from './components/Search'
 import { MemoryNag, MemoryPage } from './components/Memory'
+import { TextSizeAsk } from './components/TextSize'
+import { useTextSize } from './lib/textsize'
 import Tongdok, { liveViews, nextLabel, type TdFocus, type TdOpen } from './components/Tongdok'
 import { pieces, rangeText, type Piece, type Plan } from './lib/plans.ts'
 import { loadPlans, verseIdx, idxOf } from './lib/planload'
@@ -107,84 +109,41 @@ export default function App() {
   const [memWeek, setMemWeek] = useState(false)   // 암송 알림에서 왔으면 '이번 주 암송'부터
   const toastT = useRef<number>(0)
   const [liveFs, setLiveFs] = useState<number | null>(null)   // 글자 크기를 바꾸는 동안의 임시 크기
-  // 휴대폰: 옆으로 밀면 탭 이동 (성경 → 기록 → 그룹 → [모아보기] → 암송 → [통독] → 내 정보)
-  // 화면 어디서든 오른쪽으로 끌면 앞 탭, 왼쪽으로 끌면 다음 탭.
-  // 끄는 동안 화면이 손가락을 따라오고, 아래 탭 막대의 표시도 함께 움직여요.
-  const [swDir, setSwDir] = useState<'' | 'l' | 'r'>('')
   const tabRef = useRef<HTMLElement>(null), indRef = useRef<HTMLElement>(null)
   const TAB_ORDER: SheetKind[] = [null, 'log', 'group', ...(colOn ? ['collect' as const] : []), 'memory', ...(tdOn ? ['tongdok' as const] : []), 'account']
   const tabIdx = sheet === 'books' || sheet === 'search' ? 0 : TAB_ORDER.indexOf(sheet)
-  /** 탭 막대 표시를 pos(0~4, 소수도 돼요) 자리로 */
-  const placeInd = (pos: number, anim: boolean) => {
-    const nav = tabRef.current, ind = indRef.current; if (!nav || !ind || pos < 0) return
-    const bs = nav.querySelectorAll('button'), i = Math.floor(pos), j = Math.min(bs.length - 1, i + 1), f = pos - i
-    const c = (k: number) => { const b = bs[k] as HTMLElement; return b.offsetLeft + b.offsetWidth / 2 }
-    const w = Math.min(96, (bs[i] as HTMLElement).offsetWidth - 8)   // 버튼 하나를 통째로 덮는 크기
-    ind.style.transition = anim ? '' : 'none'
-    ind.style.width = w + 'px'
-    ind.style.transform = `translateX(${c(i) + (c(j) - c(i)) * f - w / 2}px)`
-  }
-  useLayoutEffect(() => { placeInd(tabIdx, true) })
+  // 탭 막대의 표시를 지금 탭 자리로
+  useLayoutEffect(() => {
+    const nav = tabRef.current, ind = indRef.current; if (!nav || !ind || tabIdx < 0) return
+    const b = nav.querySelectorAll('button')[tabIdx] as HTMLElement, w = Math.min(96, b.offsetWidth - 8)   // 버튼 하나를 통째로 덮는 크기
+    ind.style.width = w + 'px'; ind.style.transform = `translateX(${b.offsetLeft + b.offsetWidth / 2 - w / 2}px)`
+  })
+  // 휴대폰: 옆으로 밀어도 아무 일이 없게 해요 (브라우저가 화면을 넘기거나, 민 직후 누른 탭이 안 눌리는 일도 막아요)
   useEffect(() => {
-    if (wide || tv || menuH || (sheet !== null && typeof sheet === 'object')) return
-    const cur = tabIdx; if (cur < 0) return
-    let x0 = 0, y0 = 0, t0 = 0, st: '' | 'wait' | 'h' = '', dir = 0, dx = 0
-    // 가로로 움직이는 것(가로 목록·슬라이더·팝업 등) 위에서는 밀기를 쓰지 않아요
+    if (wide || tv) return
+    let x0 = 0, y0 = 0, st: '' | 'wait' | 'h' = ''
+    // 가로로 움직여야 하는 것(슬라이더·가로 목록·글 쓰는 칸)은 그대로 둬요
     const blocked = (el: Element | null) => {
       for (let e = el; e && e !== document.body; e = e.parentElement) {
-        if (e.matches('input,textarea,select,[contenteditable="true"],.fpanel,.fscrim,#menu,.popmenu,.player,.scpop,.tabbar,.loupe,dialog,[role="dialog"]')) return true
+        if (e.matches('input,textarea,select,.scpop')) return true
         if (e.scrollWidth > e.clientWidth + 4 && /auto|scroll/.test(getComputedStyle(e).overflowX)) return true
       }
       return false
     }
-    const movers = () => [...document.querySelectorAll<HTMLElement>('.app > main, .app > header')]
-    const paint = (x: number, anim: boolean) => movers().forEach(m => { m.style.transition = anim ? 'transform .2s ease-out' : 'none'; m.style.transform = x ? `translateX(${x}px)` : '' })
-    const reset = (anim: boolean) => {
-      paint(0, anim); placeInd(cur, true)
-      if (anim) setTimeout(() => movers().forEach(m => { m.style.transition = '' }), 220)
-    }
     const ts = (e: TouchEvent) => {
-      st = ''; if (e.touches.length !== 1) return
-      const t = e.touches[0]; if (blocked(e.target as Element)) return
-      // 화면 끝에서 시작하면 브라우저가 화면을 통째로 넘기지 않게 막아요 (버튼은 그대로 눌러져요)
-      if ((t.clientX < 22 || t.clientX > innerWidth - 22) && e.cancelable && !(e.target as Element).closest('button,a,label,[role="button"]')) e.preventDefault()
-      x0 = t.clientX; y0 = t.clientY; t0 = Date.now(); st = 'wait'
+      st = ''; if (e.touches.length !== 1 || blocked(e.target as Element)) return
+      const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; st = 'wait'
+      if ((x0 < 22 || x0 > innerWidth - 22) && e.cancelable && !(e.target as Element).closest('button,a,label,summary,[role="button"],[role="dialog"]')) e.preventDefault()
     }
     const tm = (e: TouchEvent) => {
-      if (!st) return
-      if (e.touches.length !== 1 || (e.defaultPrevented && st === 'wait')) { if (st === 'h') reset(true); st = ''; return }   // 형광펜 칠하는 중
-      const t = e.touches[0]; dx = t.clientX - x0; const dy = t.clientY - y0
-      if (st === 'wait') {
-        if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return
-        // 끄는 방향으로 정해요: 왼쪽으로 끌면 다음 탭, 오른쪽으로 끌면 앞 탭 (그쪽에 탭이 있을 때만)
-        dir = dx < 0 ? 1 : -1
-        if (Math.abs(dx) >= 12 && Math.abs(dx) > Math.abs(dy) * 0.5 && cur + dir >= 0 && cur + dir < TAB_ORDER.length && !getSelection()?.toString()) st = 'h'   // 비스듬히 밀어도 돼요
-        else if (Math.abs(dy) < 40 && Math.abs(dx) < 12) return   // 아직 정하지 않고 더 지켜봐요
-        else { st = ''; return }
-      }
-      if (e.cancelable) e.preventDefault()
-      const d = dir < 0 ? Math.max(0, dx) : Math.min(0, dx)
-      paint(d, false); placeInd(cur + dir * Math.min(1, Math.abs(d) / (innerWidth * 0.55)), false)
+      if (!st || e.touches.length !== 1) return
+      const dx = Math.abs(e.touches[0].clientX - x0), dy = Math.abs(e.touches[0].clientY - y0)
+      if (st === 'wait') { if (dx < 8 && dy < 8) return; st = dx > dy * 1.5 ? 'h' : '' }
+      if (st === 'h' && e.cancelable) e.preventDefault()
     }
-    const te = () => {
-      if (st !== 'h') { st = ''; return }
-      st = ''
-      const dist = Math.max(0, dir < 0 ? dx : -dx), v = dist / Math.max(1, Date.now() - t0)   // 끌다가 반대로 되돌아오면 넘기지 않아요
-      if (dist > innerWidth * 0.22 || (v > 0.35 && dist > 40)) {
-        movers().forEach(m => { m.style.transition = ''; m.style.transform = '' })
-        setSwDir(dir > 0 ? 'l' : 'r'); setSheet(TAB_ORDER[cur + dir])
-        if (TAB_ORDER[cur + dir] !== null) window.scrollTo(0, 0)
-      } else reset(true)
-    }
-    const tc = () => { if (st === 'h') reset(true); st = '' }
     document.addEventListener('touchstart', ts, { passive: false }); document.addEventListener('touchmove', tm, { passive: false })
-    document.addEventListener('touchend', te); document.addEventListener('touchcancel', tc)
-    return () => {
-      document.removeEventListener('touchstart', ts); document.removeEventListener('touchmove', tm)
-      document.removeEventListener('touchend', te); document.removeEventListener('touchcancel', tc)
-    }
-  }, [wide, tv, sheet, menuH, tdOn, colOn])
-  useEffect(() => { if (!swDir) return; const t = setTimeout(() => setSwDir(''), 300); return () => clearTimeout(t) }, [swDir, sheet])
+    return () => { document.removeEventListener('touchstart', ts); document.removeEventListener('touchmove', tm) }
+  }, [wide, tv])
   // 이어서 하기: 읽기·듣기·필사·낭독마다 지난번에 멈춘 곳을 따로 기억해요 (기록에서 찾아요)
   type Resume = { mode: Mode; b: number; c: number; v: number; t: number; nb: number; nc: number; nv: number }
   const [resume, setResume] = useState<Resume | null>(null)
@@ -200,6 +159,7 @@ export default function App() {
   const [tutOn, setTutOn] = useState(false)
   const startTutorial = () => { setSheet(null); setLeft(null); setModeState('read'); saveSettings({ mode: 'read' }); setTutOn(true); window.scrollTo(0, 0) }
   const gate = cloudReady && auth.ready && !auth.session && !browse ? (isMobile && !isStandalone() ? 'install' : 'auth') : null
+  const tz = useTextSize(), askTz = tz === null && !gate && !tv && (!cloudReady || auth.ready)   // 글씨 크기를 아직 안 골랐으면 먼저 꼭 고르게 해요
   useEffect(() => {
     let last = scrollY, acc = 0
     const f = () => {
@@ -556,7 +516,7 @@ export default function App() {
       </button>
       <button className="tdx" aria-label="오늘은 숨기기" title="오늘은 숨기기" onClick={() => { setTdHide(today); lsSet('md.tdHide', today) }}>✕</button>
     </div>)
-  const fs = { ['--fs' as any]: tv ? `max(calc(${liveFs ?? tvSize} * min(0.1vw, 0.178vh)), ${((liveFs ?? tvSize) * 0.7).toFixed(1)}px)` : (liveFs ?? s.fontSize) + 'px' }
+  const fs = { ['--fs' as any]: tv ? `max(calc(${liveFs ?? tvSize} * min(0.1vw, 0.178vh)), ${((liveFs ?? tvSize) * 0.7).toFixed(1)}px)` : `calc(${liveFs ?? s.fontSize}px + var(--tz) * 3px)`   /* 글씨 크기 단계마다 본문도 3px씩 */ }
   const palette = s.palette
   const pcKey = pc < 0 ? null : palette[pc]?.key ?? null
   const penKey = mode === 'pilsa' ? pcKey : s.lastColor
@@ -572,7 +532,7 @@ export default function App() {
     }
   }
 
-  return (<div className={'app' + (listening ? ' listening' : '') + (wide ? (left ? ' left-open' : ' left-rail') : '')} style={fs}>
+  return (<div className={'app' + (listening && !page ? ' listening' : '') + (wide ? (left ? ' left-open' : ' left-rail') : '')} style={fs}>
     {!page && tv && <header className="tvhead"><div className="bar">
       <div className="booksel" role="group" aria-label="책과 장 고르기">
         <button className="bk" onClick={() => { setPickBook(undefined); open('books') }}><IcBook size={18} /><b>{ch.name}</b><IcDown /></button>
@@ -613,8 +573,7 @@ export default function App() {
         review={reviewHere ? { set: reviewHere.set, mode: reviewHere.log.mode } : null}
         onTapHL={h => setMenuH(cur => cur?.id === h.id ? null : h)} onTapMemo={h => setSheet({ memo: h })} onSeekVerse={i => { seekVerse(i); if (au.current.paused) au.current.play().catch(() => {}) }}
         onSeen={vi => track('read', ch.b, ch.c, vi, reviewHere?.kind === 'read' ? reviewHere.log.id : undefined)} trackReading={mode === 'read' && (!!reviewHere || !s.checkRead || tv)} checking={mode === 'read' && !reviewHere && !tv}  /* 체크하면서 읽을 때는 체크한 절만 읽은 기록으로 */
-        toast={toast} onCloseMenu={() => setMenuH(null)}
-        onSwipe={!wide ? undefined : d => { const t = d === 'next' ? next : prev; if (t) { goCh(t); toast(`${BOOKS[t[0] - 1].name} ${t[1]}${unit(t[0])}`) } }} />
+        toast={toast} onCloseMenu={() => setMenuH(null)} />
       <div className="endcard">
         <div className="endtitle">{ch.name} {ch.c}{unit(ch.b)} 끝</div>
         {inTd && !next && tdEnd}
@@ -649,7 +608,7 @@ export default function App() {
       {next && <div className="chnav"><span /><button className="btn ghost" onClick={() => go(next[0], next[1])}>{next[0] === ch.b ? '' : BOOKS[next[0] - 1].name + ' '}{next[1]}{unit(next[0])} 낭독하기 ›</button></div>}
     </main>}
 
-    {listening && <div id="player"><div className="pin">
+    {listening && !page && <div id="player"><div className="pin">
       <div className="ptop">
         <div className="seg small" role="group" aria-label="듣기 방식">
           <button aria-pressed={!withRead} onClick={() => { setWithRead(false); saveSettings({ withRead: false }) }}>{tv ? '한 절씩' : '듣기만'}</button>
@@ -667,7 +626,7 @@ export default function App() {
       </div>
     </div></div>}
 
-    {page && <main key={String(sheet)} className={'page' + (sheet === 'books' ? ' books' : '') + (swDir ? ' sw-' + swDir : '')}>
+    {page && <main key={String(sheet)} className={'page' + (sheet === 'books' ? ' books' : '')}>
       <button className="back" onClick={() => setSheet(null)}><IcLeft />본문으로</button>
       {sheet !== 'books' && <h1 className="ptitle">{PAGE_TITLE[sheet as string]}</h1>}
       <InPanel.Provider value={true}>
@@ -729,10 +688,11 @@ export default function App() {
     {menuH && <HLMenu key={menuH.id} ch={ch} h={menuH} toast={toast} onClose={() => setMenuH(null)} onDict={() => { setSheet({ dict: menuH }); setMenuH(null) }} onMemo={() => { setSheet({ memo: menuH }); setMenuH(null) }} />}
     {sheet && typeof sheet === 'object' && 'memo' in sheet && <MemoSheet ch={ch} h={sheet.memo} toast={toast} onClose={() => setSheet(null)} />}
     {sheet && typeof sheet === 'object' && 'dict' in sheet && <DictSheet ch={ch} h={sheet.dict} onClose={() => setSheet(null)} onGo={goFlash} />}
-    {!gate && <NameNag toast={toast} hold={tutOn} onShow={setNameNag} />}
-    {!gate && isMobile && <AudioNag toast={toast} hold={tutOn || nameNag || tv || !au.current.paused} onShow={setAudNag} />}
-    {!gate && <MemoryNag ver={ver} hold={tutOn || nameNag || audNag || tv || !au.current.paused || sheet === 'memory' || (wide && left === 'memory')} onGo={() => { setMemWeek(true); open('memory') }} />}
-    {tutOn && !gate && <Tutorial sheetOpen={!!(sheet && typeof sheet === 'object')} onClose={() => setTutOn(false)} />}
+    {askTz && <TextSizeAsk first />}
+    {!gate && <NameNag toast={toast} hold={tutOn || askTz} onShow={setNameNag} />}
+    {!gate && isMobile && <AudioNag toast={toast} hold={tutOn || askTz || nameNag || tv || !au.current.paused} onShow={setAudNag} />}
+    {!gate && <MemoryNag ver={ver} hold={tutOn || askTz || nameNag || audNag || tv || !au.current.paused || sheet === 'memory' || (wide && left === 'memory')} onGo={() => { setMemWeek(true); open('memory') }} />}
+    {tutOn && !gate && !askTz && <Tutorial sheetOpen={!!(sheet && typeof sheet === 'object')} onClose={() => setTutOn(false)} />}
     {gate === 'install' && <InstallScreen toast={toast} onBrowse={setBrowse} />}
     {gate === 'auth' && <AuthScreen toast={toast} onBrowse={setBrowse} onDone={() => { let done = false; try { done = localStorage.getItem('md.tutDone') === '1' } catch { /* */ } if (!done) setTimeout(startTutorial, 300) }} />}
     {toastMsg && <div className="toast" role="status">{toastMsg}</div>}

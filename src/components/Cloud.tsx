@@ -1,5 +1,6 @@
 // 로그인·가입(이름만), 내 정보, 학장교회 그룹(오늘 읽은 멤버 · 멤버별 진도)
 import { applyNew, hasNew } from '../lib/update'
+import { TextSizeCard } from './TextSize'
 import { MemoryCheck } from './Memory'
 import { IcMemory } from './Icons'
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
@@ -161,7 +162,7 @@ export function AccountSheet({ onClose, toast, onTutorial, onTv }: { onClose: ()
     sb!.from('feedback').select('id', { count: 'exact', head: true }).eq('done', false).then(({ count }) => setNewFb(count || 0))
   }, [isSuper, inbox])
   const th = settings().theme
-  const menu = (<><div className="card thcard"><span><b>화면</b></span>
+  const menu = (<><TextSizeCard /><div className="card thcard"><span><b>화면</b></span>
     <div className="seg small">{([['light', '밝게'], ['dark', '어둡게']] as const).map(([k, t]) => <button key={k} aria-pressed={th === k} onClick={() => saveSettings({ theme: k })}>{t}</button>)}</div></div>
     <div className="card thcard"><span><b>이어서 읽기</b><small>앱을 열 때 "이전에 읽은 곳부터 읽을까요?" 물어봐요</small></span>
       <label className="sw"><input type="checkbox" checked={settings().askResume} onChange={e => saveSettings({ askResume: e.target.checked })} aria-label="이어서 읽기 물어보기" /><span className="swk" /></label></div>
@@ -305,7 +306,7 @@ function TodayList({ members, me }: { members: Member[]; me: string }) {
   const next = () => { const d = new Date(day); d.setDate(d.getDate() + 1); setDay(d.getTime()) }
   const isToday = day >= dayStart(Date.now())
   return (<>
-    <div className="daynav"><button className="chip" onClick={prev} aria-label="전날">‹</button><b>{dayTitle(day)}{rows && ` · ${people.length}명`}</b><button className="chip" onClick={next} disabled={isToday} aria-label="다음날">›</button></div>
+    <div className="daynav"><button className="chip" onClick={prev} aria-label="전날">‹</button><b><span className="nw">{dayTitle(day)}{rows && ' ·'}</span>{rows && ` ${people.length}명`}</b><button className="chip" onClick={next} disabled={isToday} aria-label="다음날">›</button></div>
     {err ? <p className="empty">불러오지 못했어요. 인터넷 연결을 확인해 주세요. <button className="linkbtn" onClick={() => setRetry(r => r + 1)}>다시 시도</button></p> : rows === null ? <p className="empty">불러오는 중…</p> : !people.length ? <p className="empty">이 날 읽은 멤버가 아직 없어요.</p> :
       <div className="tlist">{people.map(p => <div key={p.u} className="trow">
         <b>{name(p.u)}{p.u === me && <small>{meHidden ? ' (나 · 나만 보여요)' : ' (나)'}</small>}</b><span className="tm">{span(p.start, p.end)}</span><span className="rg"><Rg s={p.ranges} /></span>
