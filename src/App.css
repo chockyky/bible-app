@@ -387,7 +387,7 @@ kbd{font:500 11px var(--ui);color:var(--muted);border:1px solid var(--line);bord
 /* 그룹 */
 .gtop{display:grid;gap:8px;margin-bottom:14px}
 .gtop .chip{justify-self:start}
-.gname{font:700 22px var(--ui)!important;margin:2px 0 0!important}
+.gname{text-wrap:balance;word-break:keep-all;font:700 22px var(--ui)!important;margin:2px 0 0!important}
 .gmeta{display:flex;align-items:center;gap:10px;font:500 13px var(--ui);color:var(--muted)}
 .invite{display:grid;gap:10px;justify-items:start}
 .invite .code{font:700 28px var(--ui);letter-spacing:.2em;font-variant-numeric:tabular-nums}
@@ -671,6 +671,7 @@ select.field{appearance:auto;width:100%}
 .bigbtn:active{background:color-mix(in srgb,var(--accent) 8%,var(--surface));border-color:var(--accent)}
 .bigbtn svg{color:var(--accent);flex:none}
 .bigbtn span{display:grid;gap:6px}
+.bigbtn b .nw{display:inline}
 .bigbtn b{text-wrap:balance;word-break:keep-all;font:800 23px var(--ui);letter-spacing:-.01em}
 .bigbtn small{font:15px var(--ui);color:var(--muted)}
 .bigbtn i{font-style:normal;font-size:30px;color:var(--muted)}

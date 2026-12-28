@@ -23,7 +23,9 @@ function VerseText({ m }: { m: Omit<MV, 'week'> }) {
 type Go = (b: number, c: number, vi: number) => void
 const Ic = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
 const LIST = 'M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01', CARDS = 'M8 4h11a1.5 1.5 0 0 1 1.5 1.5V14A1.5 1.5 0 0 1 19 15.5H8A1.5 1.5 0 0 1 6.5 14V5.5A1.5 1.5 0 0 1 8 4zM3.5 8v9.5A2 2 0 0 0 5.5 19.5H17', PEN = 'M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19zM14 7l3 3', HEAD = 'M4 5h16v11H9l-5 4zM8.5 10.5l2.3 2.2 4.7-4.5'
-const Big = ({ ic, t, on }: { ic: React.ReactNode; t: string; on: () => void }) => <button className="bigbtn" onClick={on}>{ic}<span><b>{t}</b></span><i aria-hidden="true">›</i></button>
+/** 길면 '26년도 3/3분기' 뒤에서만 줄을 바꿔요 (아이폰은 묶지 않으면 빗금 뒤에서 바꿔요) */
+const Title = ({ t }: { t: string }) => { const m = /^(.*?분기) (.+)$/.exec(t); return m ? <><span className="nw">{m[1]}</span> <span className="nw">{m[2]}</span></> : <span className="nw">{t}</span> }
+const Big = ({ ic, t, on }: { ic: React.ReactNode; t: string; on: () => void }) => <button className="bigbtn" onClick={on}>{ic}<span><b><Title t={t} /></b></span><i aria-hidden="true">›</i></button>
 type View = 'home' | 'week' | 'list' | 'quiz'
 /** start = 'week': 암송 알림에서 왔으면 이번 주 말씀부터 */
 export function MemoryPage({ ver: _ver, onGo, openAccount, start, onStarted }: { ver: number; onGo: Go; openAccount: () => void; start?: boolean; onStarted: () => void }) {
@@ -48,7 +50,7 @@ export function MemoryPage({ ver: _ver, onGo, openAccount, start, onStarted }: {
   const has = Object.keys(qs).filter(k => qs[k].length || k === now).concat(qs[now] ? [] : now).sort()
   const q = sel && has.includes(sel) ? sel : now, list = qs[q] ?? [], at = has.indexOf(q)
   const back = <button className="backbtn" onClick={() => setView('home')}><IcLeft size={22} />뒤로</button>
-  const nav = has.length > 1 ? <div className="daynav"><button className="chip" aria-label="앞 분기" disabled={at <= 0} onClick={() => setSel(has[at - 1])}>‹</button><b>{quarterLabel(q)}</b><button className="chip" aria-label="다음 분기" disabled={at >= has.length - 1} onClick={() => setSel(has[at + 1])}>›</button></div> : null
+  const nav = has.length > 1 ? <div className="daynav"><button className="chip" aria-label="앞 분기" disabled={at <= 0} onClick={() => setSel(has[at - 1])}>‹</button><b><Title t={quarterLabel(q)} /></b><button className="chip" aria-label="다음 분기" disabled={at >= has.length - 1} onClick={() => setSel(has[at + 1])}>›</button></div> : null
   return (<div className="mempage" ref={top}>
     {view === 'home' ? <div className="bigbtns">
       <Big ic={<IcMemory size={40} />} t="이번 주 암송" on={() => setView('week')} />
@@ -56,7 +58,7 @@ export function MemoryPage({ ver: _ver, onGo, openAccount, start, onStarted }: {
       <Big ic={<Ic d={CARDS} />} t={contestTitle(now)} on={() => { setSel(undefined); setView('quiz') }} />
     </div> : <>{back}
       {view === 'week' ? <WeekVerse onGo={onGo} />
-        : view === 'list' ? <><h2 className="gname">{has.length > 1 ? '암송 구절' : `${quarterLabel(q)} 암송 구절`}</h2>{nav}{list.length ? <><button className="btn wide" onClick={() => setView('quiz')}>연습하기</button><QuarterList list={list} onGo={onGo} /></> : <p className="empty">암송 구절이 아직 없어요.</p>}</>
+        : view === 'list' ? <><h2 className="gname"><Title t={has.length > 1 ? '암송 구절' : `${quarterLabel(q)} 암송 구절`} /></h2>{nav}{list.length ? <><button className="btn wide" onClick={() => setView('quiz')}>연습하기</button><QuarterList list={list} onGo={onGo} /></> : <p className="empty">암송 구절이 아직 없어요.</p>}</>
         : <QuizStart key={q} q={q} list={list} nav={nav} />}
     </>}
   </div>)
@@ -73,8 +75,8 @@ function QuizStart({ q, list, nav }: { q: string; list: Ref4[]; nav: React.React
   const r = quizResult(q), wrong = list.filter(x => r[refKey(x)] === 0)
   const [only, setOnly] = useState(false), [run, setRun] = useState<{ mode: QuizMode; cards: Ref4[] } | null>(null)
   const w = only && !!wrong.length, go = (mode: QuizMode) => setRun({ mode, cards: w ? wrong : list })
-  if (!list.length) return <><h2 className="gname">{contestTitle(q)}</h2>{nav}<p className="empty">암송 구절이 아직 없어요.</p></>
-  return (<><h2 className="gname">{contestTitle(q)}</h2>{nav}
+  if (!list.length) return <><h2 className="gname"><Title t={contestTitle(q)} /></h2>{nav}<p className="empty">암송 구절이 아직 없어요.</p></>
+  return (<><h2 className="gname"><Title t={contestTitle(q)} /></h2>{nav}
     <div className="seg qzseg"><button aria-pressed={!w} onClick={() => setOnly(false)}>전체 {list.length}</button><button aria-pressed={w} disabled={!wrong.length} onClick={() => setOnly(true)}>틀린 것 {wrong.length}</button></div>
     <div className="bigbtns">
       <Big ic={<Ic d={PEN} />} t="필사 방식" on={() => go('write')} />
