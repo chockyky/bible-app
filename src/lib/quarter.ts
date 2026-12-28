@@ -1,23 +1,24 @@
 // 분기 암송 구절(예: 26년 4분기)과 서술 대회 채점. 화면·서버와 상관없는 계산만 있어요 (quarter.test.ts에서 시험)
 import { BOOKS } from '../data/books.ts'
 import { align, isPunct, isSp } from './align.ts'
-import { addDays } from './plandate.ts'
 
 /** [책, 장, 시작 절, 끝 절] */
 export type Ref4 = [number, number, number, number]
 export type Quarters = Record<string, Ref4[]>   // '2026-4' → 말씀들
 /** 1~3월 = 1분기, 4~6월 = 2분기, 7~9월 = 3분기, 10~12월 = 4분기 */
 export const quarterOf = (ymd: string) => `${ymd.slice(0, 4)}-${Math.ceil(+ymd.slice(5, 7) / 3)}`
-export const quarterLabel = (q: string) => `${q.slice(2, 4)}년 ${q.slice(5)}분기`
+/** 26년만 교회에서 '26년도 3/3분기'라고 불러요 (27년부터는 27년 1분기 …) */
+export const quarterLabel = (q: string) => q === '2026-4' ? '26년도 3/3분기' : `${q.slice(2, 4)}년 ${q.slice(5)}분기`
+export const contestTitle = (q: string) => q === '2026-4' ? `${quarterLabel(q)} 서술 대회 준비` : '서술 대회 준비하기'
 export const refKey = (r: Ref4) => `${r[0]}:${r[1]}:${r[2]}-${r[3]}`
 export const refText = (r: Ref4) => `${BOOKS[r[0] - 1].name} ${r[1]}:${r[2]}${r[3] > r[2] ? '-' + r[3] : ''}`
 /** 주마다 정한 말씀을 그 분기 구절 뒤에 이어 붙여요 (이미 있으면 그대로). until = 이번 주 일요일이면 다음 주 것은 아직 안 넣어요.
- *  두 분기에 걸친 주는 토요일이 든 분기로 봐요: 12월 27일~1월 2일 → 1분기 */
+ *  두 분기에 걸친 주는 시작하는 일요일의 분기로 봐요: 12월 27일~1월 2일 → 4분기 */
 export function withWeeks(all: Quarters, weeks: { week: string; b: number; c: number; v1: number; v2: number }[], until = '9999'): Quarters {
   const out: Quarters = Object.fromEntries(Object.entries(all).map(([q, l]) => [q, [...l]]))
   for (const m of [...weeks].sort((a, b) => a.week < b.week ? -1 : 1)) {
     if (m.week > until) continue
-    const r: Ref4 = [m.b, m.c, m.v1, m.v2], l = out[quarterOf(addDays(m.week, 6))] ??= []
+    const r: Ref4 = [m.b, m.c, m.v1, m.v2], l = out[quarterOf(m.week)] ??= []
     if (!l.some(x => refKey(x) === refKey(r))) l.push(r)
   }
   return out

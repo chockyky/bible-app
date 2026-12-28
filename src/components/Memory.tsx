@@ -5,7 +5,7 @@ import { idxOf } from '../lib/planload'
 import { addDays, seoulToday, type YMD } from '../lib/plandate.ts'
 import { loadQuarters, loadVerses, memorized, mvRef, needSql, quizResult, savedQuarters, savedVerses, saveQuiz, setMemorized, versesIn, weekLabel, weekOf, type MV } from '../lib/memory'
 import { cloudReady, sb, syncState, syncSubscribe } from '../lib/sync'
-import { quarterLabel, quarterOf, refKey, refText, withWeeks, type Quarters, type Ref4 } from '../lib/quarter'
+import { contestTitle, quarterLabel, quarterOf, refKey, refText, withWeeks, type Quarters, type Ref4 } from '../lib/quarter'
 import { IcLeft, IcMemory } from './Icons'
 import { Quiz, type QuizMode } from './Quiz'
 
@@ -43,8 +43,8 @@ export function MemoryPage({ ver: _ver, onGo, openAccount, start, onStarted }: {
   useEffect(() => { if (first.current) { first.current = false; return } const b = top.current?.closest('.sbody'); if (b) b.scrollTop = 0; else scrollTo(0, 0) }, [view])
   if (!cloudReady || !uid) return (<><p className="empty">로그인하면 암송 말씀을 볼 수 있어요.</p>
     {cloudReady && <div className="row"><button className="btn" onClick={openAccount}>로그인하고 시작하기</button></div>}</>)
-  // 분기 구절 = 관리자가 정한 구절 + 주마다 정한 말씀. 날짜에 따라 저절로 이번 분기가 나와요
-  const today = seoulToday(), now = quarterOf(today), qs = withWeeks(base, weeks, weekOf(today))
+  // 분기 구절 = 관리자가 정한 구절 + 주마다 정한 말씀. 날짜에 따라 저절로 이번 분기가 나와요 (새 분기 첫 일요일에 바뀜: 이번 주 말씀과 늘 같은 분기)
+  const today = seoulToday(), now = quarterOf(weekOf(today)), qs = withWeeks(base, weeks, weekOf(today))
   const has = Object.keys(qs).filter(k => qs[k].length || k === now).concat(qs[now] ? [] : now).sort()
   const q = sel && has.includes(sel) ? sel : now, list = qs[q] ?? [], at = has.indexOf(q)
   const back = <button className="backbtn" onClick={() => setView('home')}><IcLeft size={22} />뒤로</button>
@@ -53,7 +53,7 @@ export function MemoryPage({ ver: _ver, onGo, openAccount, start, onStarted }: {
     {view === 'home' ? <div className="bigbtns">
       <Big ic={<IcMemory size={40} />} t="이번 주 암송" on={() => setView('week')} />
       <Big ic={<Ic d={LIST} />} t={`${quarterLabel(now)} 암송 구절`} on={() => { setSel(undefined); setView('list') }} />
-      <Big ic={<Ic d={CARDS} />} t="서술 대회 준비하기" on={() => { setSel(undefined); setView('quiz') }} />
+      <Big ic={<Ic d={CARDS} />} t={contestTitle(now)} on={() => { setSel(undefined); setView('quiz') }} />
     </div> : <>{back}
       {view === 'week' ? <WeekVerse onGo={onGo} />
         : view === 'list' ? <><h2 className="gname">{has.length > 1 ? '암송 구절' : `${quarterLabel(q)} 암송 구절`}</h2>{nav}{list.length ? <><button className="btn wide" onClick={() => setView('quiz')}>연습하기</button><QuarterList list={list} onGo={onGo} /></> : <p className="empty">암송 구절이 아직 없어요.</p>}</>
@@ -73,8 +73,8 @@ function QuizStart({ q, list, nav }: { q: string; list: Ref4[]; nav: React.React
   const r = quizResult(q), wrong = list.filter(x => r[refKey(x)] === 0)
   const [only, setOnly] = useState(false), [run, setRun] = useState<{ mode: QuizMode; cards: Ref4[] } | null>(null)
   const w = only && !!wrong.length, go = (mode: QuizMode) => setRun({ mode, cards: w ? wrong : list })
-  if (!list.length) return <><h2 className="gname">서술 대회 준비하기</h2>{nav}<p className="empty">암송 구절이 아직 없어요.</p></>
-  return (<><h2 className="gname">서술 대회 준비하기</h2>{nav}
+  if (!list.length) return <><h2 className="gname">{contestTitle(q)}</h2>{nav}<p className="empty">암송 구절이 아직 없어요.</p></>
+  return (<><h2 className="gname">{contestTitle(q)}</h2>{nav}
     <div className="seg qzseg"><button aria-pressed={!w} onClick={() => setOnly(false)}>전체 {list.length}</button><button aria-pressed={w} disabled={!wrong.length} onClick={() => setOnly(true)}>틀린 것 {wrong.length}</button></div>
     <div className="bigbtns">
       <Big ic={<Ic d={PEN} />} t="필사 방식" on={() => go('write')} />
