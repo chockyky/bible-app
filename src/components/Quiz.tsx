@@ -20,7 +20,7 @@ function Picture({ g }: { g: string[][] }) {
       const cs = getComputedStyle(card), base = parseFloat(getComputedStyle(el).fontSize)
       const w = card.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), h = card.getBoundingClientRect().top + card.clientHeight - parseFloat(cs.paddingBottom) - el.getBoundingClientRect().top + card.scrollTop
       const lw = Math.max(...[...el.querySelectorAll('span')].map(s => s.getBoundingClientRect().width))
-      el.style.fontSize = Math.max(16, Math.floor(base * Math.min(1, w / lw, h / el.offsetHeight) * 10) / 10) + 'px'
+      el.style.fontSize = Math.max(15, Math.floor(base * Math.min(1, w / lw, h / el.offsetHeight) * 10) / 10) + 'px'
     }
     fit(); document.fonts?.ready.then(() => { if (ref.current) fit() })
     const ro = new ResizeObserver(fit); ro.observe(card); return () => ro.disconnect()
