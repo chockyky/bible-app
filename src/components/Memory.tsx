@@ -70,9 +70,24 @@ function QuarterList({ list, onGo }: { list: Ref4[]; onGo: Go }) {
     return <li key={refKey(r)}><button className="memgo" onClick={() => goVerse(onGo, r[0], r[1], r[2])}><b>{refText(r)}</b><VerseText m={m} /></button></li> })}</ol>
 }
 
+/** 외우기 카드를 화면기억법(뜻 단위로 끊은 한 장면)으로 볼지: 앱을 만든 사람 계정만. 인터넷이 없어도 되게 기기에 적어 둬요 */
+function usePicture() {
+  const uid = syncState().session?.user.id, [on, setOn] = useState(() => { try { return !!uid && localStorage.getItem('md.pic') === uid } catch { return false } })
+  useEffect(() => {
+    if (!uid) return
+    let live = true
+    sb!.from('profiles').select('role').eq('id', uid).maybeSingle().then(({ data }) => {
+      if (!live || !data) return
+      const y = (data as { role: string }).role === 'super'; setOn(y)
+      try { if (y) localStorage.setItem('md.pic', uid); else localStorage.removeItem('md.pic') } catch { /* */ }
+    })
+    return () => { live = false }
+  }, [uid])
+  return on
+}
 /** 서술 대회 준비하기: 무엇을(전체·틀린 것) 어떻게(쓰기·외우기) 풀지 골라요 */
 function QuizStart({ q, list, nav }: { q: string; list: Ref4[]; nav: React.ReactNode }) {
-  const r = quizResult(q), wrong = list.filter(x => r[refKey(x)] === 0)
+  const pic = usePicture(), r = quizResult(q), wrong = list.filter(x => r[refKey(x)] === 0)
   const [only, setOnly] = useState(false), [run, setRun] = useState<{ mode: QuizMode; cards: Ref4[] } | null>(null)
   const w = only && !!wrong.length, go = (mode: QuizMode) => setRun({ mode, cards: w ? wrong : list })
   if (!list.length) return <><h2 className="gname"><Title t={contestTitle(q)} /></h2>{nav}<p className="empty">암송 구절이 아직 없어요.</p></>
@@ -82,7 +97,7 @@ function QuizStart({ q, list, nav }: { q: string; list: Ref4[]; nav: React.React
       <Big ic={<Ic d={PEN} />} t="필사 방식" on={() => go('write')} />
       <Big ic={<Ic d={HEAD} />} t="외우기 방식" on={() => go('recall')} />
     </div>
-    {run && <Quiz cards={run.cards} mode={run.mode} onGrade={(k, ok) => saveQuiz(q, k, ok)} onClose={() => setRun(null)} />}
+    {run && <Quiz cards={run.cards} mode={run.mode} pic={pic} onGrade={(k, ok) => saveQuiz(q, k, ok)} onClose={() => setRun(null)} />}
   </>)
 }
 

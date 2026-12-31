@@ -1131,6 +1131,10 @@ html.tvmode.nocur,html.tvmode.nocur *{cursor:none!important}
 .qzcard p{font:28px/1.6 var(--read);margin:0;word-break:keep-all;overflow-wrap:anywhere}
 .qzcard mark{background:none;color:var(--verse);font-weight:700;text-decoration:underline;text-underline-offset:4px}
 .qzcard.ghost{display:none}
+/* 화면기억법: 줄마다 짧게, 덩어리 사이는 조금 띄워요 (글씨 크기는 Quiz.tsx가 한 화면에 맞춰요) */
+.qzpic{font:calc(25px + var(--tz) * 1.5px)/1.5 var(--read)}
+.qzcard .qzpic p{font:inherit;white-space:nowrap}.qzpic div+div{margin-top:.75em}
+@media (min-width:700px){.qzpic{font-size:calc(34px + var(--tz) * 1.5px)}}
 .qz.recall .q{flex:1;display:grid;align-content:center;gap:18px;cursor:pointer}
 .qz.recall:not(.open) .q h2{font-size:clamp(30px,10.5vw,42px)}
 .qz.recall.open .q{flex:none;cursor:default}
@@ -1240,3 +1244,10 @@ html.tvmode.nocur,html.tvmode.nocur *{cursor:none!important}
 @media (max-width:374px){.daynav{gap:4px}.daynav b{font-size:calc(15px + var(--tz) * 1.2px)}.daynav .chip{min-width:40px;padding:4px 10px}}
 .badge2{white-space:nowrap;display:inline-block}
 .sub,.ring2 span,.tdmeta,.gempty,.page p{word-break:keep-all;overflow-wrap:anywhere}
+/* 화면기억법: 정답이 보이면 제목 칸을 줄여 말씀 자리를 넓혀요 (PC·눕힌 화면은 양옆이라 그대로) */
+@media (max-width:1099px) and (orientation:portrait){
+  .qz.pic.open .qzbody .qzcard.q{flex:none;padding-block:8px}
+  .qz.pic.open .q h2{font-size:28px}
+  .qz.pic.open .qzcard.a{padding-block:14px}.qz.pic .a small{margin-bottom:4px}
+}
+@media (max-height:600px){.qzpic{line-height:1.35}.qzpic div+div{margin-top:.5em}.qz.pic .a small{display:none}}
