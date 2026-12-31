@@ -7,8 +7,8 @@ export type Ref4 = [number, number, number, number]
 export type Quarters = Record<string, Ref4[]>   // '2026-4' → 말씀들
 /** 1~3월 = 1분기, 4~6월 = 2분기, 7~9월 = 3분기, 10~12월 = 4분기 */
 export const quarterOf = (ymd: string) => `${ymd.slice(0, 4)}-${Math.ceil(+ymd.slice(5, 7) / 3)}`
-/** 26년만 교회에서 '26년도 4/4분기'라고 불러요 (27년부터는 27년 1분기 …) */
-export const quarterLabel = (q: string) => q === '2026-4' ? '26년도 4/4분기' : `${q.slice(2, 4)}년 ${q.slice(5)}분기`
+/** 26년만 교회에서 '26년도 3/3분기'라고 불러요 (27년부터는 27년 1분기 …) */
+export const quarterLabel = (q: string) => q === '2026-4' ? '26년도 3/3분기' : `${q.slice(2, 4)}년 ${q.slice(5)}분기`
 export const contestTitle = (q: string) => q === '2026-4' ? `${quarterLabel(q)} 서술 대회 준비` : '서술 대회 준비하기'
 export const refKey = (r: Ref4) => `${r[0]}:${r[1]}:${r[2]}-${r[3]}`
 export const refText = (r: Ref4) => `${BOOKS[r[0] - 1].name} ${r[1]}:${r[2]}${r[3] > r[2] ? '-' + r[3] : ''}`

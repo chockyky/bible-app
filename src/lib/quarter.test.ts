@@ -4,8 +4,8 @@ import { BUILTIN, gradeText, contestTitle, quarterLabel, quarterOf, withWeeks } 
 
 test('분기: 날짜 → 분기, 이름', () => {
   assert.equal(quarterOf('2026-12-27'), '2026-4'); assert.equal(quarterOf('2027-01-01'), '2027-1'); assert.equal(quarterOf('2027-03-31'), '2027-1'); assert.equal(quarterOf('2027-04-01'), '2027-2')
-  assert.equal(quarterLabel('2026-4'), '26년도 4/4분기'); assert.equal(quarterLabel('2027-1'), '27년 1분기')
-  assert.equal(contestTitle('2026-4'), '26년도 4/4분기 서술 대회 준비'); assert.equal(contestTitle('2027-4'), '서술 대회 준비하기')
+  assert.equal(quarterLabel('2026-4'), '26년도 3/3분기'); assert.equal(quarterLabel('2027-1'), '27년 1분기')
+  assert.equal(contestTitle('2026-4'), '26년도 3/3분기 서술 대회 준비'); assert.equal(contestTitle('2027-4'), '서술 대회 준비하기')
 })
 test('분기: 열두 달이 모두 맞는 분기로', () => {
   assert.deepEqual(Array.from({ length: 12 }, (_, i) => quarterOf(`2027-${String(i + 1).padStart(2, '0')}-15`).slice(5)).join(''), '111222333444')
